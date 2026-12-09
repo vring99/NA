@@ -94,6 +94,22 @@ int main() {
         fuse_init_in init{}; init.major = 7; init.minor = 39;
         auto response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
         check(status(response) == 0 && body<fuse_init_out>(response).minor == 35, "bounded normal FUSE protocol negotiation");
+        init.flags = FUSE_ASYNC_READ | FUSE_PARALLEL_DIROPS | FUSE_POSIX_LOCKS;
+        response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
+        check(body<fuse_init_out>(response).flags == (FUSE_ASYNC_READ | FUSE_PARALLEL_DIROPS),
+              "negotiate only offered independent read and parallel directory capabilities");
+        init.flags = 0;
+        response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
+        check(body<fuse_init_out>(response).flags == 0, "never invent unoffered kernel capabilities");
+        init.minor = 24; init.flags = FUSE_ASYNC_READ | FUSE_PARALLEL_DIROPS;
+        response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
+        check(body<fuse_init_out>(response).flags == FUSE_ASYNC_READ,
+              "old protocol keeps async reads without unsupported parallel directory operations");
+        init.minor = 5;
+        response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
+        check(body<fuse_init_out>(response).flags == 0, "legacy INIT does not acquire newer capability bits");
+        init.minor = 39; init.flags = FUSE_ASYNC_READ | FUSE_PARALLEL_DIROPS;
+        response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
         check(server.dispatch(std::vector<char>(3)).empty(), "incomplete headers are not dereferenced");
         auto invalid = packet(FUSE_GETATTR, 1); invalid.push_back(0);
         check(status(server.dispatch(invalid)) == -EPROTO, "packet length mismatch is rejected");

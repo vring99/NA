@@ -135,8 +135,8 @@ public:
         if (mkdir(staging_.c_str(), 0700)) return false;
         directory_ = true;
         if (!label(staging_)) return false;
-        const auto options = "fd=" + std::to_string(connection_) +
-            ",rootmode=40755,user_id=0,group_id=0,allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
+        const auto options = "fd=" + std::to_string(connection_) + ",rootmode=40700,user_id=" + std::to_string(uid_) +
+            ",group_id=" + std::to_string(uid_) + ",allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
         if (mount("cpuview", staging_.c_str(), "fuse", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, options.c_str())) return false;
         mounted_ = true;
         if (statfs(staging_.c_str(), &filesystem) || filesystem.f_type != FUSE_SUPER_MAGIC) { errno = EPROTO; return false; }
