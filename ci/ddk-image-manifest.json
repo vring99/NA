@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 2,
+  "mediaType": "application/vnd.oci.image.manifest.v1+json",
+  "config": {
+    "mediaType": "application/vnd.oci.image.config.v1+json",
+    "digest": "sha256:2a995075aeaf49ecd0c055821c2f721cce7d009b58ea94eb0a5e8addcf0702f0",
+    "size": 10672
+  },
+  "layers": [
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:632da0c5760aae6abfc9c45bbb2f735d7e0cfa7c5b9382a8aa88cd0075f9c9fa",
+      "size": 30565160
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:73ac9886328988548d8cb51f795a2c1e491fd13dec2068b532489706d88bae6c",
+      "size": 273960030
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:0b01eca8ce1b6890cdab5ca507f7e0184f886a3e2f6d0aed74500a46bfd014e6",
+      "size": 141
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:0d0f9e3ce3da1033d4d65a862b62360012a8229eecb101b03fe0dd388cd60458",
+      "size": 147
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:c247f6259b8ae79a09594b6e0dc1fe116c08f3772440d916c911fcd57d662db6",
+      "size": 111
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:dab286fa65778c677a832433518088dfd79ccd5312e66c799addf5359fd90933",
+      "size": 1138211390
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:c2ed66ea184eca558851f2576b5ca2a4197daed1cabddf39160c930c9ba30771",
+      "size": 665352431
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+      "size": 32
+    },
+    {
+      "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+      "digest": "sha256:00278a1d6b5bfe3356172f058f8fda6dc531eb2bc7a8af915e73dcf6ae958b82",
+      "size": 460381878
+    }
+  ]
+}

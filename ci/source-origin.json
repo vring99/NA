@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
+  "branch": "master-dev",
+  "commit": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "files": [
+    {
+      "path": "src/build-matrix.sh",
+      "origin": "cpu-provider/build-matrix.sh",
+      "sha256": "39b72471ecaa09191a4917bf506778da23495202268c4a67a91f5b07bb7ceba7",
+      "bytes": 5328
+    },
+    {
+      "path": "src/cpu_provider_protocol.h",
+      "origin": "cpu_provider_protocol.h",
+      "sha256": "20f9dc82ae2e02efda8f537b51865c437182114e7bbdd8f0d8e18a598b7da9a2",
+      "bytes": 1302
+    },
+    {
+      "path": "src/cpu-provider/na_cpu_provider.c",
+      "origin": "cpu-provider/na_cpu_provider.c",
+      "sha256": "433d27e7dc42bbd3dfd1e69d9f91c0ed31d4d448109a042cf81b9560aab805bc",
+      "bytes": 15790
+    },
+    {
+      "path": "src/cpu-provider/Makefile",
+      "origin": "cpu-provider/Makefile",
+      "sha256": "3746db2e96d40d4d196856babe26568181a296ae832888df919e4e7adf984360",
+      "bytes": 28
+    },
+    {
+      "path": "src/file-view/na_file_view.c",
+      "origin": "file-view/na_file_view.c",
+      "sha256": "841a22d8f122638298b5e23b97132b7d4ee55769223eba133a126705d31d7c7a",
+      "bytes": 36652
+    },
+    {
+      "path": "src/file-view/na_file_view_protocol.h",
+      "origin": "file-view/na_file_view_protocol.h",
+      "sha256": "deeaaafc25cdaaef0695af13e5c70d8d209606c371b50ab3ac0193605c9fb523",
+      "bytes": 2803
+    },
+    {
+      "path": "src/file-view/Makefile",
+      "origin": "file-view/Makefile",
+      "sha256": "7eb33d9fa5ffda207ec5a74821500a3c88b341fecd3d153a3a2244c47ea451f6",
+      "bytes": 24
+    },
+    {
+      "path": "src/file-view/build-matrix.sh",
+      "origin": "file-view/build-matrix.sh",
+      "sha256": "59baab86f61a5d615de220ad466a14e1798468e18d2a4c87ef3cacea749d0c86",
+      "bytes": 5275
+    }
+  ]
+}

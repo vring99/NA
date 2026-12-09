@@ -1,0 +1,59 @@
+name: NA kernel build
+run-name: NA android16-6.12 gen6 (${{ inputs.component }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Kernel modules to build
+        type: choice
+        options: [both, cpu, file-view]
+        default: both
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: na-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NA_COMPONENT: ${{ inputs.component }}
+      NA_DDK_IMAGE: ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify source inputs
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/source-inputs.sha256 | tee artifacts/source-verification.txt
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+          cp ci/source-origin.json ci/environment-lock.json artifacts/
+          df -h
+      - name: Restore official GKI environment
+        run: python3 ci/prepare-official.py "$RUNNER_TEMP/na-official"
+      - name: Pull pinned compiler image
+        run: docker pull "$NA_DDK_IMAGE"
+      - name: Build with original CRC and CFI checks
+        run: |
+          docker run --rm --user 0 --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --mount "type=bind,source=$RUNNER_TEMP/na-official,target=/work/na-matrix/android16-6.12-6" \
+            --env NA_COMPONENT="$NA_COMPONENT" \
+            "$NA_DDK_IMAGE" /workspace/ci/build-in-container.sh
+      - name: Retain build outputs and evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NA-android16-6.12-gen6-${{ github.run_number }}
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: error
+

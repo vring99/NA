@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "kmi": "android16-6.12-6",
+  "build_id": "15072794",
+  "clang": "clang-r536225",
+  "rust": "rust-1.82.0",
+  "compiler_image": "ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee",
+  "official_artifacts": [
+    {
+      "name": "kernel_aarch64_filegroup_decl.tar.gz",
+      "sha256": "b4d91ec58cea1854284191627a011bf4ded08cb33a979567dd4d9d2a200c30a9"
+    },
+    {
+      "name": "kernel-headers.tar.gz",
+      "sha256": "91837a08637fe601a712696eccbc97a6e0031d748aa18166899837d54a32f90b"
+    }
+  ],
+  "abi_inputs": {
+    "kernel.config": {
+      "path": "out/.config",
+      "sha256": "9f8edaef4d124eb0f8f972fc4e05ecaf97d4d002d32cc039504eeb5d9a04f241"
+    },
+    "Module.symvers": {
+      "path": "out/Module.symvers",
+      "sha256": "7db1c28046a4bb52e696476537d0f67a37cc8f4ed8119db975d967e2d38e1836"
+    },
+    "modpost.c": {
+      "path": "common/scripts/mod/modpost.c",
+      "sha256": "58dcace630b6d46430edd427aee028a7d0a44912db250cec512181300e9b2baa"
+    },
+    "utsrelease.ddk.h": {
+      "path": "out/include/generated/utsrelease.h",
+      "sha256": "802c38b6274d96e612cd78348faf56ad4ee2d7a7ca3e5c533ca663a421ce1876"
+    }
+  }
+}
