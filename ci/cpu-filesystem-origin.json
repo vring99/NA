@@ -40,8 +40,8 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 8208,
-      "sha256": "bff5087a30a75ee4725c1aacbeba1b5facbcc73082782f40b43c8867c3cf7b3e"
+      "bytes": 8513,
+      "sha256": "1a425dc3f396412f586d54183fa6596ca810c837fb42592b08729b2dfbeded6c"
     },
     {
       "path": "probe/cpu-filesystem.cpp",
@@ -842,6 +842,16 @@
       "path": "runtime-check/nativeprofile/cache-call-reference.hpp",
       "bytes": 928,
       "sha256": "f90baf60405018a6ff73083e39f3a9cb2d926be4dfd929a6227163e7ff2149a1"
+    },
+    {
+      "path": "runtime-check/nativeprofile/prepared-key-reference.hpp",
+      "bytes": 1010,
+      "sha256": "6df03b654d4a8e3946c79fb2bd116a0e102ca50056aa321a7c973a31e0d28f21"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-startup-data.py",
+      "bytes": 8710,
+      "sha256": "32e779059db2677bfdf49226c21f0f04fe7642fba31726a0ed2de9deb3866e0a"
     }
   ]
 }

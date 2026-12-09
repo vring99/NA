@@ -33,6 +33,12 @@ jobs:
             set -o pipefail
             python3 runtime-check/nativeprofile/test-cpu-readback.py 2>&1 | tee artifacts/cpu-readback-test.log
           fi
+      - name: Check actual startup metadata and prepared keys
+        run: |
+          if [ -f runtime-check/nativeprofile/test-startup-data.py ]; then
+            set -o pipefail
+            python3 runtime-check/nativeprofile/test-startup-data.py 2>&1 | tee artifacts/startup-data-test.log
+          fi
       - name: Check profile pipeline against installed selector
         run: |
           if [ -f probe/profile-pipeline.cpp ]; then
