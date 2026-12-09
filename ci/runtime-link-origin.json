@@ -908,6 +908,36 @@
       "origin": "test-namespace-content-view.py",
       "bytes": 9858,
       "sha256": "daeae20e890913b44cc2cdc4bbf18102b4dfc006896a3afccc873435b24b9b83"
+    },
+    {
+      "path": "runtime-check/nativeprofile/runtime/status.cpp",
+      "origin": "runtime/status.cpp",
+      "bytes": 40308,
+      "sha256": "03612ffc337be9c3704d71a3565c279f4a60999c9d90d2a06e5b58568e164d92"
+    },
+    {
+      "path": "runtime-check/nativeprofile/backend_plan.hpp",
+      "origin": "backend_plan.hpp",
+      "bytes": 1540,
+      "sha256": "98ccc1a9d24c43b036338c9903ec034b020f932715afceb3c350829f94b7a882"
+    },
+    {
+      "path": "runtime-check/nativeprofile/build-runtime.ps1",
+      "origin": "build-runtime.ps1",
+      "bytes": 8567,
+      "sha256": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb"
+    },
+    {
+      "path": "runtime-check/nativeprofile/build-apps.ps1",
+      "origin": "build-apps.ps1",
+      "bytes": 1733,
+      "sha256": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca"
+    },
+    {
+      "path": "runtime-check/nativeprofile/android_version_sync.hpp",
+      "origin": "android_version_sync.hpp",
+      "bytes": 2563,
+      "sha256": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706"
     }
   ]
 }
