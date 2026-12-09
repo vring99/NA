@@ -8,6 +8,12 @@
     "auth_build.hpp",
     "config_key.hpp"
   ],
+  "generatedBuildIdentity": {
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.7-debug",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.7-debug",
+    "NATIVEPROFILE_AUTH_VARIANT": "debug",
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "157"
+  },
   "files": [
     {
       "path": "runtime-check/nativeprofile/auth_exports.map",
