@@ -13,6 +13,42 @@
 #include <sys/wait.h>
 
 namespace {
+struct AppIdentity { uid_t uid; gid_t gid; std::vector<gid_t> groups; std::string context; };
+
+/** Read only a currently live self-owned detector's real identity for independent app-domain testing. */
+bool app_identity(int pid, uid_t expected, AppIdentity &identity) {
+    const auto base = "/proc/" + std::to_string(pid);
+    std::ifstream command(base + "/cmdline"); std::string name; std::getline(command, name, '\0');
+    if (name != "io.nativeprofile.detector") { errno = EINVAL; return false; }
+    struct stat metadata{};
+    if (stat(base.c_str(), &metadata) || metadata.st_uid != expected) { errno = ESTALE; return false; }
+    identity.uid = expected; identity.gid = expected;
+    std::ifstream status(base + "/status"); std::string line;
+    while (std::getline(status, line)) {
+        if (line.rfind("Gid:", 0) == 0) { std::istringstream words(line.substr(4)); words >> identity.gid; }
+        if (line.rfind("Groups:", 0) == 0) {
+            std::istringstream words(line.substr(7)); gid_t group;
+            while (words >> group) identity.groups.push_back(group);
+        }
+    }
+    std::ifstream context(base + "/attr/current"); std::getline(context, identity.context, '\0');
+    while (!identity.context.empty() && (identity.context.back() == '\n' || identity.context.back() == '\0')) identity.context.pop_back();
+    return identity.context.rfind("u:r:untrusted_app", 0) == 0 && identity.context.size() < 256;
+}
+
+/** Close inherited source/control descriptors before dropping this independent reader's credentials. */
+bool close_inherited() {
+    DIR *directory = opendir("/proc/self/fd");
+    if (!directory) return false;
+    const int own = dirfd(directory);
+    for (;;) {
+        errno = 0; auto *entry = readdir(directory);
+        if (!entry) { const bool ok = !errno; closedir(directory); return ok; }
+        char *end = nullptr; const long fd = std::strtol(entry->d_name, &end, 10);
+        if (end && !*end && fd > 2 && fd != own) close(static_cast<int>(fd));
+    }
+}
+
 /** Read bounded literal CPU bytes through ordinary file APIs. */
 bool read_value(const std::string &path, std::string &value) {
     const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -107,8 +143,19 @@ public:
 };
 
 /** Verify every configured state as an ordinary UID; this is not a claim of full app-domain acceptance. */
-int verify(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid) {
-    if (setgroups(0, nullptr) || setgid(uid) || setuid(uid) || getuid() != uid || geteuid() != uid) return 61;
+int verify(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid, const AppIdentity *identity) {
+    if (!close_inherited()) return 60;
+    if (identity) {
+        if (setgroups(identity->groups.size(), identity->groups.data()) || setgid(identity->gid)) return 61;
+        const int context = open("/proc/self/attr/current", O_WRONLY | O_CLOEXEC);
+        if (context < 0) return 67;
+        const auto written = write(context, identity->context.data(), identity->context.size());
+        const int error = errno; close(context); errno = error;
+        if (written != static_cast<ssize_t>(identity->context.size())) {
+            std::fprintf(stderr, "FAIL app_context errno=%d\n", errno); return 68;
+        }
+    } else if (setgroups(0, nullptr) || setgid(uid)) return 61;
+    if (setuid(uid) || getuid() != uid || geteuid() != uid) return 61;
     size_t readable = 0, denied = 0, missing = 0;
     for (const auto &entry : profile.cpu_sysfs) {
         const auto path = root + "/" + entry.path;
@@ -134,7 +181,7 @@ int verify(const nativeprofile::Profile &profile, const std::string &root, uint3
         }
         ++missing;
     }
-    std::printf("PASS uid=%u readable=%zu denied=%zu missing=%zu\n", uid, readable, denied, missing);
+    std::printf("PASS uid=%u readable=%zu denied=%zu missing=%zu app_domain=%s\n", uid, readable, denied, missing, identity ? "true" : "false");
     std::fflush(stdout); return 0;
 }
 
@@ -152,7 +199,7 @@ size_t mount_count(const std::string &target) {
 
 /** Load only CPU reference data and test an ordinary visible filesystem in an independent lab namespace. */
 int main(int argc, char **argv) {
-    if (argc != 4 || geteuid() != 0) return 2;
+    if ((argc != 4 && argc != 5) || geteuid() != 0) return 2;
     char *end = nullptr; const auto uid = std::strtoul(argv[3], &end, 10);
     if (!end || *end || uid < 10000 || uid > 2000000000UL) return 2;
     std::ifstream input(argv[1]);
@@ -165,6 +212,11 @@ int main(int argc, char **argv) {
         else profile.cpu_sysfs.push_back({item.key(), item.value().is_string() ? item.value().get<std::string>() : "",
                                           item.value().is_string()});
     }
+    AppIdentity identity{};
+    if (argc == 5) {
+        const auto pid = std::strtoul(argv[4], &end, 10);
+        if (!end || *end || pid == 0 || pid > INT32_MAX || !app_identity(static_cast<int>(pid), static_cast<uid_t>(uid), identity)) return 10;
+    }
     alarm(25);
     const std::string target = argv[2];
     const auto before = mount_count(target);
@@ -174,7 +226,7 @@ int main(int argc, char **argv) {
         const auto during = mount_count(target);
         if (before != 0 || during != 1) { std::fprintf(stderr, "FAIL mount_count before=%zu during=%zu\n", before, during); return 5; }
         const pid_t reader = fork();
-        if (!reader) _exit(verify(profile, target, static_cast<uint32_t>(uid)));
+        if (!reader) _exit(verify(profile, target, static_cast<uint32_t>(uid), argc == 5 ? &identity : nullptr));
         if (reader < 0) return 6;
         int status = 0;
         while (waitpid(reader, &status, 0) < 0) if (errno != EINTR) return 7;
