@@ -40,6 +40,8 @@ inline bool verify(const std::string &envelope, const std::string &key, const au
 
 /** Send one bounded root-only request; configuration operations never use the network. */
 bool call(const Json &request, Json &response, std::string &error, bool saving = false);
+/** Send freshly verified snapshot bytes using the unchanged companion JSON schema and transport bounds. */
+bool send_snapshot_response(int fd, const std::string &envelope, const std::string &device, int milliseconds);
 /** Verify local configuration and program integrity; transaction reads also bind the exact locked ciphertext state. */
 bool get(const std::string &module, Snapshot &snapshot, std::string &error, bool allow_disabled = false, bool transaction = false);
 /** Run the local SO cache owner without network access or per-boot authorization. */

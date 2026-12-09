@@ -50,6 +50,16 @@ public:
         return Json{{"ok",true},{"envelope",wire},{"state_revision",key.state}}.dump();
     }
 };
+class StableSnapshotFrame {
+public:
+    /** The installed companion renders its response each time. */
+    void clear() {}
+    /** Preserve the exact installed companion response bytes for the control. */
+    std::string encode(const std::string &envelope, const std::string &device) {
+        if (envelope.empty() || device.size()!=64) return {};
+        return Json{{"ok",true},{"envelope",envelope},{"device_hash",device}}.dump();
+    }
+};
 /** Preserve the installed frame writer's exact bounds and prefix for the control. */
 bool send_transaction_frame(int fd, std::string &text, int milliseconds) {
     uint32_t size=text.size();
@@ -59,7 +69,9 @@ bool send_transaction_frame(int fd, std::string &text, int milliseconds) {
 ''')
     else:
         parts += [declaration(source, 'class StableResponseFrame {') + ';',
+                  declaration(source, 'class StableSnapshotFrame {') + ';',
                   declaration(source, 'bool send_transaction_frame(')]
+        parts.append('#ifndef _WIN32\n' + declaration(source, 'bool send_snapshot_response(') + '\n#endif')
     parts.append(declaration(ipc, 'inline bool send_json(').replace('send_json(', 'send_json_reference(', 1))
     header = args.output / 'stable-response-under-test.inc'
     header.write_text('\n'.join(parts) + '\n', encoding='utf-8')

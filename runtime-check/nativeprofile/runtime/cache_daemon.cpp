@@ -2,6 +2,7 @@
 #include "cache_store.hpp"
 #include "initialization_session.hpp"
 #include "worker-affinity.hpp"
+#include <mutex>
 
 namespace nativeprofile::cache {
 /** Identify only verified data, using fresh device/build binding and the actual protected ciphertext/key bytes. */
@@ -59,12 +60,40 @@ public:
     }
 };
 
+/** Reuse only deterministic companion-response encoding, keyed by complete freshly verified envelope and device bytes. */
+class StableSnapshotFrame {
+    std::string envelope_, device_, frame_;
+public:
+    /** Drop the retained encoding after incomplete inputs or explicit invalidation. */
+    void clear() { envelope_.clear(); device_.clear(); frame_.clear(); }
+    /** Preserve the companion's original response schema without retaining a PID, continuation or authorization result. */
+    std::string encode(const std::string &envelope, const std::string &device) {
+        if (envelope.empty() || device.size() != 64) { clear(); return {}; }
+        if (envelope_ == envelope && device_ == device && !frame_.empty()) return frame_;
+        auto candidate = Json{{"ok", true}, {"envelope", envelope}, {"device_hash", device}}.dump();
+        envelope_ = envelope; device_ = device; frame_ = std::move(candidate);
+        return frame_;
+    }
+};
+
 /** Send already encoded JSON with the unchanged frame bound, size prefix and per-transfer deadlines. */
 bool send_transaction_frame(int fd, std::string &text, int milliseconds) {
     if (text.empty() || text.size() > kEnvelopeLimit + 4096) return false;
     uint32_t size = static_cast<uint32_t>(text.size());
     return bytes(fd, &size, sizeof(size), true, milliseconds) &&
         bytes(fd, text.data(), size, true, milliseconds);
+}
+
+/** Encode a freshly authorized snapshot with bounded shared data reuse; send from an owned copy outside the encoding lock. */
+bool send_snapshot_response(int fd, const std::string &envelope, const std::string &device, int milliseconds) {
+    static std::mutex mutex;
+    static StableSnapshotFrame encoded;
+    std::string response;
+    {
+        std::lock_guard<std::mutex> guard(mutex);
+        response = encoded.encode(envelope, device);
+    }
+    return send_transaction_frame(fd, response, milliseconds);
 }
 
 /** Rotate installation names, import a staged server envelope and retire obsolete identity state under the cache lock. */

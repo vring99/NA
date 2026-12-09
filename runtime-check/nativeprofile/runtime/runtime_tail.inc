@@ -609,8 +609,8 @@ void namespace_companion(int socket) {
                 config_hash(authenticated_config),process},snapshot.state_revision,nativeprofile::initialization::now_milliseconds());
             if (!ready) error = "continuation_invalid";
         }
-        const bool sent = nativeprofile::cache::send_json(socket,ready?nlohmann::ordered_json{{"ok",true},{"envelope",snapshot.envelope},
-            {"device_hash",binding.device_hash}}:nlohmann::ordered_json{{"ok",false},{"code",error}},500);
+        const bool sent = ready ? nativeprofile::cache::send_snapshot_response(socket,snapshot.envelope,binding.device_hash,500) :
+            nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",false},{"code",error}},500);
         if (operation!=4 || !ready || !sent) return;
         // A successful snapshot can continue only on this same, bounded connection.
         timeout = {2,0};

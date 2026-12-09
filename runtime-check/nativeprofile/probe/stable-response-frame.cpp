@@ -6,15 +6,18 @@
 #include <cstring>
 #include <fstream>
 #include <new>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 using Json = nlohmann::ordered_json;
 
 namespace {
 bool count_allocations = false;
 size_t allocations = 0;
-int checks = 0, failures = 0, transfers = 0, fail_transfer = 0;
-std::string transferred;
+int checks = 0, failures = 0;
+thread_local int transfers = 0, fail_transfer = 0;
+thread_local std::string transferred;
 }
 
 /** Count real JSON/string allocations only inside the measured response-encoding call. */
@@ -163,6 +166,49 @@ int main(int argc, char **argv) {
     count_allocations = false;
     const auto hit_allocations = allocations;
     check(hit == warm && hit_allocations <= 2, "same-data hit avoids rebuilding JSON trees and escaped strings");
+    StableSnapshotFrame companion;
+    const auto envelope = Json{{"installation", installation}, {"payload", large_payload}}.dump();
+    const auto expected_companion = Json{{"ok", true}, {"envelope", envelope}, {"device_hash", key.device}};
+    check(companion.encode(envelope, key.device) == expected_companion.dump(), "companion preserves the exact original response schema");
+    allocations = 0; count_allocations = true;
+    const auto companion_hit = companion.encode(envelope, key.device);
+    count_allocations = false;
+    const auto companion_allocations = allocations;
+    check(companion_hit == expected_companion.dump() && companion_allocations <= 2,
+          "same verified companion bytes avoid repeat JSON escaping");
+    check(companion.encode(envelope + " ", key.device) ==
+          Json({{"ok", true}, {"envelope", envelope + " "}, {"device_hash", key.device}}).dump(),
+          "a freshly verified different envelope never returns an old companion frame");
+    check(companion.encode(envelope, device.device) ==
+          Json({{"ok", true}, {"envelope", envelope}, {"device_hash", device.device}}).dump(),
+          "a freshly verified different device never returns an old companion frame");
+    check(companion.encode({}, key.device).empty() && companion.encode(envelope, {}).empty(),
+          "incomplete companion inputs cannot produce an earlier success");
+#if !defined(NA_RESPONSE_BASELINE) && !defined(_WIN32)
+    transfers = fail_transfer = 0; transferred.clear();
+    check(send_snapshot_response(73, envelope, key.device, 500), "production companion wrapper sends freshly selected data");
+    const auto first_companion_frame = transferred;
+    transfers = 0; transferred.clear();
+    check(send_snapshot_response(73, envelope, key.device, 500) && transferred == first_companion_frame,
+          "production companion wrapper preserves exact frame bytes on a hit");
+    frame_check(expected_companion, companion_hit);
+    std::vector<int> concurrent_failures(2, 0);
+    std::vector<std::thread> workers;
+    for (unsigned index = 0; index < 2; ++index) workers.emplace_back([&, index] {
+        for (unsigned call = 0; call < 16; ++call) {
+            const auto own_envelope = envelope + std::string(index * 16 + call + 1, ' ');
+            const auto own_device = std::string(64, static_cast<char>('a' + index));
+            const auto expected = Json{{"ok", true}, {"envelope", own_envelope}, {"device_hash", own_device}}.dump();
+            transfers = fail_transfer = 0; transferred.clear();
+            if (!send_snapshot_response(73, own_envelope, own_device, 500) ||
+                transferred.size() != sizeof(uint32_t) + expected.size() ||
+                transferred.substr(sizeof(uint32_t)) != expected) ++concurrent_failures[index];
+        }
+    });
+    for (auto &worker : workers) worker.join();
+    check(concurrent_failures[0] == 0 && concurrent_failures[1] == 0,
+          "concurrent companion responses retain their own verified bytes outside the encoding lock");
+#endif
     constexpr unsigned repeat = 1024;
     size_t consumed = 0;
     const auto start = std::chrono::steady_clock::now();

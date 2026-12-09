@@ -50,8 +50,8 @@
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_daemon.cpp",
-      "bytes": 11003,
-      "sha256": "4e747cd2c7c6207e8b0cb6631fa72dcf6bda6bd5b2ca9606bda9d5ad85fa1b82"
+      "bytes": 12484,
+      "sha256": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_ipc.hpp",
@@ -64,19 +64,29 @@
       "sha256": "c61e286039bc995e372dced51cd4341bf386b1ccbf5dc5649a82a2deca16c04d"
     },
     {
+      "path": "runtime-check/nativeprofile/runtime/cache.hpp",
+      "bytes": 3613,
+      "sha256": "1ba8e727f1521199911fee70221f50da18b703b5fb7d29d90b4d4988c3f7e21c"
+    },
+    {
+      "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
+      "bytes": 79223,
+      "sha256": "8c49c6d71eb3fc73b465148e5da8025b33a6cc89da1f1dad75339f1a3798ffca"
+    },
+    {
       "path": "runtime-check/nativeprofile/test-stable-payload-cache.py",
       "bytes": 5221,
       "sha256": "7c3a769ea9f3b39244993e521c11f55b1ef7632676e8af77f1f32b4b3b94f72f"
     },
     {
       "path": "runtime-check/nativeprofile/test-stable-response-frame.py",
-      "bytes": 4362,
-      "sha256": "5d49ceb041c0bb29bb57dbf2bbc03103e85e4833b95d8991c2d04e6a3c9eccf9"
+      "bytes": 4989,
+      "sha256": "35af47ae723ddc053def99d35eeb95c687751cf8b5f60ce8c4d43181fafd06f3"
     },
     {
       "path": "runtime-check/nativeprofile/probe/stable-response-frame.cpp",
-      "bytes": 9972,
-      "sha256": "c14df47045d2d2411a3e371f250c05b187edfa61098e476dd4ca011c18d46408"
+      "bytes": 13067,
+      "sha256": "2f15e523e0579803c47406ef2e90ba77a0f609087880e626a45ccc6329abbad6"
     }
   ]
 }
