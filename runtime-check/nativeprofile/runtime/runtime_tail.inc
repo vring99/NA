@@ -876,10 +876,10 @@ void namespace_companion(int socket) {
             // The provider owns the payload, so only the live app identity still has to be rechecked here.
             const bool same_process = process_uid(request.pid) == request.uid &&
                 process_start_time(request.pid) == request.start_time;
-            nativeprofile::CpuSysfsView topology(profile, request.pid);
+            nativeprofile::CpuFilesystemView topology(profile, request.pid, request.uid, request.start_time);
             const bool topology_requested = !request.child_zygote && !profile.cpu_sysfs.empty();
             const bool topology_ready = !topology_requested || (entered > 0 && same_process && topology.begin() &&
-                nativeprofile::build_cpu_sysfs_tree(profile.cpu_sysfs, topology) && topology.publish());
+                topology.publish());
             int cpu = entered <= 0 ? entered : !same_process ? -37 : !topology_ready ? -91 : cpu_view_ready ?
                 initialize_cpu_view(cpu_view, status, pin_sockets[1]) :
                 initialize_cpu(request, cpu_bytes, status, pin_sockets[1], cpu_control, cpu_source);
@@ -887,7 +887,7 @@ void namespace_companion(int socket) {
                 __android_log_print(cpu == 2 ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, kTag,
                     "cpu_transport pid=%d mode=original_inode_view result=%d", request.pid, cpu);
             status->cpu_us = observed_clock_us() - observed_cpu;
-            if (topology_requested && cpu > 0) topology.accept();
+            if (topology_requested && cpu > 0 && !topology.accept()) cpu = -92;
             if (!topology_ready) __android_log_print(ANDROID_LOG_WARN, kTag, "cpu_sysfs_failed pid=%d errno=%d", request.pid, errno);
             nativeprofile::startup::publish(&status->cpu_result, cpu);
         }

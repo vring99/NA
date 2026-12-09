@@ -48,6 +48,7 @@
 #include "susfs-control.hpp"
 #include "sysfs-identity.hpp"
 #include "cpu-sysfs-view.hpp"
+#include "cpu-filesystem-view.hpp"
 #include "mount-isolation.hpp"
 #ifndef NATIVEPROFILE_STANDALONE
 #include "zygisk.hpp"
