@@ -55,8 +55,8 @@
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
-      "bytes": 15872,
-      "sha256": "8cf10229c5bd2a1adc42677affe2eb68eb15cf554a2690762bae7f299b103d54"
+      "bytes": 16248,
+      "sha256": "a08cb752696bdef1c465325d313e6eca8b37057e0220a00153a2bde5ae6bd1ad"
     },
     {
       "path": "runtime-check/nativeprofile/property_area_tests.cpp",

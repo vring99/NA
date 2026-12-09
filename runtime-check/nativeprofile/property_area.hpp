@@ -15,7 +15,7 @@ inline uint32_t word(const char *bytes, size_t offset) {
     memcpy(&value, bytes + offset, sizeof(value));
     return value;
 }
-/** Validate a bionic area; dense mode also rejects unreferenced allocations inside bytes_used. */
+/** Validate aligned bionic allocations with one shared traversal path; dense mode also rejects allocation holes. */
 inline bool inspect(const char *bytes, size_t size, std::vector<Entry> &entries, bool dense = false) {
     entries.clear();
     constexpr size_t header = 128;
@@ -24,18 +24,21 @@ inline bool inspect(const char *bytes, size_t size, std::vector<Entry> &entries,
     const size_t used = word(bytes, 0);
     if (used < 112 || used > size - header) return false;
     // The reserved root and dirty-backup buffer are never valid allocated-object destinations.
-    std::vector<bool> claimed(used, false);
-    for (size_t i = 20; i < 112; ++i) claimed[i] = true;
+    // Every object starts and ends on a four-byte boundary, so each byte tracks one exact allocation unit.
+    std::vector<unsigned char> claimed(used / 4, 0);
+    std::fill(claimed.begin() + 20 / 4, claimed.begin() + 112 / 4, 1);
     const auto reserve = [&](size_t offset, size_t length) {
         if (offset % 4 || offset > used || length > used - offset) return false;
         const size_t padded = (length + 3) & ~size_t(3);
         if (padded > used - offset) return false;
-        for (size_t i = offset; i < offset + padded; ++i) if (claimed[i]) return false;
-        for (size_t i = offset; i < offset + padded; ++i) claimed[i] = true;
+        const auto first = claimed.begin() + offset / 4, last = first + padded / 4;
+        if (std::find(first, last, 1) != last) return false;
+        std::fill(first, last, 1);
         return true;
     };
-    struct Pending { uint32_t offset; std::string prefix; unsigned depth; };
-    std::vector<Pending> pending{{0, {}, 0}};
+    struct Pending { uint32_t offset; size_t prefix; unsigned depth; };
+    std::vector<Pending> pending{{0, 0, 0}};
+    std::string full;
     std::vector<Entry> parsed;
     while (!pending.empty()) {
         auto current = pending.back(); pending.pop_back();
@@ -44,13 +47,15 @@ inline bool inspect(const char *bytes, size_t size, std::vector<Entry> &entries,
         const size_t length = word(bytes, at);
         if (length > 1024 || (offset == 0 ? length != 0 : length == 0) ||
             !reserve(offset, offset == 0 ? 20 : 21 + length)) return false;
-        std::string name;
+        // Depth-first pending siblings retain an ancestor prefix of the current path, never its copied text.
+        if (current.prefix > full.size()) return false;
+        full.resize(current.prefix);
         if (offset) {
             if (bytes[at + 20 + length] || memchr(bytes + at + 20, '\0', length) ||
                 memchr(bytes + at + 20, '.', length)) return false;
-            name.assign(bytes + at + 20, length);
+            if (!full.empty()) full.push_back('.');
+            full.append(bytes + at + 20, length);
         }
-        const auto full = current.prefix.empty() ? name : current.prefix + "." + name;
         if (full.size() > 1024) return false;
         const uint32_t record = word(bytes, at + 4);
         if (record) {
@@ -74,11 +79,11 @@ inline bool inspect(const char *bytes, size_t size, std::vector<Entry> &entries,
             const auto next = word(bytes, at + link);
             if (next) {
                 if (next < 112) return false;
-                pending.push_back({next, link == 16 ? full : current.prefix, current.depth + 1});
+                pending.push_back({next, link == 16 ? full.size() : current.prefix, current.depth + 1});
             }
         }
     }
-    if (dense) for (bool byte : claimed) if (!byte) return false;
+    if (dense && (used % 4 || std::find(claimed.begin(), claimed.end(), 0) != claimed.end())) return false;
     entries = std::move(parsed);
     return true;
 }
