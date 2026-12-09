@@ -1,0 +1,37 @@
+{
+  "scope": "Standard visible read-only FUSE filesystem prototype, isolated lab only",
+  "owningBranch": "master-dev",
+  "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "files": [
+    {
+      "path": "probe/cpu-filesystem.hpp",
+      "bytes": 21063,
+      "sha256": "8d3f4569bc75759105153b2d83140a6680a7b19b96b2ba4c2921301cc48cf7ff"
+    },
+    {
+      "path": "probe/cpu-filesystem-host.cpp",
+      "bytes": 11421,
+      "sha256": "666fef4b3323b066cf8efe0bb4ff5445625af3d7c48fd498254978946665e0c4"
+    },
+    {
+      "path": "runtime-check/nativeprofile/profile.hpp",
+      "bytes": 30090,
+      "sha256": "ab35680e8501447e501542916dbac78e56ee650e2021d22365127af7255810a5"
+    },
+    {
+      "path": "runtime-check/nativeprofile/cpu_sysfs_config.hpp",
+      "bytes": 2608,
+      "sha256": "035627cfe7bb2236fa995c5983e23d5f60255dcc1e6c5bfeea4a7381fc15e338"
+    },
+    {
+      "path": "runtime-check/nativeprofile/json.hpp",
+      "bytes": 944740,
+      "sha256": "853b2eb3bf7632c949f4a2dd6fb8a629c5ff25cc0059d29c7d21915dc719487f"
+    },
+    {
+      "path": ".github/workflows/cpu-filesystem.yml",
+      "bytes": 2483,
+      "sha256": "bbee9bceec31739ca020dc29173aed8e83c1d953ad6c8aa66c6baae9d9e45330"
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+#include "cpu-filesystem.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+
+namespace {
+int checks = 0, failures = 0;
+/** Retain every failed protocol contract in the result. */
+void check(bool ok, const char *name) {
+    ++checks;
+    if (!ok) { ++failures; std::fprintf(stderr, "FAIL %s\n", name); }
+}
+/** Encode a real FUSE request packet for the production dispatcher. */
+std::vector<char> packet(uint32_t operation, uint64_t node, const void *body = nullptr, size_t size = 0, uint32_t uid = 10094) {
+    std::vector<char> result(sizeof(fuse_in_header) + size);
+    fuse_in_header header{}; header.len = result.size(); header.opcode = operation; header.unique = checks + 1;
+    header.nodeid = node; header.uid = uid; header.gid = uid;
+    std::memcpy(result.data(), &header, sizeof(header));
+    if (size) std::memcpy(result.data() + sizeof(header), body, size);
+    return result;
+}
+/** Decode a reply header without alignment assumptions. */
+int status(const std::vector<char> &reply) {
+    if (reply.size() < sizeof(fuse_out_header)) return -EPROTO;
+    fuse_out_header header{}; std::memcpy(&header, reply.data(), sizeof(header)); return header.error;
+}
+/** Decode a successful typed response. */
+template<class T> T body(const std::vector<char> &reply) {
+    T value{};
+    if (status(reply) == 0 && reply.size() >= sizeof(fuse_out_header) + sizeof(T))
+        std::memcpy(&value, reply.data() + sizeof(fuse_out_header), sizeof(T));
+    return value;
+}
+/** Resolve only normal path components through actual LOOKUP requests. */
+uint64_t lookup(nativeprofile::cpu_filesystem::Server &server, const std::string &path) {
+    uint64_t current = FUSE_ROOT_ID; size_t begin = 0;
+    while (begin < path.size()) {
+        const auto end = path.find('/', begin);
+        const auto name = path.substr(begin, end == std::string::npos ? end : end - begin);
+        const auto reply = server.dispatch(packet(FUSE_LOOKUP, current, name.c_str(), name.size() + 1));
+        if (status(reply)) return 0;
+        current = body<fuse_entry_out>(reply).nodeid;
+        if (end == std::string::npos) break;
+        begin = end + 1;
+    }
+    return current;
+}
+/** Open a path using the same request sequence as a mounted client. */
+uint64_t open_file(nativeprofile::cpu_filesystem::Server &server, uint64_t node, uint32_t flags = O_RDONLY) {
+    fuse_open_in request{}; request.flags = flags;
+    const auto reply = server.dispatch(packet(FUSE_OPEN, node, &request, sizeof(request)));
+    return status(reply) ? 0 : body<fuse_open_out>(reply).fh;
+}
+/** Read one range through a retained virtual-filesystem handle. */
+std::string read_file(nativeprofile::cpu_filesystem::Server &server, uint64_t node, uint64_t handle, uint64_t offset = 0, uint32_t size = 8192) {
+    fuse_read_in request{}; request.fh = handle; request.offset = offset; request.size = size;
+    const auto reply = server.dispatch(packet(FUSE_READ, node, &request, sizeof(request)));
+    return status(reply) ? "<error>" : std::string(reply.data() + sizeof(fuse_out_header), reply.size() - sizeof(fuse_out_header));
+}
+/** Release the exact handle acquired by OPEN. */
+void release(nativeprofile::cpu_filesystem::Server &server, uint64_t node, uint64_t handle) {
+    fuse_release_in request{}; request.fh = handle;
+    check(status(server.dispatch(packet(FUSE_RELEASE, node, &request, sizeof(request)))) == 0, "file handle release succeeds");
+}
+/** Write only a test-owned lower fixture, never the host CPU tree. */
+void write_file(const std::string &path, const std::string &value) {
+    std::ofstream output(path); output << value; output.close();
+    if (!output) std::abort();
+}
+}
+
+/** Exercise the real read-only server against an ordinary temporary directory without mounting anything. */
+int main() {
+    char temporary[] = "/tmp/na-cpu-fs-host-XXXXXX";
+    const char *created = mkdtemp(temporary);
+    if (!created) return 2;
+    const std::string root = created;
+    mkdir((root + "/cpu0").c_str(), 0755); mkdir((root + "/cpu0/topology").c_str(), 0755);
+    mkdir((root + "/cpufreq").c_str(), 0755); mkdir((root + "/cpufreq/policy6").c_str(), 0755);
+    write_file(root + "/online", "original\n"); write_file(root + "/untouched", "first\n");
+    write_file(root + "/cpu0/topology/cluster_id", "0\n");
+    symlink("online", (root + "/alias").c_str());
+    const int original = open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (original < 0) return 3;
+    nativeprofile::Profile profile;
+    profile.cpu_sysfs = {{"online", "0-7\n", true}, {"cpu0/online", "1\n", true},
+        {"cpu0/cpufreq/scaling_governor", "", false},
+        {"cpu6/cpufreq/cpuinfo_max_freq", "2151000\n", true},
+        {"cpu7/cpufreq/cpuinfo_max_freq", "2500000\n", true},
+        {"cpufreq/policy1/cpuinfo_max_freq", "2151000\n", true}};
+    profile.cpu_sysfs_missing.insert("cpu0/topology/cluster_id");
+    {
+        nativeprofile::cpu_filesystem::Server server(original, profile, 10094);
+        fuse_init_in init{}; init.major = 7; init.minor = 39;
+        auto response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
+        check(status(response) == 0 && body<fuse_init_out>(response).minor == 31, "bounded normal FUSE protocol negotiation");
+        check(server.dispatch(std::vector<char>(3)).empty(), "incomplete headers are not dereferenced");
+        auto invalid = packet(FUSE_GETATTR, 1); invalid.push_back(0);
+        check(status(server.dispatch(invalid)) == -EPROTO, "packet length mismatch is rejected");
+        check(status(server.dispatch(packet(FUSE_GETATTR, 1, nullptr, 0, 10095))) == -EACCES, "a different UID cannot use the view");
+        const auto online = lookup(server, "online");
+        check(online > FUSE_ROOT_ID, "literal is available through LOOKUP");
+        const auto handle = open_file(server, online);
+        check(handle != 0, "literal OPEN succeeds");
+        check(read_file(server, online, handle) == "0-7\n", "literal bytes are exact");
+        check(read_file(server, online, handle, 2, 1) == "7", "range reads retain ordinary offsets");
+        check(read_file(server, online, handle, 999).empty(), "range past EOF is empty");
+        fuse_open_in write{}; write.flags = O_WRONLY;
+        check(status(server.dispatch(packet(FUSE_OPEN, online, &write, sizeof(write)))) == -EROFS, "writes are rejected by the server");
+        check(status(server.dispatch(packet(FUSE_SETATTR, online))) == -EROFS, "attribute mutation is read-only");
+        const auto denied = lookup(server, "cpu0/cpufreq/scaling_governor");
+        check(denied != 0 && open_file(server, denied) == 0, "read denial is a present file, not absence");
+        response = server.dispatch(packet(FUSE_GETATTR, denied));
+        check((body<fuse_attr_out>(response).attr.mode & 0777) == 0, "read-denied metadata has no read mode");
+        check(lookup(server, "cpu0/topology/cluster_id") == 0, "explicit absence overrides a real lower entry");
+        check(lookup(server, "cpufreq/policy6") == 0, "unconfigured numbered frequency groups stay excluded");
+        const auto six = lookup(server, "cpu6/cpufreq/cpuinfo_max_freq");
+        const auto seven = lookup(server, "cpu7/cpufreq/cpuinfo_max_freq");
+        const auto six_handle = open_file(server, six), seven_handle = open_file(server, seven);
+        check(six && seven && six != seven, "separate CPU paths have independent virtual identities");
+        check(read_file(server, six, six_handle) == "2151000\n" && read_file(server, seven, seven_handle) == "2500000\n", "different CPU reference values cannot overwrite one another");
+        const auto policy = lookup(server, "cpufreq/policy1/cpuinfo_max_freq");
+        const auto policy_handle = open_file(server, policy);
+        check(policy && read_file(server, policy, policy_handle) == "2151000\n", "configured paths absent in the lower tree are real files in the new filesystem");
+        const auto untouched = lookup(server, "untouched");
+        const auto untouched_handle = open_file(server, untouched);
+        check(read_file(server, untouched, untouched_handle) == "first\n", "unconfigured source bytes are forwarded");
+        write_file(root + "/untouched", "second\n");
+        check(read_file(server, untouched, untouched_handle) == "second\n", "source reads remain live instead of a copied snapshot");
+        unlink((root + "/untouched").c_str());
+        check(read_file(server, untouched, untouched_handle) == "second\n", "an opened source survives pathname removal");
+        const auto alias = lookup(server, "alias");
+        response = server.dispatch(packet(FUSE_READLINK, alias));
+        check(status(response) == 0 && std::string(response.data() + sizeof(fuse_out_header), response.size() - sizeof(fuse_out_header)) == "online", "original symlink bytes are retained");
+        const char traversal[] = "../online";
+        check(status(server.dispatch(packet(FUSE_LOOKUP, 1, traversal, sizeof(traversal)))) == -EINVAL, "lookup components cannot traverse outside the source");
+        fuse_open_in directory{};
+        response = server.dispatch(packet(FUSE_OPENDIR, FUSE_ROOT_ID, &directory, sizeof(directory)));
+        const auto directory_handle = body<fuse_open_out>(response).fh;
+        check(status(response) == 0 && directory_handle, "union directory OPEN succeeds");
+        fuse_read_in read_directory{}; read_directory.fh = directory_handle; read_directory.size = 8192;
+        response = server.dispatch(packet(FUSE_READDIR, 1, &read_directory, sizeof(read_directory)));
+        std::set<std::string> names;
+        for (size_t offset = sizeof(fuse_out_header); offset < response.size();) {
+            fuse_dirent entry{}; std::memcpy(&entry, response.data() + offset, FUSE_NAME_OFFSET);
+            names.emplace(response.data() + offset + FUSE_NAME_OFFSET, entry.namelen);
+            offset += FUSE_DIRENT_ALIGN(FUSE_NAME_OFFSET + entry.namelen);
+        }
+        check(status(response) == 0 && names.count("cpu6") && names.count("cpu7") && names.count("cpufreq") && names.count("alias"), "directory listings include configured and original entries");
+        fuse_getxattr_in xattr{};
+        const char xattr_name[] = "security.selinux";
+        std::vector<char> xattr_body(sizeof(xattr) + sizeof(xattr_name));
+        std::memcpy(xattr_body.data(), &xattr, sizeof(xattr)); std::memcpy(xattr_body.data() + sizeof(xattr), xattr_name, sizeof(xattr_name));
+        response = server.dispatch(packet(FUSE_GETXATTR, online, xattr_body.data(), xattr_body.size()));
+        check(status(response) == 0 && body<fuse_getxattr_out>(response).size > 1, "literal label query follows the normal xattr protocol");
+        release(server, online, handle); release(server, six, six_handle); release(server, seven, seven_handle);
+        release(server, policy, policy_handle); release(server, untouched, untouched_handle);
+        check(read_file(server, online, handle) == "<error>", "released handles cannot be reused");
+    }
+    close(original);
+    unlink((root + "/online").c_str()); unlink((root + "/alias").c_str());
+    unlink((root + "/cpu0/topology/cluster_id").c_str());
+    rmdir((root + "/cpu0/topology").c_str()); rmdir((root + "/cpu0").c_str());
+    rmdir((root + "/cpufreq/policy6").c_str()); rmdir((root + "/cpufreq").c_str()); rmdir(root.c_str());
+    if (failures) return 1;
+    std::printf("PASS %d CPU filesystem protocol contracts\n", checks);
+    return 0;
+}
