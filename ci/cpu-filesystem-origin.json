@@ -10,8 +10,8 @@
     },
     {
       "path": "probe/cpu-filesystem-host.cpp",
-      "bytes": 11421,
-      "sha256": "666fef4b3323b066cf8efe0bb4ff5445625af3d7c48fd498254978946665e0c4"
+      "bytes": 11435,
+      "sha256": "03dcc7fb0b8b04b53262a2b751b1451a8865a71b79d82b646131bdfbdc4fb28f"
     },
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
@@ -30,8 +30,13 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 2483,
-      "sha256": "bbee9bceec31739ca020dc29173aed8e83c1d953ad6c8aa66c6baae9d9e45330"
+      "bytes": 2866,
+      "sha256": "cf3683b6540e3bdfdee512ff044a04367944cf07e27549ec426a29ef50e76f8c"
+    },
+    {
+      "path": "probe/cpu-filesystem.cpp",
+      "bytes": 9294,
+      "sha256": "99bddb45c16fc34c3be505b823eff45efaeb3dd0bd234fd34b199881c16678cb"
     }
   ]
 }

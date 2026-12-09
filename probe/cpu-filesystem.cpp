@@ -1,0 +1,187 @@
+#include "cpu-filesystem.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <grp.h>
+#include <linux/magic.h>
+#include <sched.h>
+#include <signal.h>
+#include <sstream>
+#include <sys/mount.h>
+#include <sys/statfs.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
+
+namespace {
+/** Read bounded literal CPU bytes through ordinary file APIs. */
+bool read_value(const std::string &path, std::string &value) {
+    const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0) return false;
+    bool ok = true; char buffer[1024]; value.clear();
+    for (;;) {
+        const auto count = read(fd, buffer, sizeof(buffer));
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) { ok = false; break; }
+        if (!count) break;
+        value.append(buffer, static_cast<size_t>(count));
+        if (value.size() > 8192) { errno = EFBIG; ok = false; break; }
+    }
+    const int error = errno; close(fd); errno = error; return ok;
+}
+
+/** Own only an isolated test mount below a new task directory, never the phone's CPU mountpoint. */
+class LabMount {
+    std::string target_;
+    int original_ = -1, connection_ = -1, owner_ = -1;
+    pid_t server_ = -1;
+    bool directory_ = false, mounted_ = false;
+public:
+    /** Remember the caller's explicitly selected lab path. */
+    explicit LabMount(std::string target) : target_(std::move(target)) {}
+    /** Detach the test connection and reap its helper on every ordinary return. */
+    ~LabMount() {
+        const int error = errno;
+        if (mounted_) (void)umount2(target_.c_str(), MNT_DETACH);
+        if (server_ > 0) {
+            (void)kill(server_, SIGTERM);
+            while (waitpid(server_, nullptr, 0) < 0 && errno == EINTR) {}
+        }
+        if (connection_ >= 0) close(connection_);
+        if (owner_ >= 0) close(owner_);
+        if (original_ >= 0) close(original_);
+        if (directory_) (void)rmdir(target_.c_str());
+        errno = error;
+    }
+    /** Mount one conventional read-only FUSE view after isolating this process from its parent namespace. */
+    bool begin(const nativeprofile::Profile &profile, uint32_t uid) {
+        constexpr const char *prefix = "/data/local/tmp/na-cpu-fs-";
+        if (target_.rfind(prefix, 0) != 0 || target_.size() < std::strlen(prefix) + 6 ||
+            target_.compare(target_.size() - 5, 5, "/view") != 0 ||
+            target_.find_first_not_of("/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != std::string::npos) {
+            errno = EINVAL; return false;
+        }
+        const auto parent = target_.substr(0, target_.size() - 5);
+        char resolved[4096]; struct stat parent_info{};
+        if (!realpath(parent.c_str(), resolved) || parent != resolved || lstat(parent.c_str(), &parent_info) ||
+            !S_ISDIR(parent_info.st_mode) || parent_info.st_uid != 0) { errno = EINVAL; return false; }
+        struct stat before{}, after{};
+        if (stat("/proc/self/ns/mnt", &before) || unshare(CLONE_NEWNS) || stat("/proc/self/ns/mnt", &after) ||
+            before.st_ino == after.st_ino || mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr)) return false;
+        original_ = open("/sys/devices/system/cpu", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        struct statfs filesystem{};
+        if (original_ < 0 || fstatfs(original_, &filesystem) || filesystem.f_type != SYSFS_MAGIC) { errno = EXDEV; return false; }
+        connection_ = open("/dev/fuse", O_RDWR | O_CLOEXEC);
+#if defined(SYS_pidfd_open)
+        owner_ = static_cast<int>(syscall(SYS_pidfd_open, getpid(), 0));
+#else
+        errno = ENOSYS;
+#endif
+        if (connection_ < 0 || owner_ < 0) return false;
+        nativeprofile::cpu_filesystem::Server filesystem_server(original_, profile, uid);
+        int ready[2];
+        if (pipe2(ready, O_CLOEXEC)) return false;
+        server_ = fork();
+        if (server_ == 0) {
+            close(ready[0]);
+            const int error = unshare(CLONE_NEWNS) ? errno : 0;
+            const auto sent = write(ready[1], &error, sizeof(error)); close(ready[1]);
+            if (sent != static_cast<ssize_t>(sizeof(error))) _exit(52);
+            if (error) _exit(51);
+            _exit(filesystem_server.run(connection_, owner_));
+        }
+        close(ready[1]);
+        pollfd signal{ready[0], POLLIN, 0}; int error = 0;
+        const bool serving = server_ > 0 && poll(&signal, 1, 3000) == 1 &&
+            read(ready[0], &error, sizeof(error)) == static_cast<ssize_t>(sizeof(error)) && error == 0;
+        close(ready[0]);
+        if (!serving) { errno = error ? error : EIO; return false; }
+        if (mkdir(target_.c_str(), 0755)) return false;
+        directory_ = true;
+        const auto options = "fd=" + std::to_string(connection_) +
+            ",rootmode=40755,user_id=0,group_id=0,allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
+        if (mount("cpuview", target_.c_str(), "fuse", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, options.c_str())) return false;
+        mounted_ = true;
+        if (statfs(target_.c_str(), &filesystem) || filesystem.f_type != FUSE_SUPER_MAGIC) { errno = EPROTO; return false; }
+        return true;
+    }
+};
+
+/** Verify every configured state as an ordinary UID; this is not a claim of full app-domain acceptance. */
+int verify(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid) {
+    if (setgroups(0, nullptr) || setgid(uid) || setuid(uid) || getuid() != uid || geteuid() != uid) return 61;
+    size_t readable = 0, denied = 0, missing = 0;
+    for (const auto &entry : profile.cpu_sysfs) {
+        const auto path = root + "/" + entry.path;
+        if (entry.readable) {
+            std::string value;
+            if (!read_value(path, value) || value != entry.value) {
+                std::fprintf(stderr, "FAIL readable %s errno=%d\n", entry.path.c_str(), errno); return 62;
+            }
+            ++readable;
+        } else {
+            const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+            if (fd >= 0) { close(fd); std::fprintf(stderr, "FAIL denied %s\n", entry.path.c_str()); return 63; }
+            if (errno != EACCES && errno != EPERM) return 64;
+            struct stat metadata{};
+            if (lstat(path.c_str(), &metadata) || !S_ISREG(metadata.st_mode)) return 65;
+            ++denied;
+        }
+    }
+    for (const auto &path : profile.cpu_sysfs_missing) {
+        struct stat info{};
+        if (lstat((root + "/" + path).c_str(), &info) == 0 || errno != ENOENT) {
+            std::fprintf(stderr, "FAIL absent %s errno=%d\n", path.c_str(), errno); return 66;
+        }
+        ++missing;
+    }
+    std::printf("PASS uid=%u readable=%zu denied=%zu missing=%zu\n", uid, readable, denied, missing);
+    std::fflush(stdout); return 0;
+}
+
+/** Count only the lab directory and its descendants from the genuine mount table. */
+size_t mount_count(const std::string &target) {
+    std::ifstream input("/proc/self/mountinfo"); std::string line; size_t count = 0;
+    while (std::getline(input, line)) {
+        std::istringstream fields(line); std::string value;
+        for (int index = 0; index < 5; ++index) fields >> value;
+        if (value == target || value.compare(0, target.size() + 1, target + "/") == 0) ++count;
+    }
+    return count;
+}
+}
+
+/** Load only CPU reference data and test an ordinary visible filesystem in an independent lab namespace. */
+int main(int argc, char **argv) {
+    if (argc != 4 || geteuid() != 0) return 2;
+    char *end = nullptr; const auto uid = std::strtoul(argv[3], &end, 10);
+    if (!end || *end || uid < 10000 || uid > 2000000000UL) return 2;
+    std::ifstream input(argv[1]);
+    const std::string text((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    const auto nodes = nlohmann::ordered_json::parse(text, nullptr, false);
+    if (!nativeprofile::valid_cpu_sysfs(nodes)) return 3;
+    nativeprofile::Profile profile;
+    for (auto item = nodes.begin(); item != nodes.end(); ++item) {
+        if (item.value().is_null()) profile.cpu_sysfs_missing.insert(item.key());
+        else profile.cpu_sysfs.push_back({item.key(), item.value().is_string() ? item.value().get<std::string>() : "",
+                                          item.value().is_string()});
+    }
+    alarm(25);
+    const std::string target = argv[2];
+    const auto before = mount_count(target);
+    {
+        LabMount mounted(target);
+        if (!mounted.begin(profile, static_cast<uint32_t>(uid))) { std::fprintf(stderr, "FAIL mount errno=%d\n", errno); return 4; }
+        const auto during = mount_count(target);
+        if (before != 0 || during != 1) { std::fprintf(stderr, "FAIL mount_count before=%zu during=%zu\n", before, during); return 5; }
+        const pid_t reader = fork();
+        if (!reader) _exit(verify(profile, target, static_cast<uint32_t>(uid)));
+        if (reader < 0) return 6;
+        int status = 0;
+        while (waitpid(reader, &status, 0) < 0) if (errno != EINTR) return 7;
+        if (!WIFEXITED(status) || WEXITSTATUS(status)) return 8;
+        std::printf("PASS visible_fuse_mounts=%zu source=original-sysfs-read-only\n", during);
+    }
+    if (mount_count(target) != before) return 9;
+    std::puts("PASS lab_mount_and_helper_reclaimed");
+    return 0;
+}

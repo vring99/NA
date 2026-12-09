@@ -79,7 +79,7 @@ int main() {
     mkdir((root + "/cpufreq").c_str(), 0755); mkdir((root + "/cpufreq/policy6").c_str(), 0755);
     write_file(root + "/online", "original\n"); write_file(root + "/untouched", "first\n");
     write_file(root + "/cpu0/topology/cluster_id", "0\n");
-    symlink("online", (root + "/alias").c_str());
+    if (symlink("online", (root + "/alias").c_str())) return 4;
     const int original = open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (original < 0) return 3;
     nativeprofile::Profile profile;

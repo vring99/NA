@@ -43,6 +43,11 @@ jobs:
               -I runtime-check/nativeprofile probe/cpu-filesystem-host.cpp \
               -o "artifacts/cpu-filesystem-host-$target" \
               > "artifacts/compile-$target.log" 2>&1 || { cat "artifacts/compile-$target.log"; exit 1; }
+            "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+              -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+              -I runtime-check/nativeprofile probe/cpu-filesystem.cpp \
+              -o "artifacts/cpu-filesystem-$target" \
+              > "artifacts/probe-$target.log" 2>&1 || { cat "artifacts/probe-$target.log"; exit 1; }
           done
           (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS)
       - name: Retain real outcomes and logs
