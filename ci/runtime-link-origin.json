@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
   "uncommittedCandidate": true,
-  "scope": "Reduce real startup data-path work using verified parsed snapshots, exact compact changed-area selection and framed prepared-data keys. Preserve complete CPU/property checks, authorization, visible single mount, configuration, original detector and 2.50 acceptance rule.",
+  "scope": "Retain the active v3 runtime and all 174 CPU states; negotiate only offered and version-supported standard FUSE asynchronous-read/parallel-directory capabilities. Preserve live source checks, UID isolation, rollback, configuration, Java, visible single mount and original timing criterion.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -870,8 +870,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
       "origin": "runtime/cpu-filesystem.hpp",
-      "bytes": 23537,
-      "sha256": "b20898493482fd310c0f971e4a9d4906b4ff5565f4405f3866685de4d60a3afa"
+      "bytes": 23820,
+      "sha256": "da796530d5d8bf37872435cf1238951a1ba4c4a2a8d4f98b54c128a55c822299"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-source-access.hpp",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 7007,
-      "sha256": "91fcef65809ed3b4e74e7bb0928056a2c70c0b6f5866e32e804140625c4cb2e4"
+      "bytes": 7744,
+      "sha256": "97132df0242bc9c6b15e2b4b9b78129017933f466d37e99b93332cbd2e0caa15"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
