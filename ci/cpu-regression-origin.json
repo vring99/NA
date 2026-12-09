@@ -1,0 +1,34 @@
+{
+  "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
+  "owningBranch": "master-dev",
+  "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "uncommittedProbe": true,
+  "scope": "Measure real CPU snapshot construction and parse cost in fresh isolated root child namespaces; no detector changes or application configuration writes; control removes CPU extension only in probe memory",
+  "baseRuntimeInputs": "ci/runtime-link-origin.json",
+  "files": [
+    {
+      "path": "probe/cpu-regression.cpp",
+      "origin": "probe/cpu-regression.cpp",
+      "sha256": "586f4e1bc903091960e83b7ad682d7eca9da38d01b3a27ff48be8c8e7019969d",
+      "bytes": 7362
+    },
+    {
+      "path": ".github/workflows/cpu-regression.yml",
+      "origin": "tools/cloud-cpu-regression.yml",
+      "sha256": "a7d6ead34291817c7ce292c5403a9caf7d2a33b8c9f30eb07161ce762a3c3f70",
+      "bytes": 2207
+    },
+    {
+      "path": "ci/runtime-link-origin.json",
+      "origin": "previous verified cloud runtime input manifest",
+      "sha256": "1074f98b7f245fed07958b11f9071e6af533793064d0a1662fddbfd0754a1fe0",
+      "bytes": 38131
+    },
+    {
+      "path": "ci/runtime-link-inputs.sha256",
+      "origin": "previous verified cloud runtime input manifest",
+      "sha256": "6252942ef0f4b5b75ec2d8d6da528583c0ed319ac71f8bd0bef1162f3501a6ee",
+      "bytes": 18777
+    }
+  ]
+}

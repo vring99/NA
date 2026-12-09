@@ -1,0 +1,51 @@
+name: NativeProfile CPU regression probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out owning source inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact public source inputs
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/runtime-link-inputs.sha256
+          sha256sum -c ci/cpu-regression-inputs.sha256
+          cp ci/cpu-regression-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Prepare pinned NDK
+        run: |
+          NA_CPU_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          printf 'NA_CPU_NDK=%s\n' "$NA_CPU_NDK" >> "$GITHUB_ENV"
+      - name: Compile the actual CPU implementation probe
+        run: |
+          NA_CPU_CXX="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          "$NA_CPU_CXX" --version > artifacts/compiler.txt
+          "$NA_CPU_CXX" --target=aarch64-linux-android26 -std=c++17 -O2 \
+            -static-libstdc++ -fno-exceptions -DJSON_NOEXCEPTION -fPIE -pie \
+            -Wall -Wextra -Werror -Wl,-z,max-page-size=16384 -Wl,-z,relro,-z,now \
+            -I runtime-check/nativeprofile -o artifacts/na-cpu-regression-arm64 \
+            probe/cpu-regression.cpp > artifacts/compile.log 2>&1 || { cat artifacts/compile.log; exit 1; }
+          "$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h -l -W \
+            artifacts/na-cpu-regression-arm64 > artifacts/elf.txt
+          (cd artifacts && sha256sum na-cpu-regression-arm64 > SHA256SUMS)
+      - name: Retain root probe and provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-cpu-regression-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
