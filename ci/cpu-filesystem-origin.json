@@ -795,8 +795,8 @@
     },
     {
       "path": "ci/profile-pipeline-fixture.json",
-      "bytes": 43118,
-      "sha256": "51a6f6d31a6ebef776b94bcd923888c22c58e61fbd72986caa1eee76cc3c4b6f"
+      "bytes": 43216,
+      "sha256": "d09c404a834938dcf4c8e6ec20908eacd35107c7b4680072a37ba49e2c9c1a6f"
     },
     {
       "path": "runtime-check/nativeprofile/profile-pipeline-reference.hpp",
