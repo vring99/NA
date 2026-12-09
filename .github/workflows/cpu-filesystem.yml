@@ -84,6 +84,30 @@ jobs:
             done
             cp ci/profile-pipeline-fixture.json artifacts/
           fi
+          if [ -f probe/cache-signature-stage.cpp ]; then
+            NA_STAGE_ROOT=runtime-check/nativeprofile
+            NA_STAGE_CC="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+            NA_STAGE_AR="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+            objects=()
+            for source in "$NA_STAGE_ROOT"/third_party/mbedtls/library/{sha256,md5,md,platform_util,platform}.c \
+                "$NA_STAGE_ROOT"/third_party/monocypher/{monocypher,monocypher-ed25519}.c; do
+              object="artifacts/cache-signature-stage-$(basename "$source" .c).o"
+              "$NA_STAGE_CC" --target=aarch64-linux-android26 -std=c99 -O2 -fPIC \
+                -ffunction-sections -fdata-sections '-DMBEDTLS_CONFIG_FILE="auth_tls_config.h"' \
+                -I "$NA_STAGE_ROOT" -I "$NA_STAGE_ROOT/third_party/mbedtls/include" \
+                -I "$NA_STAGE_ROOT/third_party/mbedtls/library" -I "$NA_STAGE_ROOT/third_party/monocypher" \
+                -c "$source" -o "$object"
+              objects+=("$object")
+            done
+            "$NA_STAGE_AR" rcs artifacts/cache-signature-stage-crypto.a "${objects[@]}"
+            "$NA_CPU_CXX" --target=aarch64-linux-android26 -std=c++17 -O2 -Wall -Wextra -Werror \
+              -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 -Wl,--gc-sections \
+              -ffunction-sections -fdata-sections '-DMBEDTLS_CONFIG_FILE="auth_tls_config.h"' \
+              -I "$NA_STAGE_ROOT" -I "$NA_STAGE_ROOT/runtime" -I "$NA_STAGE_ROOT/third_party/mbedtls/include" \
+              -I "$NA_STAGE_ROOT/third_party/monocypher" probe/cache-signature-stage.cpp \
+              artifacts/cache-signature-stage-crypto.a -o artifacts/cache-signature-stage-arm64 \
+              > artifacts/cache-signature-stage-compile.log 2>&1 || { cat artifacts/cache-signature-stage-compile.log; exit 1; }
+          fi
           if [ -f regression/cpu-timing/runtime/cpu-filesystem.hpp ]; then
             "$NA_CPU_CXX" --target=aarch64-linux-android26 -std=c++17 -O2 -Wall -Wextra -Werror \
               -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
@@ -99,7 +123,8 @@ jobs:
               > artifacts/serial-readback-compile.log 2>&1 || { cat artifacts/serial-readback-compile.log; exit 1; }
           fi
           (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS &&
-            if [ -f profile-pipeline-host ]; then sha256sum profile-pipeline-* >> SHA256SUMS; fi)
+            if [ -f profile-pipeline-host ]; then sha256sum profile-pipeline-* >> SHA256SUMS; fi &&
+            if [ -f cache-signature-stage-arm64 ]; then sha256sum cache-signature-stage-* >> SHA256SUMS; fi)
       - name: Retain real outcomes and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
