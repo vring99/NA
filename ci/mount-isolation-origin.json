@@ -1,0 +1,36 @@
+{
+  "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
+  "branch": "master-dev",
+  "baselineCommit": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "uncommittedCandidate": true,
+  "scope": "CPU-only mount propagation bounds; no CPU tree or KO changes",
+  "files": [
+    {
+      "path": "runtime/mount-isolation.hpp",
+      "origin": "runtime/mount-isolation.hpp",
+      "sha256": "e007fdd1ed5d295f8415ab01d403ce76859adc9c6ebcac36fe494b291b347c6f"
+    },
+    {
+      "path": "probe/mount-isolation-gate.cpp",
+      "origin": "probe/mount-isolation-gate.cpp",
+      "sha256": "afc2fc0401bfcd5a47c31454650ed1f628b99fe4df3118f5be40ab1ac6a27c6d"
+    },
+    {
+      "path": "tests/test-namespace-content-view.py",
+      "origin": "test-namespace-content-view.py",
+      "sha256": "daeae20e890913b44cc2cdc4bbf18102b4dfc006896a3afccc873435b24b9b83"
+    },
+    {
+      "path": "tests/namespace-current.inc",
+      "origin": "runtime/runtime_tail.inc",
+      "sourceSha256": "557954bfda5448d388dffaf8cbdad50b0ea14809d3f5297f4a7a5c8287c1d3af",
+      "sha256": "d7cb1c1769c059d974462297cc58aa1a136e4d0a92ae1a29c17ff041112d0c71"
+    },
+    {
+      "path": "tests/namespace-baseline.inc",
+      "origin": "runtime/runtime_tail.inc",
+      "sourceSha256": "58846525567faa367637ad95b53d0159cd7090a756908c3061dba40af7799cbb",
+      "sha256": "d07fc22b39f5cbaa91df18386e207bf0d959c45de47a723475bacc60ace64068"
+    }
+  ]
+}

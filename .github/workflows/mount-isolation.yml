@@ -1,0 +1,72 @@
+name: CPU mount propagation regression
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact candidate sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify source provenance
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/mount-isolation-inputs.sha256
+          cp ci/mount-isolation-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Reproduce the old CPU route failure
+        shell: bash
+        run: |
+          set +e
+          NA_NAMESPACE_SOURCE=tests/namespace-baseline.inc python3 tests/test-namespace-content-view.py > artifacts/baseline-route.log 2>&1
+          NA_BASELINE_STATUS=$?
+          set -e
+          test "$NA_BASELINE_STATUS" -eq 1
+          grep -F namespace_fixture_compiled artifacts/baseline-route.log
+          grep -F 'FAIL CPU tree confines propagation to staging and publication parents' artifacts/baseline-route.log
+      - name: Verify the actual candidate worker route
+        run: |
+          NA_NAMESPACE_SOURCE=tests/namespace-current.inc python3 tests/test-namespace-content-view.py 2>&1 | tee artifacts/current-route.log
+      - name: Verify propagation in disposable Linux namespaces
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime \
+            probe/mount-isolation-gate.cpp -o artifacts/mount-isolation-host
+          for NA_CASE in legacy cpu missing-parent symlink-parent; do
+            sudo artifacts/mount-isolation-host "$NA_CASE" | tee "artifacts/linux-$NA_CASE.log"
+          done
+      - name: Prepare pinned Android NDK
+        run: |
+          NA_MOUNT_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_MOUNT_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -x "$NA_MOUNT_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          printf 'NA_MOUNT_NDK=%s\n' "$NA_MOUNT_NDK" >> "$GITHUB_ENV"
+      - name: Compile Android isolation gates
+        run: |
+          NA_MOUNT_TOOLS="$NA_MOUNT_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$NA_MOUNT_TOOLS/clang++" --version > artifacts/compiler.txt
+          for NA_ABI in arm64 armv7; do
+            if [ "$NA_ABI" = arm64 ]; then NA_COMPILER=aarch64-linux-android26-clang++;
+            else NA_COMPILER=armv7a-linux-androideabi26-clang++; fi
+            "$NA_MOUNT_TOOLS/$NA_COMPILER" -std=c++17 -O2 -Wall -Wextra -Werror \
+              -static-libstdc++ -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+              -Wl,-z,relro,-z,now -I runtime probe/mount-isolation-gate.cpp \
+              -o "artifacts/mount-isolation-gate-$NA_ABI"
+          done
+          (cd artifacts && sha256sum mount-isolation-gate-arm64 mount-isolation-gate-armv7 > SHA256SUMS)
+      - name: Retain all regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NA-mount-isolation-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
