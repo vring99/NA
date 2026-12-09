@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cctype>
+#include <map>
 #include <string>
 #include <vector>
 #include <utility>
@@ -365,11 +366,10 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Select package/user and resolve readable scheme assignments from either format; explicit users win. */
-inline Profile select_profile(const std::string &text, std::string process, int user,
+/** Validate a parsed document and resolve scheme assignments without serializing it again; explicit users win. */
+inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
                               const std::string &system_version = system_android_version()) {
     Profile result;
-    const auto document = nlohmann::ordered_json::parse(text, nullptr, false);
     if (!valid_document(document) || !document["enabled"].get<bool>()) return result;
     process.resize(process.find(':') == std::string::npos ? process.size() : process.find(':'));
     int rank = -1;
@@ -437,7 +437,8 @@ inline Profile select_profile(const std::string &text, std::string process, int 
             auto value = field->get<std::string>();
             if (field.key().size() >= 12 && field.key().compare(field.key().size() - 12, 12, ".fingerprint") == 0 &&
                 !expand_fingerprint(value, system_version)) return {};
-            set_property(result, field.key(), value);
+            // This is the first property pass for a properties-only scheme; JSON keys are already unique.
+            result.properties.emplace_back(field.key(), std::move(value));
         }
     }
     // New optional read-only values are literal; older runtimes safely ignore this extension.
@@ -449,18 +450,27 @@ inline Profile select_profile(const std::string &text, std::string process, int 
     align_platform(result);
     if (configured.contains("device")) inherit_partition_aliases(result, configured["device"]);
     // Literal settings are applied last, including empty values, and override derived identity aliases.
+    std::map<std::string, size_t> literal_positions;
+    for (size_t index = 0; index < result.properties.size(); ++index)
+        literal_positions.emplace(result.properties[index].first, index);
+    /** Preserve the vector's original order while avoiding a full linear search for every literal override. */
+    const auto set_literal = [&](const std::string &key, const std::string &value) {
+        const auto position = literal_positions.emplace(key, result.properties.size());
+        if (position.second) result.properties.emplace_back(key, value);
+        else result.properties[position.first->second].second = value;
+    };
     if (configured.contains("properties")) {
         for (auto field = configured["properties"].begin(); field != configured["properties"].end(); ++field) {
             auto value = field->get<std::string>();
             if (field.key().size() >= 12 && field.key().compare(field.key().size() - 12, 12, ".fingerprint") == 0 &&
                 !expand_fingerprint(value, system_version)) return {};
-            set_property(result, field.key(), value);
+            set_literal(field.key(), value);
             result.explicit_properties.insert(field.key());
         }
     }
     if (configured.contains("long_properties"))
         for (auto field = configured["long_properties"].begin(); field != configured["long_properties"].end(); ++field) {
-            set_property(result, field.key(), field->get<std::string>());
+            set_literal(field.key(), field->get<std::string>());
             result.explicit_properties.insert(field.key());
         }
     // Legacy aliases and derived identity keys need the same app-readable route as literal properties.
@@ -484,5 +494,12 @@ inline Profile select_profile(const std::string &text, std::string process, int 
     }
     result.matched = true;
     return result;
+}
+
+/** Retain the text entry point and the same validation, precedence, ordering and version defaults. */
+inline Profile select_profile(const std::string &text, std::string process, int user,
+                              const std::string &system_version = system_android_version()) {
+    const auto document = nlohmann::ordered_json::parse(text, nullptr, false);
+    return select_profile_document(document, std::move(process), user, system_version);
 }
 } // namespace nativeprofile

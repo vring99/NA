@@ -33,6 +33,19 @@ jobs:
             set -o pipefail
             python3 runtime-check/nativeprofile/test-cpu-readback.py 2>&1 | tee artifacts/cpu-readback-test.log
           fi
+      - name: Check profile pipeline against installed selector
+        run: |
+          if [ -f probe/profile-pipeline.cpp ]; then
+            set -o pipefail
+            for source in profile_tests.cpp probe/profile-features-host.cpp probe/process-route.cpp; do
+              name=$(basename "$source" .cpp)
+              g++ -std=c++17 -O2 -I runtime-check/nativeprofile "runtime-check/nativeprofile/$source" -o "artifacts/$name"
+              "artifacts/$name" 2>&1 | tee "artifacts/$name.log"
+            done
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile probe/profile-pipeline.cpp -o artifacts/profile-pipeline-host
+            artifacts/profile-pipeline-host ci/profile-pipeline-fixture.json 2 2>&1 | tee artifacts/profile-pipeline-test.log
+            python3 runtime-check/nativeprofile/test-managed-backend.py 2>&1 | tee artifacts/backend-gate-test.log
+          fi
       - name: Prepare pinned Android NDK
         run: |
           NA_CPU_NDK="$ANDROID_HOME/ndk/27.2.12479018"
@@ -61,6 +74,16 @@ jobs:
               -o "artifacts/cpu-filesystem-$target" \
               > "artifacts/probe-$target.log" 2>&1 || { cat "artifacts/probe-$target.log"; exit 1; }
           done
+          if [ -f probe/profile-pipeline.cpp ]; then
+            for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
+              "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+                -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+                -I runtime-check/nativeprofile probe/profile-pipeline.cpp \
+                -o "artifacts/profile-pipeline-$target" \
+                > "artifacts/profile-pipeline-$target.log" 2>&1 || { cat "artifacts/profile-pipeline-$target.log"; exit 1; }
+            done
+            cp ci/profile-pipeline-fixture.json artifacts/
+          fi
           if [ -f regression/cpu-timing/runtime/cpu-filesystem.hpp ]; then
             "$NA_CPU_CXX" --target=aarch64-linux-android26 -std=c++17 -O2 -Wall -Wextra -Werror \
               -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
@@ -75,7 +98,8 @@ jobs:
               -o artifacts/cpu-filesystem-serial-aarch64 \
               > artifacts/serial-readback-compile.log 2>&1 || { cat artifacts/serial-readback-compile.log; exit 1; }
           fi
-          (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS)
+          (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS &&
+            if [ -f profile-pipeline-host ]; then sha256sum profile-pipeline-* >> SHA256SUMS; fi)
       - name: Retain real outcomes and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

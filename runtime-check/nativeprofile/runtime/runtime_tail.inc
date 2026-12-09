@@ -178,10 +178,10 @@ bool supports_redirect(int control = -1) {
     return nativeprofile::cpu_backend(control).available;
 }
 
-/** Validate profile data in the app; the root companion additionally enforces the live backend before takeover. */
-bool cpu_condition_met(const std::string &text, const nativeprofile::cache::Snapshot &snapshot, bool check_backend = true) {
+/** Validate parsed profile data; the companion additionally enforces the live backend before takeover. */
+bool cpu_condition_met_document(const nlohmann::ordered_json &document, const nativeprofile::cache::Snapshot &snapshot,
+                                bool check_backend = true) {
     if (access((std::string(kModule) + "/disable").c_str(), F_OK) == 0) return false;
-    const auto document = nlohmann::ordered_json::parse(text, nullptr, false);
     if (!nativeprofile::valid_document(document)) return false;
     if (!document["enabled"].get<bool>()) return false;
     if (check_backend && !supports_redirect()) return false;
@@ -192,6 +192,11 @@ bool cpu_condition_met(const std::string &text, const nativeprofile::cache::Snap
         if (!snapshot.cpu.contains(key) || !valid_cpu(snapshot.cpu[key].get<std::string>())) return false;
     }
     return true;
+}
+
+/** Keep text-based callers on the same complete document, data and backend checks. */
+bool cpu_condition_met(const std::string &text, const nativeprofile::cache::Snapshot &snapshot, bool check_backend = true) {
+    return cpu_condition_met_document(nlohmann::ordered_json::parse(text, nullptr, false), snapshot, check_backend);
 }
 
 /** Acquire the exact target namespace and retain kernel/userspace ownership checks before entering it. */
@@ -556,6 +561,8 @@ void namespace_companion(int socket) {
     nativeprofile::cache::Snapshot snapshot;
     nativeprofile::initialization::Continuation continuation;
     std::string authenticated_device;
+    std::string authenticated_config, selected_system_version;
+    nativeprofile::Profile selected_profile;
     if (operation==1 || operation==3 || operation==4) {
         SnapshotRequest request{};
         std::string process;
@@ -585,15 +592,21 @@ void namespace_companion(int socket) {
         if (!ready || !nativeprofile::model_requested(snapshot.config)) prepared_properties_invalidate();
         target_filter.remember(routing_stamp, nativeprofile::target_stamp(kModule,nativeprofile::auth::kStateDirectory),
             ready ? snapshot.config : nlohmann::ordered_json{});
-        if (ready && operation!=1 && !nativeprofile::select_process_profile(snapshot.config.dump(),process,request.uid/100000,request.child_zygote != 0).matched) {
-            nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",true},{"matched",false}},500);
-            return;
+        if (ready && operation!=1) {
+            selected_system_version = nativeprofile::system_android_version();
+            selected_profile = nativeprofile::select_process_profile_document(snapshot.config,process,request.uid/100000,
+                request.child_zygote != 0,selected_system_version);
+            if (!selected_profile.matched) {
+                nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",true},{"matched",false}},500);
+                return;
+            }
         }
         ready=ready && nativeprofile::auth::load_binding(nativeprofile::auth::collect_identity(),binding,key,error);
         if (ready && operation==4) {
             authenticated_device = binding.device_hash;
+            authenticated_config = snapshot.config.dump();
             ready = continuation.begin({initial_pid,request.uid,request.child_zygote,initial_start,
-                config_hash(snapshot.config.dump()),process},snapshot.state_revision,nativeprofile::initialization::now_milliseconds());
+                config_hash(authenticated_config),process},snapshot.state_revision,nativeprofile::initialization::now_milliseconds());
             if (!ready) error = "continuation_invalid";
         }
         const bool sent = nativeprofile::cache::send_json(socket,ready?nlohmann::ordered_json{{"ok",true},{"envelope",snapshot.envelope},
@@ -650,7 +663,7 @@ void namespace_companion(int socket) {
         if (!authorized) authorization_error = "initialization_changed";
     } else authorized = nativeprofile::cache::get(kModule,snapshot,authorization_error);
     status->auth_us = observed_clock_us() - observed_authorize;
-    const auto config=authorized?snapshot.config.dump():std::string();
+    const auto config=authorized?(operation==4?std::move(authenticated_config):snapshot.config.dump()):std::string();
     if (!authorized) {
         prepared_properties_invalidate();
         nativeprofile::startup::publish(&status->property_result, -46);
@@ -658,10 +671,13 @@ void namespace_companion(int socket) {
         __android_log_print(ANDROID_LOG_WARN, kTag, "authorization_blocked stage=companion code=%s", authorization_error.c_str());
         munmap(status, stat.st_size); return;
     }
-    auto profile = nativeprofile::select_process_profile(config, name, request.uid / 100000, request.child_zygote != 0);
+    const auto system_version = nativeprofile::system_android_version();
+    auto profile = operation == 4 && selected_system_version == system_version ? std::move(selected_profile) :
+        nativeprofile::select_process_profile_document(snapshot.config, name, request.uid / 100000,
+            request.child_zygote != 0, system_version);
     omit_unavailable_version_aliases(profile);
     // Vendor removals stay outside required assignments, matching app verification.
-    if (request.cpu_requested != 1 || !cpu_condition_met(config,snapshot)) profile.cpu_file.clear();
+    if (request.cpu_requested != 1 || !cpu_condition_met_document(snapshot.config,snapshot)) profile.cpu_file.clear();
     if (!profile.matched || config_hash(config) != request.config_hash) {
         nativeprofile::startup::publish(&status->property_result, -23);
         nativeprofile::startup::publish(&status->cpu_result, -23);
@@ -1005,7 +1021,8 @@ public:
         const bool authorized=cache_snapshot(snapshot,error,name,args->uid);
         observed_snapshot_ = observed_clock_us() - observed_start_;
         const auto config=authorized?snapshot.config.dump():std::string();
-        profile_=nativeprofile::select_process_profile(config,name,args->uid/100000,child_zygote_);
+        profile_=authorized?nativeprofile::select_process_profile_document(snapshot.config,name,args->uid/100000,child_zygote_):
+            nativeprofile::Profile{};
         if (!profile_.matched) {
             if (snapshot_socket_>=0) { close(snapshot_socket_); snapshot_socket_=-1; }
             if (!authorized && args->uid>=10000 && error!="not_targeted")
@@ -1020,7 +1037,7 @@ public:
         vivo_mask_ = vivo_identity_mask(profile_);
         // Removal-only vendor keys must not become required empty assignments.
         // The app must not open the root-only control node; the companion checks it again before publishing CPU data.
-        if (!profile_.cpu_file.empty() && !cpu_condition_met(config,snapshot,false)) profile_.cpu_file.clear();
+        if (!profile_.cpu_file.empty() && !cpu_condition_met_document(snapshot.config,snapshot,false)) profile_.cpu_file.clear();
         if (profile_.matched) {
             // Bionic reload is main-thread only and absent before API 35; file-view startup does not require it.
             if (getpid() == syscall(SYS_gettid)) property_reload_ = nativeprofile_zygote_reload;

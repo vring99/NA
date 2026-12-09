@@ -27,4 +27,19 @@ inline Profile select_process_profile(const std::string &text, const std::string
     return result;
 }
 
+/** Route one already parsed snapshot with the same package/user and child-zygote CPU boundaries. */
+inline Profile select_process_profile_document(const nlohmann::ordered_json &document, const std::string &name,
+                                               int user, bool child_zygote,
+                                               const std::string &system_version = system_android_version()) {
+    const auto process = application_process(name, child_zygote);
+    auto result = process.empty() ? Profile{} : select_profile_document(document, process, user, system_version);
+    if (child_zygote) {
+        result.cpu_file.clear();
+        result.cpu_sysfs.clear();
+        result.cpu_sysfs_missing.clear();
+        if (result.properties.empty()) result.matched = false;
+    }
+    return result;
+}
+
 } // namespace nativeprofile
