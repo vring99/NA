@@ -1,4 +1,7 @@
-#include "cpu-filesystem.hpp"
+#include "runtime/cpu-filesystem.hpp"
+#include "runtime/cpu-source-access.hpp"
+#include "runtime/cpu-filesystem-view.hpp"
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -8,6 +11,7 @@
 #include <signal.h>
 #include <sstream>
 #include <sys/mount.h>
+#include <sys/mman.h>
 #include <sys/statfs.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
@@ -89,7 +93,7 @@ public:
         errno = error;
     }
     /** Mount one conventional read-only FUSE view after isolating this process from its parent namespace. */
-    bool begin(const nativeprofile::Profile &profile, uint32_t uid) {
+    bool begin(const nativeprofile::Profile &profile, uint32_t uid, const AppIdentity *identity) {
         constexpr const char *prefix = "/data/local/tmp/na-cpu-fs-";
         if (target_.rfind(prefix, 0) != 0 || target_.size() < std::strlen(prefix) + 6 ||
             target_.compare(target_.size() - 5, 5, "/view") != 0 ||
@@ -113,7 +117,13 @@ public:
         errno = ENOSYS;
 #endif
         if (connection_ < 0 || owner_ < 0) return false;
-        nativeprofile::cpu_filesystem::Server filesystem_server(original_, profile, uid);
+        std::ifstream own_context("/proc/self/attr/current"); std::string context;
+        std::getline(own_context, context, '\0');
+        while (!context.empty() && context.back() == '\n') context.pop_back();
+        nativeprofile::cpu_filesystem::SourceAccess access(original_, identity ? identity->context : context);
+        if (!access.ready()) { errno = EACCES; return false; }
+        nativeprofile::cpu_filesystem::Server filesystem_server(original_, profile, uid,
+            [&](const std::string &path, nativeprofile::cpu_filesystem::SourceOperation operation) { return access.permits(path, operation); });
         int ready[2];
         if (pipe2(ready, O_CLOEXEC)) return false;
         server_ = fork();
@@ -143,7 +153,7 @@ public:
 };
 
 /** Verify every configured state as an ordinary UID; this is not a claim of full app-domain acceptance. */
-int verify(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid, const AppIdentity *identity) {
+int enter_reader(uint32_t uid, const AppIdentity *identity) {
     if (!close_inherited()) return 60;
     if (identity) {
         if (setgroups(identity->groups.size(), identity->groups.data()) || setgid(identity->gid)) return 61;
@@ -156,6 +166,11 @@ int verify(const nativeprofile::Profile &profile, const std::string &root, uint3
             std::fprintf(stderr, "FAIL app_context errno=%d\n", errno); return 68;
         }
     } else if (setgroups(0, nullptr) || setgid(uid) || setuid(uid) || getuid() != uid || geteuid() != uid) return 61;
+    return 0;
+}
+
+/** Check configured nodes only after the reader has its final ordinary credentials and application domain. */
+int verify_nodes(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid, const AppIdentity *identity) {
     size_t readable = 0, denied = 0, missing = 0;
     for (const auto &entry : profile.cpu_sysfs) {
         const auto path = root + "/" + entry.path;
@@ -185,6 +200,12 @@ int verify(const nativeprofile::Profile &profile, const std::string &root, uint3
     std::fflush(stdout); return 0;
 }
 
+/** Run one independent ordinary reader without retaining privileged probe descriptors. */
+int verify(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid, const AppIdentity *identity) {
+    const int entered = enter_reader(uid, identity);
+    return entered ? entered : verify_nodes(profile, root, uid, identity);
+}
+
 /** Count only the lab directory and its descendants from the genuine mount table. */
 size_t mount_count(const std::string &target) {
     std::ifstream input("/proc/self/mountinfo"); std::string line; size_t count = 0;
@@ -195,11 +216,74 @@ size_t mount_count(const std::string &target) {
     }
     return count;
 }
+
+struct TransactionState { std::atomic<int> stage{0}, command{0}, result{0}; };
+
+/** Bound process-shared test synchronization without passing any root descriptor to the application reader. */
+bool wait_state(const std::atomic<int> &value, int expected) {
+    for (int index = 0; index < 5000; ++index) { if (value.load() == expected) return true; usleep(1000); }
+    return false;
+}
+
+/** Exercise the actual runtime transaction with an ordinary live owner and strict detach/lifetime checks. */
+int transaction_sample(const nativeprofile::Profile &profile, const std::string &target, uint32_t uid,
+                       const AppIdentity &identity, bool accept) {
+    if (unshare(CLONE_NEWNS) || mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) || mkdir(target.c_str(), 0755)) return 71;
+    void *mapping = mmap(nullptr, 4096, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (mapping == MAP_FAILED) return 72;
+    auto *state = new(mapping) TransactionState;
+    const pid_t reader = fork();
+    if (!reader) {
+        const int entered = enter_reader(uid, &identity);
+        state->result.store(entered); state->stage.store(1);
+        if (entered || !wait_state(state->command, 1)) _exit(entered ? entered : 73);
+        state->result.store(verify_nodes(profile, target, uid, &identity)); state->stage.store(2);
+        if (!wait_state(state->command, 2)) _exit(74);
+        _exit(state->result.load());
+    }
+    int result = 0;
+    if (reader < 0 || !wait_state(state->stage, 1) || state->result.load()) result = 75;
+    uint64_t ticks = 0;
+    if (!result) {
+        std::ifstream input("/proc/" + std::to_string(reader) + "/stat"); std::string text; std::getline(input, text);
+        const auto end = text.rfind(')');
+        if (end == std::string::npos) result = 76;
+        else { std::istringstream fields(text.substr(end + 2)); for (int index = 0; index <= 19; ++index) fields >> text; ticks = std::strtoull(text.c_str(), nullptr, 10); }
+    }
+    if (!result) {
+        nativeprofile::CpuFilesystemView view(profile, reader, uid, ticks, target);
+        if (!view.begin() || !view.publish()) { std::fprintf(stderr, "FAIL runtime_transaction_setup errno=%d\n", errno); result = 77; }
+        if (!result && mount_count(target) != 1) result = 78;
+        if (!result) {
+            state->command.store(1);
+            if (!wait_state(state->stage, 2) || state->result.load()) { std::fprintf(stderr, "FAIL runtime_reader code=%d\n", state->result.load()); result = 79; }
+        }
+        if (!result && accept && !view.accept()) { std::fprintf(stderr, "FAIL accept errno=%d\n", errno); result = 80; }
+        // The unaccepted case must roll back in the real class destructor before releasing its owner.
+    }
+    state->command.store(2);
+    if (result && reader > 0) kill(reader, SIGKILL);
+    int status = 0;
+    if (reader > 0) while (waitpid(reader, &status, 0) < 0 && errno == EINTR) {}
+    if (!result && (!WIFEXITED(status) || WEXITSTATUS(status))) result = 81;
+    if (!result && accept) {
+        // The accepted helper must exit when its pinned app owner exits, even while this lab namespace remains.
+        pid_t helper;
+        do { helper = waitpid(-1, &status, 0); } while (helper < 0 && errno == EINTR);
+        if (helper <= 0 || !WIFEXITED(status) || WEXITSTATUS(status)) result = 82;
+        if (umount2(target.c_str(), MNT_DETACH)) result = 83;
+    }
+    if (mount_count(target) != 0) result = 84;
+    if (rmdir(target.c_str())) result = 85;
+    munmap(mapping, 4096);
+    if (!result) std::printf("PASS runtime_transaction=%s ordinary_app_reads=174 mounts=1 helper_reclaimed=true\n", accept ? "accepted" : "rollback");
+    return result;
+}
 }
 
 /** Load only CPU reference data and test an ordinary visible filesystem in an independent lab namespace. */
 int main(int argc, char **argv) {
-    if ((argc != 4 && argc != 5) || geteuid() != 0) return 2;
+    if ((argc != 4 && argc != 5 && argc != 6) || geteuid() != 0) return 2;
     char *end = nullptr; const auto uid = std::strtoul(argv[3], &end, 10);
     if (!end || *end || uid < 10000 || uid > 2000000000UL) return 2;
     std::ifstream input(argv[1]);
@@ -213,16 +297,21 @@ int main(int argc, char **argv) {
                                           item.value().is_string()});
     }
     AppIdentity identity{};
-    if (argc == 5) {
+    if (argc >= 5) {
         const auto pid = std::strtoul(argv[4], &end, 10);
         if (!end || *end || pid == 0 || pid > INT32_MAX || !app_identity(static_cast<int>(pid), static_cast<uid_t>(uid), identity)) return 10;
     }
     alarm(25);
     const std::string target = argv[2];
+    if (argc == 6) {
+        const std::string mode = argv[5];
+        if (mode != "accept" && mode != "rollback") return 2;
+        return transaction_sample(profile, target, static_cast<uint32_t>(uid), identity, mode == "accept");
+    }
     const auto before = mount_count(target);
     {
         LabMount mounted(target);
-        if (!mounted.begin(profile, static_cast<uint32_t>(uid))) { std::fprintf(stderr, "FAIL mount errno=%d\n", errno); return 4; }
+        if (!mounted.begin(profile, static_cast<uint32_t>(uid), argc == 5 ? &identity : nullptr)) { std::fprintf(stderr, "FAIL mount errno=%d\n", errno); return 4; }
         const auto during = mount_count(target);
         if (before != 0 || during != 1) { std::fprintf(stderr, "FAIL mount_count before=%zu during=%zu\n", before, during); return 5; }
         const pid_t reader = fork();

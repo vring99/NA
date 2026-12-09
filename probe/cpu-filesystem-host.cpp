@@ -1,4 +1,4 @@
-#include "cpu-filesystem.hpp"
+#include "runtime/cpu-filesystem.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -156,6 +156,24 @@ int main() {
         release(server, online, handle); release(server, six, six_handle); release(server, seven, seven_handle);
         release(server, policy, policy_handle); release(server, untouched, untouched_handle);
         check(read_file(server, online, handle) == "<error>", "released handles cannot be reused");
+        bool source_read_allowed = false;
+        write_file(root + "/guarded", "ordinary-source\n");
+        nativeprofile::cpu_filesystem::Server guarded(original, profile, 10094,
+            [&](const std::string &path, nativeprofile::cpu_filesystem::SourceOperation operation) {
+                if (path == "guarded" && operation == nativeprofile::cpu_filesystem::SourceOperation::read && !source_read_allowed) {
+                    errno = EACCES; return false;
+                }
+                return true;
+            });
+        const auto protected_node = lookup(guarded, "guarded");
+        check(protected_node && open_file(guarded, protected_node) == 0, "lower source access denial is preserved");
+        source_read_allowed = true;
+        const auto protected_handle = open_file(guarded, protected_node);
+        check(protected_handle && read_file(guarded, protected_node, protected_handle) == "ordinary-source\n", "authorized lower source is forwarded");
+        source_read_allowed = false;
+        check(read_file(guarded, protected_node, protected_handle) == "<error>", "later source access revocation also blocks retained-handle reads");
+        release(guarded, protected_node, protected_handle);
+        unlink((root + "/guarded").c_str());
     }
     close(original);
     unlink((root + "/online").c_str()); unlink((root + "/alias").c_str());
