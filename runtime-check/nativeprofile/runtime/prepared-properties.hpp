@@ -294,20 +294,27 @@ int complete_file_view_properties(nativeprofile::file_view::Session &view, Share
     return transferred ? 2 : -60;
 }
 
-/** Key prepared data by backend and reload capability; authorization is always checked separately. */
+/** Frame the same prepared-data inputs without rebuilding a JSON tree; authorization remains separate. */
 std::string prepared_properties_key(const std::string &config, const NamespaceRequest &request,
                                     const nativeprofile::Profile &profile,
                                     const std::map<std::string, std::vector<Edit>> &edits) {
-    auto areas = nlohmann::ordered_json::object();
+    std::string key = "nativeprofile.prepared.v2\n";
+    key.reserve(config.size() + profile.properties.size() * 128 + edits.size() * 128 + 256);
+    /** Length-prefix arbitrary bytes so delimiters and embedded text cannot collide across fields. */
+    const auto append = [&](const std::string &value) {
+        key += std::to_string(value.size()); key.push_back(':'); key += value;
+    };
+    append(config); append(std::to_string(request.uid / 100000)); append(profile.key);
+    append(std::to_string(profile.properties.size()));
+    for (const auto &property : profile.properties) { append(property.first); append(property.second); }
+    append(std::to_string(request.vendor_mask)); append(std::to_string(request.vivo_mask));
+    append(access(nativeprofile::install_names::device_path(nativeprofile::install_names::DeviceFileView).c_str(),F_OK) == 0 ? "1" : "0");
+    append(std::to_string(request.property_reload)); append(std::to_string(edits.size()));
     for (const auto &[path, changes] : edits) {
-        auto &area = areas[path];
-        area = nlohmann::ordered_json::array();
-        for (const auto &edit : changes) area.push_back({{"key",edit.key},{"remove",edit.remove}});
+        append(path); append(std::to_string(changes.size()));
+        for (const auto &edit : changes) { append(edit.key); append(edit.remove ? "1" : "0"); }
     }
-    return nlohmann::ordered_json{{"config",config},{"user",request.uid / 100000},{"profile",profile.key},
-        {"properties",profile.properties},{"vendor",request.vendor_mask},{"vivo",request.vivo_mask},
-        {"file_view",access(nativeprofile::install_names::device_path(nativeprofile::install_names::DeviceFileView).c_str(),F_OK) == 0},{"property_reload",request.property_reload},
-        {"areas",std::move(areas)}}.dump();
+    return key;
 }
 
 /** Own one prepared generation and at most one background builder; no authorization result is stored. */

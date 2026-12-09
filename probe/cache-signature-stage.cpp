@@ -1,7 +1,9 @@
 #include "runtime/cache_ipc.hpp"
 #include "cache-call-reference.hpp"
+#include "runtime/worker-affinity.hpp"
 #include <cstdio>
 #include <fstream>
+#include <pthread.h>
 #include <time.h>
 
 namespace nativeprofile::auth {
@@ -15,6 +17,23 @@ static uint64_t clock_us() {
     return clock_gettime(CLOCK_MONOTONIC,&value) ? 0 :
         static_cast<uint64_t>(value.tv_sec)*1000000+value.tv_nsec/1000;
 }
+
+/** Own one ordinary verification job; results are observed only after its worker has joined. */
+struct VerifyJob {
+    const std::string &envelope, &key;
+    const nativeprofile::auth::Binding &binding;
+    nativeprofile::cache::Snapshot snapshot;
+    std::string error;
+    bool valid = false;
+    /** Keep the same complete verification on either the worker or the resource-exhaustion fallback. */
+    void verify() { valid = nativeprofile::cache::verify(envelope,key,binding,snapshot,error) && snapshot.allow; }
+    /** Apply existing capacity selection only on this owned CPU worker; the caller's affinity remains unchanged. */
+    static void *run(void *context) {
+        (void)apply_startup_worker_affinity();
+        static_cast<VerifyJob *>(context)->verify();
+        return nullptr;
+    }
+};
 
 /** Measure signed-data decoding, actual curve verification and claims parsing on one live read-only response. */
 int main(int argc,char **argv) {
@@ -56,10 +75,21 @@ int main(int argc,char **argv) {
         const auth::Binding binding{claims["device_hash"].get<std::string>(),auth::build_id()};
         if (!cache::verify(envelope,key,binding,snapshot,error) || !snapshot.allow) return 11;
         const auto verified_snapshot=clock_us();
+        cpu_set_t before,after;CPU_ZERO(&before);CPU_ZERO(&after);
+        if (sched_getaffinity(0,sizeof(before),&before)) return 12;
+        VerifyJob job{envelope,key,binding};
+        pthread_t worker;
+        const auto worker_started=clock_us();
+        if (!pthread_create(&worker,nullptr,VerifyJob::run,&job)) (void)pthread_join(worker,nullptr);
+        else job.verify();
+        const auto worker_finished=clock_us();
+        if (!job.valid || sched_getaffinity(0,sizeof(after),&after) || memcmp(&before,&after,sizeof(before))) return 13;
         samples.push_back({{"iteration",index},{"envelope_json_us",decoded_envelope-begin},
             {"base64_us",decoded_bytes-decoded_envelope},{"raw_curve_us",signature_verified-decoded_bytes},
             {"claims_json_us",parsed_claims-signature_verified},{"complete_signed_claims_us",verified_claims_at-parsed_claims},
-            {"complete_cache_verify_us",verified_snapshot-verified_claims_at},{"signed_payload_bytes",payload.size()}});
+            {"complete_cache_verify_us",verified_snapshot-verified_claims_at},
+            {"owned_worker_verify_us",worker_finished-worker_started},{"caller_affinity_preserved",true},
+            {"signed_payload_bytes",payload.size()}});
     }
     std::puts(Json{{"protocol","na.signature.stage.v1"},{"read_only",true},{"samples",samples}}.dump().c_str());
     return 0;

@@ -507,34 +507,46 @@ int apply_profile(const nativeprofile::Profile &profile) {
     return updated;
 }
 
-/** Carry an exact bounded list of changed paths; an absent or oversized list retains full remapping. */
+/** Carry exact property-area suffixes in the existing bounded frame; old receivers safely retain full remapping. */
 struct PropertyMappingSelection {
     uint32_t size = 0;
     char paths[3072]{};
 
-    /** Populate once before the worker publishes readiness; never expose a partial selection. */
+    /** Omit the common directory prefix, preserving every path and publishing only a complete selection. */
     void assign(const std::map<std::string, std::vector<Edit>> &edits) {
         size = 0;
-        size_t written = 0;
+        if (edits.empty()) return;
+        constexpr char prefix[] = "/dev/__properties__/";
+        constexpr size_t prefix_length = sizeof(prefix) - 1;
+        paths[0] = '\0'; // Legacy readers treat this as malformed metadata and take their existing full fallback.
+        memcpy(paths + 1, "NPMP", 4);
+        size_t written = 5;
         for (const auto &[path, changes] : edits) {
-            const size_t length = path.size() + 1;
-            if (path.rfind("/dev/__properties__/", 0) || length > sizeof(paths) - written) return;
-            memcpy(paths + written, path.c_str(), length);
+            if (path.rfind(prefix, 0) || path.size() <= prefix_length || path.find('\0') != std::string::npos) return;
+            const size_t length = path.size() - prefix_length + 1;
+            if (length > sizeof(paths) - written) return;
+            memcpy(paths + written, path.c_str() + prefix_length, length);
             written += length;
         }
         size = static_cast<uint32_t>(written);
     }
 
-    /** Malformed shared metadata requests the original full pass rather than omitting any mapping. */
+    /** Read compact or legacy exact paths; every malformed frame retains the full safe fallback. */
     bool contains(const std::string &path) const {
         if (!size || size > sizeof(paths)) return true;
+        constexpr char prefix[] = "/dev/__properties__/";
+        constexpr size_t prefix_length = sizeof(prefix) - 1;
+        const bool compact = size >= 5 && paths[0] == '\0' && !memcmp(paths + 1, "NPMP", 4);
+        if (compact && size == 5) return true;
         bool found = false;
-        size_t cursor = 0;
+        size_t cursor = compact ? 5 : 0;
         while (cursor < size) {
             const size_t remaining = size - cursor;
             const size_t length = strnlen(paths + cursor, remaining);
             if (!length || length == remaining) return true;
-            if (path.size() == length && !memcmp(path.data(), paths + cursor, length)) found = true;
+            if (compact ? path.size() == prefix_length + length && !path.compare(0, prefix_length, prefix) &&
+                    !memcmp(path.data() + prefix_length, paths + cursor, length) :
+                    path.size() == length && !memcmp(path.data(), paths + cursor, length)) found = true;
             cursor += length + 1;
         }
         return found;
