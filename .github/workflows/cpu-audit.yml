@@ -1,0 +1,51 @@
+name: CPU metadata audit tools
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the audit source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify source and real filesystem fixtures
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/audit-source-inputs.sha256
+          python3 tools/test-cpu-sysfs-audit.py
+          cp ci/audit-source-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Prepare pinned Android NDK
+        run: |
+          NA_AUDIT_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_AUDIT_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -x "$NA_AUDIT_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          printf 'NA_AUDIT_NDK=%s\n' "$NA_AUDIT_NDK" >> "$GITHUB_ENV"
+      - name: Cross-compile read-only probes
+        run: |
+          NA_AUDIT_TOOLS="$NA_AUDIT_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$NA_AUDIT_TOOLS/clang" --version > artifacts/compiler.txt
+          "$NA_AUDIT_TOOLS/aarch64-linux-android26-clang" -std=c11 -O2 -Wall -Wextra -Werror \
+            -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+            tools/cpu-sysfs-audit.c -o artifacts/cpu-sysfs-audit-arm64
+          "$NA_AUDIT_TOOLS/armv7a-linux-androideabi26-clang" -std=c11 -O2 -Wall -Wextra -Werror \
+            -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+            tools/cpu-sysfs-audit.c -o artifacts/cpu-sysfs-audit-armv7
+          (cd artifacts && sha256sum cpu-sysfs-audit-arm64 cpu-sysfs-audit-armv7 > SHA256SUMS)
+      - name: Retain probes and build evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NA-cpu-audit-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

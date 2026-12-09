@@ -1,0 +1,19 @@
+{
+  "owningProject": "root-hide-manger",
+  "owningBranch": "master-dev",
+  "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "uncommittedNewTool": true,
+  "scope": "read-only lstat/stat/realpath audit; no module or namespace mutation",
+  "files": [
+    {
+      "path": "tools/cpu-sysfs-audit.c",
+      "origin": "moudule-lib/nativeprofile/tools/cpu-sysfs-audit.c",
+      "sha256": "c934355bd85fbbe55718e2dd498d19b40287857532a675b93dae519bfa3c8a5f"
+    },
+    {
+      "path": "tools/test-cpu-sysfs-audit.py",
+      "origin": "moudule-lib/nativeprofile/tools/test-cpu-sysfs-audit.py",
+      "sha256": "14e15353a4c9bca39e7cdd488ae0809791c1ff6b3276befa53b6f49155cc9770"
+    }
+  ]
+}
