@@ -100,6 +100,20 @@ int main() {
         check(status(server.dispatch(packet(FUSE_GETATTR, 1, nullptr, 0, 10095))) == -EACCES, "a different UID cannot use the view");
         const auto online = lookup(server, "online");
         check(online > FUSE_ROOT_ID, "literal is available through LOOKUP");
+        const char online_name[] = "online";
+        response = server.dispatch(packet(FUSE_LOOKUP, 1, online_name, sizeof(online_name)));
+        const auto literal_entry = body<fuse_entry_out>(response);
+        check(literal_entry.entry_valid == 1 && literal_entry.attr_valid == 1,
+              "immutable literal lookup and metadata can be reused by the kernel for one second");
+        response = server.dispatch(packet(FUSE_GETATTR, online));
+        check(body<fuse_attr_out>(response).attr_valid == 1,
+              "immutable literal getattr retains its bounded kernel cache lifetime");
+        fuse_open_in literal_open{};
+        response = server.dispatch(packet(FUSE_OPEN, online, &literal_open, sizeof(literal_open)));
+        const auto literal_response = body<fuse_open_out>(response);
+        check((literal_response.open_flags & FOPEN_KEEP_CACHE) && !(literal_response.open_flags & FOPEN_DIRECT_IO),
+              "immutable literal data can use the ordinary kernel page cache");
+        release(server, online, literal_response.fh);
         const auto handle = open_file(server, online);
         check(handle != 0, "literal OPEN succeeds");
         check(read_file(server, online, handle) == "0-7\n", "literal bytes are exact");
@@ -123,6 +137,17 @@ int main() {
         const auto policy_handle = open_file(server, policy);
         check(policy && read_file(server, policy, policy_handle) == "2151000\n", "configured paths absent in the lower tree are real files in the new filesystem");
         const auto untouched = lookup(server, "untouched");
+        const char source_name[] = "untouched";
+        response = server.dispatch(packet(FUSE_LOOKUP, 1, source_name, sizeof(source_name)));
+        const auto source_entry = body<fuse_entry_out>(response);
+        check(!source_entry.entry_valid && !source_entry.attr_valid, "live source names and metadata are not cached");
+        response = server.dispatch(packet(FUSE_GETATTR, untouched));
+        check(!body<fuse_attr_out>(response).attr_valid, "live source getattr remains fresh");
+        response = server.dispatch(packet(FUSE_OPEN, untouched, &literal_open, sizeof(literal_open)));
+        const auto source_open = body<fuse_open_out>(response);
+        check((source_open.open_flags & FOPEN_DIRECT_IO) && !(source_open.open_flags & FOPEN_KEEP_CACHE),
+              "live source reads keep their direct-IO and access-recheck contract");
+        release(server, untouched, source_open.fh);
         const auto untouched_handle = open_file(server, untouched);
         check(read_file(server, untouched, untouched_handle) == "first\n", "unconfigured source bytes are forwarded");
         write_file(root + "/untouched", "second\n");

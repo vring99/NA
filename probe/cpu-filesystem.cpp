@@ -152,7 +152,7 @@ public:
     }
 };
 
-/** Verify every configured state as an ordinary UID; this is not a claim of full app-domain acceptance. */
+/** Close privileged descriptors, lower Unix credentials, then enter the sampled application domain. */
 int enter_reader(uint32_t uid, const AppIdentity *identity) {
     if (!close_inherited()) return 60;
     if (identity) {
