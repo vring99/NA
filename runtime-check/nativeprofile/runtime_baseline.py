@@ -16,6 +16,7 @@ REQUIRED_INPUTS = {
     'build_identity.hpp', 'property_area.hpp', 'cpu_sysfs_config.hpp',
     'cpu_sysfs_tree.hpp', 'runtime/cpu-sysfs-view.hpp', 'runtime/mount-isolation.hpp',
     'runtime/cpu-filesystem.hpp', 'runtime/cpu-source-access.hpp', 'runtime/cpu-filesystem-view.hpp',
+    'runtime/cache.hpp', 'runtime/cache_client.cpp',
 }
 
 

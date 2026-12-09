@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
   "uncommittedCandidate": true,
-  "scope": "Preserve inherited CPU parent mount relationships while preventing outward child publication. Retain exact descriptor preflight, live namespace ownership checks, content-only and legacy routes, all 174 CPU states, visible single read-only filesystem, startup behavior and protected configuration. Seven isolated real-kernel cases passed with exact parent namespace and mountinfo preserved; complete runtime and installed-application acceptance remain pending.",
+  "scope": "Reduce repeated root-side snapshot parsing and deterministic payload encoding; cache exact bounded input per worker thread and return independent values. Preserve fresh signature, device, peer, program and state verification, original transport/schema, CPU data, Java behavior and inherited single-mount behavior. Keep original detector and its 2.50 threshold. Full application acceptance remains pending.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -168,14 +168,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cache.hpp",
       "origin": "runtime/cache.hpp",
-      "bytes": 3613,
-      "sha256": "1ba8e727f1521199911fee70221f50da18b703b5fb7d29d90b4d4988c3f7e21c"
+      "bytes": 5560,
+      "sha256": "822c311f6a5ab3972953debd06a35dc505d6a0f4860d93b4518d9cc458d6cbb6"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_client.cpp",
       "origin": "runtime/cache_client.cpp",
-      "bytes": 2451,
-      "sha256": "927afb5d275e1269c772c4ffaa9e726805f10343241f05139662e3f87bf78aa4"
+      "bytes": 2635,
+      "sha256": "abd1b0e673ba8fd45f23251babdc4d132857e422e627377899fda181f5ab56f9"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_crypto.hpp",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 2511,
-      "sha256": "810e2b132332b0cb3ede9c63ea32e6f6647397d2a586112b5a088de067e4bf40"
+      "bytes": 2565,
+      "sha256": "f7a148685ad221b8bc296e3d4ccf6094742cdebab4bcfbdca1efa1726ba9816e"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 8427,
-      "sha256": "d97a0e49c7255f4b12cdbef50e9cc29425712fe5949b61a7ed7dafae7dd9cef2"
+      "bytes": 9200,
+      "sha256": "f760cd9052d0b679eefb177154eb1e2d2d34a8e5ef65ebdb044610bf13d01649"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -942,14 +942,20 @@
     {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
       "origin": "test-runtime-baseline.py",
-      "bytes": 3770,
-      "sha256": "8f18af0c376fa9d0cef8e453d6873e7783ccb0a737fdacd66b4d6c99760b85e0"
+      "bytes": 4410,
+      "sha256": "47379be210af63da54204c701229a3df78776bc40885977dd92163567dd48532"
     },
     {
-      "path": "runtime-check/nativeprofile/probe/mount-isolation-gate.cpp",
-      "origin": "probe/mount-isolation-gate.cpp",
-      "bytes": 13315,
-      "sha256": "be7e550b21e3e6d79a47b1eb8b41f4179385317cd613c2f93317b0aadca7a9c4"
+      "path": "runtime-check/nativeprofile/test-parsed-snapshot-cache.py",
+      "origin": "test-parsed-snapshot-cache.py",
+      "bytes": 12693,
+      "sha256": "195d5c2120c13a56bd27fe60c082b88049b1fb70856f03cfb96b77ac28c47443"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/snapshot-verify-reference.hpp",
+      "origin": "probe/snapshot-verify-reference.hpp",
+      "bytes": 1364,
+      "sha256": "fd5237a75245a67c891dd1f69299ffc96413478d1dde45218a77850e1ef40123"
     }
   ]
 }

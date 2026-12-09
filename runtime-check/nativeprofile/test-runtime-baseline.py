@@ -73,5 +73,17 @@ class RuntimeBaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'mount-isolation.hpp'):
             verify_baseline(self.root)
 
+    def test_stale_snapshot_parser(self):
+        """Reject an old parser header even when the companion source itself is current."""
+        (self.root / 'runtime/cache.hpp').write_bytes(b'previous uncached snapshot parser')
+        with self.assertRaisesRegex(ValueError, 'cache.hpp'):
+            verify_baseline(self.root)
+
+    def test_missing_snapshot_client(self):
+        """Reject a source closure that omitted the root-only parser reuse call site."""
+        (self.root / 'runtime/cache_client.cpp').unlink()
+        with self.assertRaisesRegex(ValueError, 'cache_client.cpp'):
+            verify_baseline(self.root)
+
 if __name__ == '__main__':
     unittest.main()
