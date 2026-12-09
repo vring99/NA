@@ -27,6 +27,20 @@ jobs:
         run: |
           set -o pipefail
           timeout 20s artifacts/cpu-filesystem-host 2>&1 | tee artifacts/host-test.log
+      - name: Compare actual property-area traversal and corrupt-layout rejection
+        run: |
+          if [ -f probe/property-area-scan.cpp ]; then
+            set -o pipefail
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+              runtime-check/nativeprofile/property_area_tests.cpp -o artifacts/property-area-tests
+            artifacts/property-area-tests 2>&1 | tee artifacts/property-area-test.log
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+              probe/property-area-scan.cpp -o artifacts/property-area-scan-host
+            artifacts/property-area-scan-host 2>&1 | tee artifacts/property-area-scan.log
+            g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+              -I runtime-check/nativeprofile probe/property-area-scan.cpp -o artifacts/property-area-scan-sanitized
+            artifacts/property-area-scan-sanitized 2>&1 | tee artifacts/property-area-scan-sanitized.log
+          fi
       - name: Check actual application CPU readback
         run: |
           if [ -f runtime-check/nativeprofile/test-cpu-readback.py ]; then
@@ -90,6 +104,14 @@ jobs:
             done
             cp ci/profile-pipeline-fixture.json artifacts/
           fi
+          if [ -f probe/property-area-scan.cpp ]; then
+            for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
+              "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+                -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+                -I runtime-check/nativeprofile probe/property-area-scan.cpp \
+                -o "artifacts/property-area-scan-$target"
+            done
+          fi
           if [ -f probe/cache-signature-stage.cpp ]; then
             NA_STAGE_ROOT=runtime-check/nativeprofile
             NA_STAGE_CC="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
@@ -130,6 +152,7 @@ jobs:
           fi
           (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS &&
             if [ -f profile-pipeline-host ]; then sha256sum profile-pipeline-* >> SHA256SUMS; fi &&
+            if [ -f property-area-scan-host ]; then sha256sum property-area-* >> SHA256SUMS; fi &&
             if [ -f cache-signature-stage-arm64 ]; then sha256sum cache-signature-stage-* >> SHA256SUMS; fi)
       - name: Retain real outcomes and logs
         if: always()

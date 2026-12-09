@@ -40,8 +40,8 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 8513,
-      "sha256": "1a425dc3f396412f586d54183fa6596ca810c837fb42592b08729b2dfbeded6c"
+      "bytes": 10104,
+      "sha256": "85a2098547b3fd1540a2185a3b11d59522245d50b1901d3a032397fce594e387"
     },
     {
       "path": "probe/cpu-filesystem.cpp",
@@ -49,44 +49,29 @@
       "sha256": "454ee94f64ba8591c8268f16d816595aeaf010dc14fdfb4f8473d699d9b2167f"
     },
     {
-      "path": "runtime-check/nativeprofile/test-cpu-readback.py",
-      "bytes": 9815,
-      "sha256": "8c216c310c848a328a97cf18ea7943386cd707f7ff102bc84a48abcddc073c96"
+      "path": "runtime-check/nativeprofile/property-area-reference.hpp",
+      "bytes": 15563,
+      "sha256": "1dacc8aba9a69bc8619b0d5c46be9e489e3cb6b8bcd741a045862f0ca272c086"
     },
     {
-      "path": "runtime-check/nativeprofile/test-stable-payload-cache.py",
-      "bytes": 5221,
-      "sha256": "7c3a769ea9f3b39244993e521c11f55b1ef7632676e8af77f1f32b4b3b94f72f"
+      "path": "runtime-check/nativeprofile/property_area.hpp",
+      "bytes": 15872,
+      "sha256": "8cf10229c5bd2a1adc42677affe2eb68eb15cf554a2690762bae7f299b103d54"
     },
     {
-      "path": "runtime-check/nativeprofile/runtime/cache_daemon.cpp",
-      "bytes": 9008,
-      "sha256": "43fe79c5ecd8461870f07ef821bcc063c25c26631017f5f76efb8cae43296b67"
+      "path": "runtime-check/nativeprofile/property_area_tests.cpp",
+      "bytes": 15093,
+      "sha256": "806ad104b359f0fc0a492d17d0a5950fba217918094096b67a9ee3352216b321"
     },
     {
-      "path": "runtime-check/nativeprofile/runtime/cpu-sysfs-view.hpp",
-      "bytes": 10025,
-      "sha256": "f2ec41e02b418d4a372cad731fd308e7e30664522a917eaa84f2c5217e87d8eb"
+      "path": "runtime-check/nativeprofile/vendor_identity.hpp",
+      "bytes": 15061,
+      "sha256": "db61aaed40f40e1b30c41ab437be82a4ee96f032790441f253b630d5cf5b47d0"
     },
     {
-      "path": "runtime-check/nativeprofile/cpu_sysfs_tree.hpp",
-      "bytes": 884,
-      "sha256": "b58057563acfee1b00dd26beae9734e9c33b324819ce63361bae51c8aa33cdb3"
-    },
-    {
-      "path": "regression/cpu-timing/runtime/cpu-filesystem.hpp",
-      "bytes": 23537,
-      "sha256": "b20898493482fd310c0f971e4a9d4906b4ff5565f4405f3866685de4d60a3afa"
-    },
-    {
-      "path": "regression/cpu-timing/runtime/cpu-filesystem-view.hpp",
-      "bytes": 9196,
-      "sha256": "cfb8e9c0224a3e8eb2b63e42085f08e3dd6bd007e2ddbc2e9be72fa9d17362ed"
-    },
-    {
-      "path": "regression/cpu-timing/runtime/cpu-source-access.hpp",
-      "bytes": 3456,
-      "sha256": "9ea9911ffd89def0e8620898e681df228ebf42c0b09a62d459f15e4625814c7a"
+      "path": "probe/property-area-scan.cpp",
+      "bytes": 8413,
+      "sha256": "9fefbc761de67411d06c76ca5d0e602974e8b00a10554e2c5b3a8b43d250477b"
     }
   ]
 }
