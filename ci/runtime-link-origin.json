@@ -946,6 +946,12 @@
       "sha256": "17dc2e45e00700e5384e97ff5d190595476e5e12776d6dd1832b660db828b329"
     },
     {
+      "path": "runtime-check/nativeprofile/runtime/installation-status.hpp",
+      "origin": "runtime/installation-status.hpp",
+      "bytes": 2594,
+      "sha256": "0ad0ed520587ec699d3236472c5cb7deb8514488912ed00d0d671306b086ffa1"
+    },
+    {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
       "origin": "test-runtime-baseline.py",
       "bytes": 4410,
