@@ -149,13 +149,13 @@ int verify(const nativeprofile::Profile &profile, const std::string &root, uint3
         if (setgroups(identity->groups.size(), identity->groups.data()) || setgid(identity->gid)) return 61;
         const int context = open("/proc/self/attr/current", O_WRONLY | O_CLOEXEC);
         if (context < 0) return 67;
+        if (setuid(uid) || getuid() != uid || geteuid() != uid) { close(context); return 61; }
         const auto written = write(context, identity->context.data(), identity->context.size());
         const int error = errno; close(context); errno = error;
         if (written != static_cast<ssize_t>(identity->context.size())) {
             std::fprintf(stderr, "FAIL app_context errno=%d\n", errno); return 68;
         }
-    } else if (setgroups(0, nullptr) || setgid(uid)) return 61;
-    if (setuid(uid) || getuid() != uid || geteuid() != uid) return 61;
+    } else if (setgroups(0, nullptr) || setgid(uid) || setuid(uid) || getuid() != uid || geteuid() != uid) return 61;
     size_t readable = 0, denied = 0, missing = 0;
     for (const auto &entry : profile.cpu_sysfs) {
         const auto path = root + "/" + entry.path;
