@@ -226,7 +226,13 @@ size_t mount_count(const std::string &target) {
     return count;
 }
 
-struct TransactionState { std::atomic<int> stage{0}, command{0}, result{0}; };
+struct TransactionState { std::atomic<int> stage{0}, command{0}, result{0}; std::atomic<uint64_t> read_us{0}; };
+
+/** Measure real readback work using the normal monotonic clock without modifying application timing. */
+uint64_t read_clock_us() {
+    timespec now{};
+    return clock_gettime(CLOCK_MONOTONIC, &now) ? 0 : uint64_t(now.tv_sec) * 1000000 + uint64_t(now.tv_nsec) / 1000;
+}
 
 /** Bound process-shared test synchronization without passing any root descriptor to the application reader. */
 bool wait_state(const std::atomic<int> &value, int expected) {
@@ -246,7 +252,9 @@ int transaction_sample(const nativeprofile::Profile &profile, const std::string 
         const int entered = enter_reader(uid, &identity);
         state->result.store(entered); state->stage.store(1);
         if (entered || !wait_state(state->command, 1)) _exit(entered ? entered : 73);
-        state->result.store(verify_nodes(profile, target, uid, &identity)); state->stage.store(2);
+        const auto begin=read_clock_us();
+        state->result.store(verify_nodes(profile, target, uid, &identity));
+        state->read_us.store(read_clock_us()-begin); state->stage.store(2);
         if (!wait_state(state->command, 2)) _exit(74);
         _exit(state->result.load());
     }
@@ -300,8 +308,10 @@ int transaction_sample(const nativeprofile::Profile &profile, const std::string 
     }
     if (mount_count(target) != 0) result = 84;
     if (rmdir(target.c_str())) result = 85;
+    const auto elapsed=state->read_us.load();
     munmap(mapping, 4096);
-    if (!result) std::printf("PASS runtime_transaction=%s ordinary_app_reads=174 mounts=1 helper_reclaimed=true\n", accept ? "accepted" : "rollback");
+    if (!result) std::printf("PASS runtime_transaction=%s ordinary_app_reads=174 mounts=1 helper_reclaimed=true read_us=%llu\n",
+                             accept ? "accepted" : "rollback", static_cast<unsigned long long>(elapsed));
     return result;
 }
 }

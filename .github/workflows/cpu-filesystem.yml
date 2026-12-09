@@ -34,6 +34,12 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
           fi
           printf 'NA_CPU_NDK=%s\n' "$NA_CPU_NDK" >> "$GITHUB_ENV"
+      - name: Check exact production payload-cache transactions
+        run: |
+          if [ -f runtime-check/nativeprofile/test-stable-payload-cache.py ]; then
+            set -o pipefail
+            python3 runtime-check/nativeprofile/test-stable-payload-cache.py 2>&1 | tee artifacts/payload-cache-test.log
+          fi
       - name: Compile both Android ABIs
         run: |
           NA_CPU_CXX="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
@@ -49,6 +55,13 @@ jobs:
               -o "artifacts/cpu-filesystem-$target" \
               > "artifacts/probe-$target.log" 2>&1 || { cat "artifacts/probe-$target.log"; exit 1; }
           done
+          if [ -f regression/cpu-timing/runtime/cpu-filesystem.hpp ]; then
+            "$NA_CPU_CXX" --target=aarch64-linux-android26 -std=c++17 -O2 -Wall -Wextra -Werror \
+              -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+              -I regression/cpu-timing -I runtime-check/nativeprofile probe/cpu-filesystem.cpp -ldl \
+              -o artifacts/cpu-filesystem-reference-aarch64 \
+              > artifacts/reference-compile.log 2>&1 || { cat artifacts/reference-compile.log; exit 1; }
+          fi
           (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS)
       - name: Retain real outcomes and logs
         if: always()
