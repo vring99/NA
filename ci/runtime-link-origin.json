@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
   "uncommittedCandidate": true,
-  "scope": "Reduce actual property-area validation cost using equivalent aligned coverage and a shared DFS path. Retain the active v4 runtime, fresh complete validation, all 174 CPU states, single visible mount, configuration, Java, authorization and original timing criterion.",
+  "scope": "Reuse only deterministic JSON encoding for exact verified cache generations and freshly verified companion envelope/device bytes. Preserve every authentication, fresh original-file read, final state guard, per-process continuation, receiver verification, wire schema and bound, CPU 174 states, single mount and timing rule.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -168,8 +168,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cache.hpp",
       "origin": "runtime/cache.hpp",
-      "bytes": 3394,
-      "sha256": "59d5561e9b908e021df2ab7c13568cf599d68f076ae8c14ebba056703446b57e"
+      "bytes": 3613,
+      "sha256": "1ba8e727f1521199911fee70221f50da18b703b5fb7d29d90b4d4988c3f7e21c"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_client.cpp",
@@ -186,8 +186,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cache_daemon.cpp",
       "origin": "runtime/cache_daemon.cpp",
-      "bytes": 9008,
-      "sha256": "43fe79c5ecd8461870f07ef821bcc063c25c26631017f5f76efb8cae43296b67"
+      "bytes": 12484,
+      "sha256": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_ipc.hpp",
@@ -300,8 +300,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 79228,
-      "sha256": "00ab1d40ca101f913f1937e80cbc4244b903be82a20590b815bab03d0dc8ab63"
+      "bytes": 79223,
+      "sha256": "8c49c6d71eb3fc73b465148e5da8025b33a6cc89da1f1dad75339f1a3798ffca"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 7744,
-      "sha256": "30859769d38ee86db9c5a71fa86b23898ec554a0403bd554ca9462442b495223"
+      "bytes": 7738,
+      "sha256": "0725531ff366045bec971bf0bf252c543e13b3ec7158868859d873c14e2afe85"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -938,6 +938,18 @@
       "origin": "android_version_sync.hpp",
       "bytes": 2563,
       "sha256": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-stable-response-frame.py",
+      "origin": "test-stable-response-frame.py",
+      "bytes": 4989,
+      "sha256": "35af47ae723ddc053def99d35eeb95c687751cf8b5f60ce8c4d43181fafd06f3"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/stable-response-frame.cpp",
+      "origin": "probe/stable-response-frame.cpp",
+      "bytes": 13067,
+      "sha256": "2f15e523e0579803c47406ef2e90ba77a0f609087880e626a45ccc6329abbad6"
     }
   ]
 }

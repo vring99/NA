@@ -1,11 +1,11 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.7-timing-fuse-parallel-directory-candidate",
+  "revision": "0.6.7-timing-response-encoding-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
     "runtime/runtime.cpp": "dc90f0a35588aac348b1d54485a9fc2cdda353db6110d45ce832d951c0ac922e",
-    "runtime/runtime_tail.inc": "00ab1d40ca101f913f1937e80cbc4244b903be82a20590b815bab03d0dc8ab63",
+    "runtime/runtime_tail.inc": "8c49c6d71eb3fc73b465148e5da8025b33a6cc89da1f1dad75339f1a3798ffca",
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "03bfc827e44742942bce9680578aead70dd0ca6b705822a3d38000aceae19b22",
     "runtime/status.cpp": "03612ffc337be9c3704d71a3565c279f4a60999c9d90d2a06e5b58568e164d92",
@@ -15,7 +15,7 @@
     "build-apps.ps1": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
     "runtime/initialization-channel.hpp": "420a4905cfa2db139488f5127823d53a93e96a1c1c962e12fc1dccf3c4138786",
     "startup_wait.hpp": "de241fe6b44aede431892c465093f24c4d7a87bab1b895cb619c240bedaa820b",
-    "runtime/cache_daemon.cpp": "43fe79c5ecd8461870f07ef821bcc063c25c26631017f5f76efb8cae43296b67",
+    "runtime/cache_daemon.cpp": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f",
     "process_route.hpp": "affe22d305d3c4b9b5c834d566f8a719d7216f828eef2acb202f4da1878fd0a3",
     "android_version_sync.hpp": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706",
     "vendor_identity.hpp": "db61aaed40f40e1b30c41ab437be82a4ee96f032790441f253b630d5cf5b47d0",
