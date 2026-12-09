@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--compiler', default=shutil.which('g++') or 'D:/mingw64/bin/g++.exe')
     args = parser.parse_args()
     source = (ROOT / 'runtime/cache.hpp').read_text(encoding='utf-8')
-    constants = '\n'.join(re.findall(r'constexpr size_t k\w+Limit\s*=\s*[^;]+;', (ROOT / 'cache_crypto.hpp').read_text()))
+    constants = '\n'.join(re.findall(r'constexpr size_t k(?:Envelope|Install)Limit\s*=\s*[^;]+;', (ROOT / 'cache_crypto.hpp').read_text()))
     parts = [declaration(source, 'struct Snapshot {', True), declaration(source, 'inline bool valid_payload(')]
     has_cache = 'class ParsedSnapshotCache {' in source
     available = has_cache and not args.reference_control

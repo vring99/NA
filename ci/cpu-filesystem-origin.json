@@ -75,8 +75,8 @@
     },
     {
       "path": "runtime-check/nativeprofile/test-parsed-snapshot-cache.py",
-      "bytes": 12676,
-      "sha256": "ba7f2b11f246e868b59a69f2a363d57ce6d36c157e9c5f61cad9f6b58d901332"
+      "bytes": 12693,
+      "sha256": "195d5c2120c13a56bd27fe60c082b88049b1fb70856f03cfb96b77ac28c47443"
     },
     {
       "path": "runtime-check/nativeprofile/probe/snapshot-verify-reference.hpp",
