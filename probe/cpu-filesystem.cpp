@@ -1,6 +1,7 @@
 #include "runtime/cpu-filesystem.hpp"
 #include "runtime/cpu-source-access.hpp"
 #include "runtime/cpu-filesystem-view.hpp"
+#include "runtime/cpu-sysfs-view.hpp"
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -15,6 +16,10 @@
 #include <sys/statfs.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
+
+#ifndef NA_CPU_READBACK_THREADS
+#define NA_CPU_READBACK_THREADS 4
+#endif
 
 namespace {
 struct AppIdentity { uid_t uid; gid_t gid; std::vector<gid_t> groups; std::string context; };
@@ -171,31 +176,20 @@ int enter_reader(uint32_t uid, const AppIdentity *identity) {
 
 /** Check configured nodes only after the reader has its final ordinary credentials and application domain. */
 int verify_nodes(const nativeprofile::Profile &profile, const std::string &root, uint32_t uid, const AppIdentity *identity) {
+    if (!nativeprofile::verify_cpu_sysfs(profile, root + "/", NA_CPU_READBACK_THREADS)) {
+        std::fprintf(stderr, "FAIL production_cpu_readback\n"); return 62;
+    }
     size_t readable = 0, denied = 0, missing = 0;
     for (const auto &entry : profile.cpu_sysfs) {
-        const auto path = root + "/" + entry.path;
         if (entry.readable) {
-            std::string value;
-            if (!read_value(path, value) || value != entry.value) {
-                std::fprintf(stderr, "FAIL readable %s errno=%d\n", entry.path.c_str(), errno); return 62;
-            }
             ++readable;
         } else {
-            const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
-            if (fd >= 0) { close(fd); std::fprintf(stderr, "FAIL denied %s\n", entry.path.c_str()); return 63; }
-            if (errno != EACCES && errno != EPERM) return 64;
             struct stat metadata{};
-            if (lstat(path.c_str(), &metadata) || !S_ISREG(metadata.st_mode)) return 65;
+            if (lstat((root + "/" + entry.path).c_str(), &metadata) || !S_ISREG(metadata.st_mode)) return 65;
             ++denied;
         }
     }
-    for (const auto &path : profile.cpu_sysfs_missing) {
-        struct stat info{};
-        if (lstat((root + "/" + path).c_str(), &info) == 0 || errno != ENOENT) {
-            std::fprintf(stderr, "FAIL absent %s errno=%d\n", path.c_str(), errno); return 66;
-        }
-        ++missing;
-    }
+    missing = profile.cpu_sysfs_missing.size();
     for (const char *path : {"uevent", "isolated", "cpu0/uevent", "cpu0/topology/die_id"}) {
         std::string original, forwarded;
         errno = 0; const bool source_ok = read_value(std::string("/sys/devices/system/cpu/") + path, original); const int source_error = errno;

@@ -1,5 +1,7 @@
 #pragma once
 #include "cpu_sysfs_tree.hpp"
+#include <atomic>
+#include <pthread.h>
 #include <sys/mount.h>
 #include <sys/xattr.h>
 
@@ -127,15 +129,19 @@ public:
 };
 
 /** Verify the application's actual read and denial semantics, including empty files and genuinely absent nodes. */
-inline bool verify_cpu_sysfs(const Profile &profile) {
-    constexpr const char *root = "/sys/devices/system/cpu/";
-    for (const auto &node : profile.cpu_sysfs) {
-        const auto path = std::string(root) + node.path;
+struct CpuSysfsReadback {
+    const Profile &profile;
+    const std::string &root;
+    std::atomic<size_t> next{0};
+    std::atomic<bool> valid{true};
+
+    /** Read one configured node through ordinary application credentials; permission errors retain their meaning. */
+    bool verify_node(const CpuSysfsNode &node) const {
+        const auto path = root + node.path;
         const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
         if (!node.readable) {
             if (fd >= 0) { close(fd); return false; }
-            if (errno != EACCES && errno != EPERM) return false;
-            continue;
+            return errno == EACCES || errno == EPERM;
         }
         if (fd < 0) return false;
         std::string bytes; char buffer[1024]; bool ok = true;
@@ -148,11 +154,38 @@ inline bool verify_cpu_sysfs(const Profile &profile) {
             if (bytes.size() > 8192) { ok = false; break; }
         }
         close(fd);
-        if (!ok || bytes != node.value) return false;
+        return ok && bytes == node.value;
     }
+
+    /** Consume distinct immutable records and report any failure before the owning call joins every worker. */
+    static void *run(void *context) {
+        auto &work = *static_cast<CpuSysfsReadback *>(context);
+        while (work.valid.load(std::memory_order_relaxed)) {
+            const auto index = work.next.fetch_add(1, std::memory_order_relaxed);
+            if (index >= work.profile.cpu_sysfs.size()) break;
+            if (!work.verify_node(work.profile.cpu_sysfs[index])) work.valid.store(false, std::memory_order_relaxed);
+        }
+        return nullptr;
+    }
+};
+
+/** Bound large readbacks to four ordinary readers; thread exhaustion retains full serial verification. */
+inline bool verify_cpu_sysfs(const Profile &profile, const std::string &root = "/sys/devices/system/cpu/",
+                             unsigned readers = 4) {
+    CpuSysfsReadback work{profile, root};
+    const unsigned count = profile.cpu_sysfs.size() < 32 ? 1 : std::min(std::max(readers, 1U), 4U);
+    pthread_t threads[3]; unsigned started = 0;
+    for (unsigned index = 1; index < count; ++index) {
+        if (pthread_create(&threads[started], nullptr, CpuSysfsReadback::run, &work)) break;
+        ++started;
+    }
+    CpuSysfsReadback::run(&work);
+    // These joinable handles belong only to this invocation; no reader outlives the referenced profile or root.
+    for (unsigned index = 0; index < started; ++index) (void)pthread_join(threads[index], nullptr);
+    if (!work.valid.load(std::memory_order_relaxed)) return false;
     for (const auto &relative : profile.cpu_sysfs_missing) {
         struct stat info{};
-        if (lstat((std::string(root) + relative).c_str(), &info) == 0 || errno != ENOENT) return false;
+        if (lstat((root + relative).c_str(), &info) == 0 || errno != ENOENT) return false;
     }
     return true;
 }

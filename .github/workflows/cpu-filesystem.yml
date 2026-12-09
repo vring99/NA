@@ -68,6 +68,13 @@ jobs:
               -o artifacts/cpu-filesystem-reference-aarch64 \
               > artifacts/reference-compile.log 2>&1 || { cat artifacts/reference-compile.log; exit 1; }
           fi
+          if [ -f runtime-check/nativeprofile/test-cpu-readback.py ]; then
+            "$NA_CPU_CXX" --target=aarch64-linux-android26 -std=c++17 -O2 -Wall -Wextra -Werror \
+              -DNA_CPU_READBACK_THREADS=1 -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+              -I runtime-check/nativeprofile probe/cpu-filesystem.cpp -ldl \
+              -o artifacts/cpu-filesystem-serial-aarch64 \
+              > artifacts/serial-readback-compile.log 2>&1 || { cat artifacts/serial-readback-compile.log; exit 1; }
+          fi
           (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS)
       - name: Retain real outcomes and logs
         if: always()

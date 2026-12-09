@@ -40,13 +40,13 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 4017,
-      "sha256": "e8daa5b2e722387b15091771f69f32044f8358ae291daff251149327f4f4b228"
+      "bytes": 4556,
+      "sha256": "3e470cdab00908da6192120bf9346886e92775e3939c75fad2d4a778328e0579"
     },
     {
       "path": "probe/cpu-filesystem.cpp",
-      "bytes": 19894,
-      "sha256": "063f852a063953a282e2b0a30b9d86c29ea5957a9a33f6123f1ef0ee08441113"
+      "bytes": 19435,
+      "sha256": "454ee94f64ba8591c8268f16d816595aeaf010dc14fdfb4f8473d699d9b2167f"
     },
     {
       "path": "runtime-check/nativeprofile/test-cpu-readback.py",
@@ -65,8 +65,8 @@
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-sysfs-view.hpp",
-      "bytes": 8370,
-      "sha256": "a8ff797f111ea5d7a77da43ff512216b09c6636369abb18fc99312bebf800abd"
+      "bytes": 10025,
+      "sha256": "f2ec41e02b418d4a372cad731fd308e7e30664522a917eaa84f2c5217e87d8eb"
     },
     {
       "path": "runtime-check/nativeprofile/cpu_sysfs_tree.hpp",
