@@ -50,7 +50,7 @@ inline bool directory_mount_id(int fd, uint64_t &identity) {
 #endif
 }
 
-/** Isolate only CPU staging and publication parents after preflighting both mountpoints.
+/** Block outward CPU mount propagation while retaining inherited master relationships on both parents.
  *  The optional root is for isolated filesystem fixtures; production uses /dev and /sys.
  *  A preflight failure changes nothing. A later mount failure is reported without a global fallback. */
 inline bool privatize_cpu_parents(const std::string &root = {}) {
@@ -61,11 +61,11 @@ inline bool privatize_cpu_parents(const std::string &root = {}) {
         descriptors[index] = open(paths[index].c_str(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         if (descriptors[index] < 0 || !directory_mount_id(descriptors[index], identities[index])) return false;
     }
-    // Without dedicated parent mounts, MS_PRIVATE would affect a containing mount outside this scope.
+    // Dedicated parent mounts keep propagation changes inside the staging and publication scope.
     if (identities[1] == identities[0] || identities[2] == identities[0]) { errno = EXDEV; return false; }
     for (size_t index = 1; index < paths.size(); ++index) {
         const auto pinned_path = "/proc/self/fd/" + std::to_string(descriptors[index]);
-        if (mount(nullptr, pinned_path.c_str(), nullptr, MS_REC | MS_PRIVATE, nullptr)) return false;
+        if (mount(nullptr, pinned_path.c_str(), nullptr, MS_REC | MS_SLAVE, nullptr)) return false;
     }
     return true;
 }
