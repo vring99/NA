@@ -29,6 +29,7 @@ jobs:
             > artifacts/host-compile.log 2>&1 || { cat artifacts/host-compile.log; exit 1; }
       - name: Exercise complete and interrupted transactions
         run: |
+          set -o pipefail
           timeout 10s artifacts/cpu-passthrough-host 2>&1 | tee artifacts/host-test.log
       - name: Prepare pinned NDK
         run: |
