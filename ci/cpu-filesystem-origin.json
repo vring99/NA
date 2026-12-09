@@ -835,8 +835,8 @@
     },
     {
       "path": "probe/cache-signature-stage.cpp",
-      "bytes": 5338,
-      "sha256": "6e1abab9ebc30408f0774ce01911e0cbc63572a874e9897a6ae0bd536c9dd2e2"
+      "bytes": 5641,
+      "sha256": "d926e0b017a9dfe93cc1cad877c03b5b65d8b96b24b54c21bca188d96b5e5f9d"
     },
     {
       "path": "runtime-check/nativeprofile/cache-call-reference.hpp",

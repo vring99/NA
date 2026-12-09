@@ -22,9 +22,12 @@ static uint64_t clock_us() {
 struct VerifyJob {
     const std::string &envelope, &key;
     const nativeprofile::auth::Binding &binding;
-    nativeprofile::cache::Snapshot snapshot;
-    std::string error;
+    nativeprofile::cache::Snapshot snapshot{};
+    std::string error{};
     bool valid = false;
+    /** Bind immutable input lifetimes and explicitly initialize the verification result for strict Android builds. */
+    VerifyJob(const std::string &wire, const std::string &public_key, const nativeprofile::auth::Binding &identity)
+        : envelope(wire), key(public_key), binding(identity) {}
     /** Keep the same complete verification on either the worker or the resource-exhaustion fallback. */
     void verify() { valid = nativeprofile::cache::verify(envelope,key,binding,snapshot,error) && snapshot.allow; }
     /** Apply existing capacity selection only on this owned CPU worker; the caller's affinity remains unchanged. */
