@@ -1,0 +1,66 @@
+name: NativeProfile runtime compilation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out reviewed compilation inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify every copied source file
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/runtime-compile-inputs.sha256
+          cp ci/runtime-compile-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Prepare pinned Android NDK
+        run: |
+          NA_RUNTIME_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
+      - name: Compile real runtime translation unit for both ABIs and variants
+        shell: bash
+        run: |
+          NA_RUNTIME_ROOT="$GITHUB_WORKSPACE/runtime-check/nativeprofile"
+          NA_RUNTIME_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          "$NA_RUNTIME_CXX" --version > artifacts/compiler.txt
+          for NA_ABI in arm64 armv7; do
+            if [ "$NA_ABI" = arm64 ]; then NA_TARGET=aarch64-linux-android26;
+            else NA_TARGET=armv7a-linux-androideabi26; fi
+            for NA_VARIANT in release debug; do
+              NA_FLAGS=(--target="$NA_TARGET" -std=c++17 -O2 -fno-exceptions -DJSON_NOEXCEPTION
+                -fvisibility=hidden -ffunction-sections -fdata-sections -fPIC
+                '-DMBEDTLS_CONFIG_FILE="auth_tls_config.h"'
+                -I "$NA_RUNTIME_ROOT/runtime" -I "$NA_RUNTIME_ROOT"
+                -I "$NA_RUNTIME_ROOT/third_party/mbedtls/include"
+                -I "$NA_RUNTIME_ROOT/third_party/monocypher")
+              if [ "$NA_VARIANT" = release ]; then NA_FLAGS+=(-flto=thin -DNATIVEPROFILE_DEBUG=0);
+              else NA_FLAGS+=(-g1 -DNATIVEPROFILE_DEBUG=1); fi
+              "$NA_RUNTIME_CXX" "${NA_FLAGS[@]}" -c "$NA_RUNTIME_ROOT/runtime/runtime.cpp" \
+                -o "artifacts/runtime-$NA_ABI-$NA_VARIANT.o" \
+                > "artifacts/compile-$NA_ABI-$NA_VARIANT.log" 2>&1 || {
+                  cat "artifacts/compile-$NA_ABI-$NA_VARIANT.log"; exit 1;
+                }
+              printf 'PASS runtime ABI=%s variant=%s\n' "$NA_ABI" "$NA_VARIANT"
+            done
+          done
+          (cd artifacts && sha256sum runtime-*.o > SHA256SUMS)
+      - name: Retain compile-only objects and provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NA-runtime-compile-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
