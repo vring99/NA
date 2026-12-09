@@ -27,6 +27,12 @@ jobs:
         run: |
           set -o pipefail
           timeout 20s artifacts/cpu-filesystem-host 2>&1 | tee artifacts/host-test.log
+      - name: Check actual application CPU readback
+        run: |
+          if [ -f runtime-check/nativeprofile/test-cpu-readback.py ]; then
+            set -o pipefail
+            python3 runtime-check/nativeprofile/test-cpu-readback.py 2>&1 | tee artifacts/cpu-readback-test.log
+          fi
       - name: Prepare pinned Android NDK
         run: |
           NA_CPU_NDK="$ANDROID_HOME/ndk/27.2.12479018"

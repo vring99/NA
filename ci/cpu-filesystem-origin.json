@@ -40,13 +40,18 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 3722,
-      "sha256": "8de6aa9530a95c135779bd6b6638e7445fbc711959cb58bd24bee7d8353d8ce7"
+      "bytes": 4017,
+      "sha256": "e8daa5b2e722387b15091771f69f32044f8358ae291daff251149327f4f4b228"
     },
     {
       "path": "probe/cpu-filesystem.cpp",
       "bytes": 19894,
       "sha256": "063f852a063953a282e2b0a30b9d86c29ea5957a9a33f6123f1ef0ee08441113"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-cpu-readback.py",
+      "bytes": 9815,
+      "sha256": "8c216c310c848a328a97cf18ea7943386cd707f7ff102bc84a48abcddc073c96"
     },
     {
       "path": "runtime-check/nativeprofile/test-stable-payload-cache.py",
@@ -59,19 +64,14 @@
       "sha256": "43fe79c5ecd8461870f07ef821bcc063c25c26631017f5f76efb8cae43296b67"
     },
     {
-      "path": "regression/cpu-timing/runtime/cpu-filesystem.hpp",
-      "bytes": 22532,
-      "sha256": "a0fcc0370c0412a18f4911293e8057728c5c7d4c8b704984e4ac77597e6428f7"
+      "path": "runtime-check/nativeprofile/runtime/cpu-sysfs-view.hpp",
+      "bytes": 8370,
+      "sha256": "a8ff797f111ea5d7a77da43ff512216b09c6636369abb18fc99312bebf800abd"
     },
     {
-      "path": "regression/cpu-timing/runtime/cpu-filesystem-view.hpp",
-      "bytes": 9142,
-      "sha256": "2bbb8f64ed5abe02bb903fd4697a2448dd01a76cd3cca4b6c31d19aae864aca9"
-    },
-    {
-      "path": "regression/cpu-timing/runtime/cpu-source-access.hpp",
-      "bytes": 3456,
-      "sha256": "9ea9911ffd89def0e8620898e681df228ebf42c0b09a62d459f15e4625814c7a"
+      "path": "runtime-check/nativeprofile/cpu_sysfs_tree.hpp",
+      "bytes": 884,
+      "sha256": "b58057563acfee1b00dd26beae9734e9c33b324819ce63361bae51c8aa33cdb3"
     }
   ]
 }
