@@ -230,7 +230,11 @@ int main(int argc, char **argv) {
         if (reader < 0) return 6;
         int status = 0;
         while (waitpid(reader, &status, 0) < 0) if (errno != EINTR) return 7;
-        if (!WIFEXITED(status) || WEXITSTATUS(status)) return 8;
+        if (!WIFEXITED(status) || WEXITSTATUS(status)) {
+            std::fprintf(stderr, "FAIL reader_exit=%d signal=%d\n", WIFEXITED(status) ? WEXITSTATUS(status) : -1,
+                         WIFSIGNALED(status) ? WTERMSIG(status) : 0);
+            return 8;
+        }
         std::printf("PASS visible_fuse_mounts=%zu source=original-sysfs-read-only\n", during);
     }
     if (mount_count(target) != before) return 9;
