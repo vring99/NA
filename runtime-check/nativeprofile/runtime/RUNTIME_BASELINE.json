@@ -1,25 +1,25 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.7-timing-bounded-cpu-readback-candidate",
+  "revision": "0.6.7-timing-startup-data-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
-    "runtime/runtime.cpp": "b602533e2145d0c715863cdfe8431e17235ed0a0877cb534e974d37382a75978",
-    "runtime/runtime_tail.inc": "f923c9e49feab825227d0db6dd3e593610e9b98b2417031f41e022916b0cbf6b",
+    "runtime/runtime.cpp": "dc90f0a35588aac348b1d54485a9fc2cdda353db6110d45ce832d951c0ac922e",
+    "runtime/runtime_tail.inc": "00ab1d40ca101f913f1937e80cbc4244b903be82a20590b815bab03d0dc8ab63",
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "03bfc827e44742942bce9680578aead70dd0ca6b705822a3d38000aceae19b22",
     "runtime/status.cpp": "03612ffc337be9c3704d71a3565c279f4a60999c9d90d2a06e5b58568e164d92",
-    "profile.hpp": "ab35680e8501447e501542916dbac78e56ee650e2021d22365127af7255810a5",
+    "profile.hpp": "136a1fa86b08e96337c45683b4cb3a6e9ffcd98a3f831353ac87075671ec4c4e",
     "backend_plan.hpp": "98ccc1a9d24c43b036338c9903ec034b020f932715afceb3c350829f94b7a882",
     "build-runtime.ps1": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb",
     "build-apps.ps1": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
     "runtime/initialization-channel.hpp": "420a4905cfa2db139488f5127823d53a93e96a1c1c962e12fc1dccf3c4138786",
     "startup_wait.hpp": "de241fe6b44aede431892c465093f24c4d7a87bab1b895cb619c240bedaa820b",
     "runtime/cache_daemon.cpp": "43fe79c5ecd8461870f07ef821bcc063c25c26631017f5f76efb8cae43296b67",
-    "process_route.hpp": "e280c444aaf888215070eb82396b425853e2ad4a989ca4abb787e8bb574a11aa",
+    "process_route.hpp": "affe22d305d3c4b9b5c834d566f8a719d7216f828eef2acb202f4da1878fd0a3",
     "android_version_sync.hpp": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706",
     "vendor_identity.hpp": "db61aaed40f40e1b30c41ab437be82a4ee96f032790441f253b630d5cf5b47d0",
-    "runtime/prepared-properties.hpp": "8e69cbada37e4827cfef02963dd19fee270de757d74b808b64c26e420627fb60",
+    "runtime/prepared-properties.hpp": "75ab593d2f878672765cde47eb37299a4815c45e690dad731ac97a75c6c48fa2",
     "build_identity.hpp": "21188ed5aa7928153705903ba7a02dcca8fc991b297400cc1c06996687549c55",
     "property_area.hpp": "8cf10229c5bd2a1adc42677affe2eb68eb15cf554a2690762bae7f299b103d54",
     "cpu_sysfs_config.hpp": "035627cfe7bb2236fa995c5983e23d5f60255dcc1e6c5bfeea4a7381fc15e338",
@@ -38,6 +38,7 @@
     "cpu_directory_enumeration_candidate": "Treat readdir errors as failed transactions, retry EINTR at most eight consecutive times, and preserve rollback. Exact old-source control failed ten assertions; corrected real CPU transaction passed all 32 checks and its Linux/Android arm64/armv7 fixtures compiled with warnings as errors in cloud run 48257496245. Artifact archive and contained fixture digests match. CPU reference records, normal successful mount semantics and detector remain unchanged. No full module package built, installed or published; 185 active CPU mounts and startup timing remain unresolved.",
     "cpu_filesystem_candidate": "Standard visible read-only FUSE CPU view with source SELinux access checks and exact owner/worker lifetime. Isolated protocol and UID/domain checks precede integration; accepted/rejected transaction tests and full runtime build are pending. All 174 CPU records and detector remain unchanged. No new module installed or production publication.",
     "timing_candidate": "Use one-second name/attribute caches and ordinary page cache only for immutable UID-owned CPU literals; original source nodes keep live reads and source-access checks. Reuse decoded root payload only across identical verified device/build/ciphertext generations, with fresh peer/device/manifest/state checks and invalidation after writes/errors. Protocol and cache fixtures precede device comparison; original detector threshold, CPU records and mount implementation are retained. Read-only literals request NOFLUSH only after protocol 7.35 negotiation; short legacy INIT is retained. Median isolated CPU readback improved from 64.429ms to 36.992ms before this final no-flush hint; application timing acceptance is pending. First candidate activated on boot 5843ac7a-a222-45b9-89de-c43839a45c2a; original reports 3.50 and 3.14 still fail 2.50. All protected functionality passed. Current root RPC hot median is 3.687ms, versus original 9.974ms.",
-    "cpu_readback_candidate": "Real app CPU verification overlaps up to four independent ordinary read-only checks and joins all workers; failed thread creation retains complete serial fallback. All 174 states and original failure semantics remain. Exact original function failed only the overlap contract among 62 assertions; candidate passed all 62, 50 FUSE contracts and 32 payload cache invariants in cloud. Same-boot ordinary app-domain ABBA samples reduced median CPU readback 29.589ms to 19.512ms while preserving one mount, withdrawal, owner lifetime and parent mountinfo. Full module timing acceptance is pending. Existing debug perf line also separates snapshot connect, exchange and verification costs."
+    "cpu_readback_candidate": "Real app CPU verification overlaps up to four independent ordinary read-only checks and joins all workers; failed thread creation retains complete serial fallback. All 174 states and original failure semantics remain. Exact original function failed only the overlap contract among 62 assertions; candidate passed all 62, 50 FUSE contracts and 32 payload cache invariants in cloud. Same-boot ordinary app-domain ABBA samples reduced median CPU readback 29.589ms to 19.512ms while preserving one mount, withdrawal, owner lifetime and parent mountinfo. Full module timing acceptance is pending. Existing debug perf line also separates snapshot connect, exchange and verification costs.",
+    "startup_data_candidate": "Reuse the current verified parsed snapshot and same-transaction selected profile; preserve the installed selector ordering and all 174 CPU states. Compact exact property-area names inside the existing shared frame, retaining complete fallback for absent/malformed/legacy metadata. Construct prepared data keys with collision-free length framing and the same original inputs. Installed v2 ratios 2.973684 and 2.936709 fail 2.50; engineering target is <=2.00. This v3 source has not been installed or accepted."
   }
 }
