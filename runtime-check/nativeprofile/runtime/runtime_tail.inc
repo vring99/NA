@@ -952,14 +952,18 @@ class NativeProfile final : public zygisk::ModuleBase {
     int snapshot_socket_ = -1;
     bool child_zygote_ = false;
     uint64_t observed_start_ = 0, observed_snapshot_ = 0, observed_pre_ = 0;
+    uint64_t observed_snapshot_connect_ = 0, observed_snapshot_rpc_ = 0, observed_snapshot_verify_ = 0;
     int (*property_reload_)() = nullptr;
     /** Ask the trusted companion to select first; unmatched apps never receive or verify the full snapshot. */
     bool cache_snapshot(nativeprofile::cache::Snapshot &snapshot,std::string &error,const char *process,int uid) {
         error="cache_unavailable";
         if (!process || !*process || strlen(process)>255 || uid<10000) return false;
+        const auto connect_started = observed_clock_us();
         const int socket=api_->connectCompanion();
+        observed_snapshot_connect_ = observed_clock_us() - connect_started;
         if (socket<0) return false;
         snapshot_socket_ = socket;
+        const auto rpc_started = observed_clock_us();
         int32_t operation=4, pid=getpid(); nativeprofile::auth::Json response;
         const uint64_t start=process_start_time(pid);
         SnapshotRequest request{uid,static_cast<uint32_t>(strlen(process)),child_zygote_ ? 1U : 0U};
@@ -969,6 +973,7 @@ class NativeProfile final : public zygisk::ModuleBase {
             transfer_bytes(socket,const_cast<uint64_t *>(&start),sizeof(start),true) &&
             transfer_bytes(socket,const_cast<char *>(process),request.name_size,true) &&
             nativeprofile::cache::receive_json(socket,response,1000);
+        observed_snapshot_rpc_ = observed_clock_us() - rpc_started;
         if (!received || !response.contains("ok") || !response["ok"].is_boolean() || !response["ok"].get<bool>()) {
             if (received && response.contains("code") && response["code"].is_string()) error=response["code"].get<std::string>();
             return false;
@@ -980,7 +985,10 @@ class NativeProfile final : public zygisk::ModuleBase {
         if (!response.contains("envelope") || !response["envelope"].is_string() || !response.contains("device_hash") ||
             !response["device_hash"].is_string()) return false;
         nativeprofile::auth::Binding binding{response["device_hash"].get<std::string>(),nativeprofile::auth::build_id()};
-        if (!nativeprofile::cache::verify(response["envelope"].get<std::string>(),nativeprofile::auth::public_key(),binding,snapshot,error)) return false;
+        const auto verify_started = observed_clock_us();
+        const bool verified = nativeprofile::cache::verify(response["envelope"].get<std::string>(),nativeprofile::auth::public_key(),binding,snapshot,error);
+        observed_snapshot_verify_ = observed_clock_us() - verify_started;
+        if (!verified) return false;
         if (!snapshot.allow) { error="unauthorized"; return false; }
         return true;
     }
@@ -1145,8 +1153,9 @@ public:
                 result = nativeprofile::startup::await_change(&status_->cpu_result, 1, 2000);
             }
             NP_DEBUG_LOG(
-                "perf_observe pid=%d cache_us=%llu pre_us=%llu post_us=%llu worker_auth_us=%llu parent_edits_us=%llu preparation_us=%llu fork_us=%llu clone_us=%llu uid_us=%llu setup_us=%llu properties_us=%llu auxiliary_us=%llu cpu_us=%llu",
-                getpid(),(unsigned long long)observed_snapshot_,(unsigned long long)observed_pre_,
+                "perf_observe pid=%d cache_us=%llu cache_connect_us=%llu cache_rpc_us=%llu cache_verify_us=%llu pre_us=%llu post_us=%llu worker_auth_us=%llu parent_edits_us=%llu preparation_us=%llu fork_us=%llu clone_us=%llu uid_us=%llu setup_us=%llu properties_us=%llu auxiliary_us=%llu cpu_us=%llu",
+                getpid(),(unsigned long long)observed_snapshot_,(unsigned long long)observed_snapshot_connect_,
+                (unsigned long long)observed_snapshot_rpc_,(unsigned long long)observed_snapshot_verify_,(unsigned long long)observed_pre_,
                 (unsigned long long)(observed_clock_us()-observed_post),(unsigned long long)status_->auth_us,
                 (unsigned long long)status_->edits_us,(unsigned long long)status_->preparation_us,
                 (unsigned long long)status_->fork_us,(unsigned long long)status_->clone_us,

@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
   "uncommittedCandidate": true,
-  "scope": "Visible read-only CPU filesystem runtime; original CPU transport and all 174 records retained; no timing/cache change",
+  "scope": "Retain all 174 CPU states and the verified visible single mount; bound actual app readback to four joined readers with serial fallback; preserve fresh authentication and add debug snapshot phase counters.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -210,8 +210,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-sysfs-view.hpp",
       "origin": "runtime/cpu-sysfs-view.hpp",
-      "bytes": 8370,
-      "sha256": "a8ff797f111ea5d7a77da43ff512216b09c6636369abb18fc99312bebf800abd"
+      "bytes": 10025,
+      "sha256": "f2ec41e02b418d4a372cad731fd308e7e30664522a917eaa84f2c5217e87d8eb"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/file-view.hpp",
@@ -300,8 +300,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 77440,
-      "sha256": "b64fa9bbbec61af3394429fda97877df6500a381740926333b5829f8fcf42448"
+      "bytes": 78185,
+      "sha256": "f923c9e49feab825227d0db6dd3e593610e9b98b2417031f41e022916b0cbf6b"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -864,8 +864,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 2718,
-      "sha256": "8743fc5e121aff834c18da9de450fe27767abd3e8e418373aab58ed86bda0d48"
+      "bytes": 3289,
+      "sha256": "dcc67ebc3080e1363ce027a23df196f31c8e79a3116989baa63a9f2a35513eed"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -894,8 +894,20 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 5506,
-      "sha256": "a47f60222aeabbe3585e88b57b3f5cd3ce4f1500755a8c1b691906f23b31d464"
+      "bytes": 6472,
+      "sha256": "744bb68bac49c632af3cd523c6d25e619d76e48362ea1bb372c71c630da1336f"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
+      "origin": "test-startup-property-contract.py",
+      "bytes": 7670,
+      "sha256": "de9dfe4a5f1346055b308e663783bab0b0da8e3c6147129d3d7b96c2e68b0bb7"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-namespace-content-view.py",
+      "origin": "test-namespace-content-view.py",
+      "bytes": 9858,
+      "sha256": "daeae20e890913b44cc2cdc4bbf18102b4dfc006896a3afccc873435b24b9b83"
     }
   ]
 }

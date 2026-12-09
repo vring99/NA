@@ -31,6 +31,14 @@ jobs:
           cp ci/runtime-link-origin.json artifacts/
           git rev-parse HEAD > artifacts/cloud-commit.txt
           python3 tools/cloud-runtime-build.py --root runtime-check/nativeprofile --check-inputs
+      - name: Check reviewed runtime and startup contracts
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/runtime_baseline.py 2>&1 | tee artifacts/runtime-baseline-test.log
+          if [ -f runtime-check/nativeprofile/test-startup-property-contract.py ]; then
+            python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
+            python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
+          fi
       - name: Prepare pinned Android NDK
         run: |
           NA_RUNTIME_NDK="$ANDROID_HOME/ndk/27.2.12479018"

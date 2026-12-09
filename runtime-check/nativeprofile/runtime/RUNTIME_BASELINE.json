@@ -1,11 +1,11 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.7-timing-immutable-cpu-and-verified-payload-candidate",
+  "revision": "0.6.7-timing-bounded-cpu-readback-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
     "runtime/runtime.cpp": "b602533e2145d0c715863cdfe8431e17235ed0a0877cb534e974d37382a75978",
-    "runtime/runtime_tail.inc": "b64fa9bbbec61af3394429fda97877df6500a381740926333b5829f8fcf42448",
+    "runtime/runtime_tail.inc": "f923c9e49feab825227d0db6dd3e593610e9b98b2417031f41e022916b0cbf6b",
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "03bfc827e44742942bce9680578aead70dd0ca6b705822a3d38000aceae19b22",
     "runtime/status.cpp": "03612ffc337be9c3704d71a3565c279f4a60999c9d90d2a06e5b58568e164d92",
@@ -24,7 +24,7 @@
     "property_area.hpp": "8cf10229c5bd2a1adc42677affe2eb68eb15cf554a2690762bae7f299b103d54",
     "cpu_sysfs_config.hpp": "035627cfe7bb2236fa995c5983e23d5f60255dcc1e6c5bfeea4a7381fc15e338",
     "cpu_sysfs_tree.hpp": "b58057563acfee1b00dd26beae9734e9c33b324819ce63361bae51c8aa33cdb3",
-    "runtime/cpu-sysfs-view.hpp": "a8ff797f111ea5d7a77da43ff512216b09c6636369abb18fc99312bebf800abd",
+    "runtime/cpu-sysfs-view.hpp": "f2ec41e02b418d4a372cad731fd308e7e30664522a917eaa84f2c5217e87d8eb",
     "runtime/mount-isolation.hpp": "e007fdd1ed5d295f8415ab01d403ce76859adc9c6ebcac36fe494b291b347c6f",
     "runtime/cpu-filesystem.hpp": "b20898493482fd310c0f971e4a9d4906b4ff5565f4405f3866685de4d60a3afa",
     "runtime/cpu-source-access.hpp": "9ea9911ffd89def0e8620898e681df228ebf42c0b09a62d459f15e4625814c7a",
@@ -37,6 +37,7 @@
     "cpu_mount_propagation_candidate": "CPU sysfs-only requests isolate verified /dev and /sys mount parents; existing content-only and legacy routes retain their contracts. Namespace authorization and all CPU data are preserved. This candidate does not remove the CPU snapshot mount and is not installed.",
     "cpu_directory_enumeration_candidate": "Treat readdir errors as failed transactions, retry EINTR at most eight consecutive times, and preserve rollback. Exact old-source control failed ten assertions; corrected real CPU transaction passed all 32 checks and its Linux/Android arm64/armv7 fixtures compiled with warnings as errors in cloud run 48257496245. Artifact archive and contained fixture digests match. CPU reference records, normal successful mount semantics and detector remain unchanged. No full module package built, installed or published; 185 active CPU mounts and startup timing remain unresolved.",
     "cpu_filesystem_candidate": "Standard visible read-only FUSE CPU view with source SELinux access checks and exact owner/worker lifetime. Isolated protocol and UID/domain checks precede integration; accepted/rejected transaction tests and full runtime build are pending. All 174 CPU records and detector remain unchanged. No new module installed or production publication.",
-    "timing_candidate": "Use one-second name/attribute caches and ordinary page cache only for immutable UID-owned CPU literals; original source nodes keep live reads and source-access checks. Reuse decoded root payload only across identical verified device/build/ciphertext generations, with fresh peer/device/manifest/state checks and invalidation after writes/errors. Protocol and cache fixtures precede device comparison; original detector threshold, CPU records and mount implementation are retained. Read-only literals request NOFLUSH only after protocol 7.35 negotiation; short legacy INIT is retained. Median isolated CPU readback improved from 64.429ms to 36.992ms before this final no-flush hint; application timing acceptance is pending."
+    "timing_candidate": "Use one-second name/attribute caches and ordinary page cache only for immutable UID-owned CPU literals; original source nodes keep live reads and source-access checks. Reuse decoded root payload only across identical verified device/build/ciphertext generations, with fresh peer/device/manifest/state checks and invalidation after writes/errors. Protocol and cache fixtures precede device comparison; original detector threshold, CPU records and mount implementation are retained. Read-only literals request NOFLUSH only after protocol 7.35 negotiation; short legacy INIT is retained. Median isolated CPU readback improved from 64.429ms to 36.992ms before this final no-flush hint; application timing acceptance is pending. First candidate activated on boot 5843ac7a-a222-45b9-89de-c43839a45c2a; original reports 3.50 and 3.14 still fail 2.50. All protected functionality passed. Current root RPC hot median is 3.687ms, versus original 9.974ms.",
+    "cpu_readback_candidate": "Real app CPU verification overlaps up to four independent ordinary read-only checks and joins all workers; failed thread creation retains complete serial fallback. All 174 states and original failure semantics remain. Exact original function failed only the overlap contract among 62 assertions; candidate passed all 62, 50 FUSE contracts and 32 payload cache invariants in cloud. Same-boot ordinary app-domain ABBA samples reduced median CPU readback 29.589ms to 19.512ms while preserving one mount, withdrawal, owner lifetime and parent mountinfo. Full module timing acceptance is pending. Existing debug perf line also separates snapshot connect, exchange and verification costs."
   }
 }
