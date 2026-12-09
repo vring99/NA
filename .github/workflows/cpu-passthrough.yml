@@ -1,0 +1,58 @@
+name: NativeProfile CPU enumeration regression
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact regression inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source provenance
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/cpu-passthrough-inputs.sha256
+          cp ci/cpu-passthrough-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Compile the actual CPU transaction with controlled filesystem calls
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -I regression/cpu-enumeration -I runtime-check/nativeprofile \
+            probe/cpu-passthrough-host.cpp -o artifacts/cpu-passthrough-host \
+            > artifacts/host-compile.log 2>&1 || { cat artifacts/host-compile.log; exit 1; }
+      - name: Exercise complete and interrupted transactions
+        run: |
+          timeout 10s artifacts/cpu-passthrough-host 2>&1 | tee artifacts/host-test.log
+      - name: Prepare pinned NDK
+        run: |
+          NA_CPU_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          printf 'NA_CPU_NDK=%s\n' "$NA_CPU_NDK" >> "$GITHUB_ENV"
+      - name: Compile the regression transaction for both Android ABIs
+        run: |
+          NA_CPU_CXX="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
+            "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+              -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+              -I regression/cpu-enumeration -I runtime-check/nativeprofile \
+              probe/cpu-passthrough-host.cpp -o "artifacts/cpu-passthrough-$target" \
+              > "artifacts/compile-$target.log" 2>&1 || { cat "artifacts/compile-$target.log"; exit 1; }
+          done
+          (cd artifacts && sha256sum cpu-passthrough-* > SHA256SUMS)
+      - name: Retain exact outcomes and input digests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-cpu-enumeration-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
