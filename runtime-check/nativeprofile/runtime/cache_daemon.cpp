@@ -24,21 +24,48 @@ public:
     /** Discard data after failed verification, a write attempt, or an unstable request. */
     void clear() { ready_ = false; key_ = {}; payload_ = {}; }
     /** Build each wire response before the final fresh-state guard; failures publish neither data nor a response. */
-    template<class Load, class Serialize, class Guard>
+    template<class Load, class Serialize, class Guard, class Wire>
     bool read(const StablePayloadKey &key, Load load, Serialize serialize, Guard guard,
-              Json &payload, Json &wire, std::string &error) {
+              Json &payload, Wire &wire, std::string &error) {
         payload = {}; wire = {};
         if (!key.valid()) { clear(); error = "state_unavailable"; return false; }
         Json selected;
         if (ready_ && key_ == key) selected = payload_;
         else if (!load(selected)) { clear(); return false; }
-        Json candidate = serialize(selected);
+        Wire candidate = serialize(selected);
         if (!guard(key.state)) { clear(); error = "state_changed"; return false; }
         key_ = key; payload_ = selected; ready_ = true;
         payload = std::move(selected); wire = std::move(candidate);
         error.clear(); return true;
     }
 };
+
+/** Memoize deterministic response bytes only; callers reread installation bytes and validate each locked request afresh. */
+class StableResponseFrame {
+    StablePayloadKey key_;
+    std::string installation_, frame_;
+    bool ready_ = false;
+public:
+    /** Discard pure encoding data together with a failed request, write, or verified-data invalidation. */
+    void clear() { ready_ = false; key_ = {}; installation_.clear(); frame_.clear(); }
+    /** Preserve the original JSON field order and escaping, using only an exact verified generation and fresh original bytes. */
+    std::string encode(const StablePayloadKey &key, const std::string &installation, const Json &payload) {
+        if (!key.valid()) { clear(); return {}; }
+        if (ready_ && key_ == key && installation_ == installation) return frame_;
+        const auto wire = Json{{"installation", installation}, {"payload", payload}}.dump();
+        auto candidate = Json{{"ok", true}, {"envelope", wire}, {"state_revision", key.state}}.dump();
+        key_ = key; installation_ = installation; frame_ = std::move(candidate); ready_ = true;
+        return frame_;
+    }
+};
+
+/** Send already encoded JSON with the unchanged frame bound, size prefix and per-transfer deadlines. */
+bool send_transaction_frame(int fd, std::string &text, int milliseconds) {
+    if (text.empty() || text.size() > kEnvelopeLimit + 4096) return false;
+    uint32_t size = static_cast<uint32_t>(text.size());
+    return bytes(fd, &size, sizeof(size), true, milliseconds) &&
+        bytes(fd, text.data(), size, true, milliseconds);
+}
 
 /** Rotate installation names, import a staged server envelope and retire obsolete identity state under the cache lock. */
 int install(const std::string &module) {
@@ -81,17 +108,20 @@ int run(const std::string &module, bool for_config) {
     if (server < 0) return 3;
     if (bind(server, reinterpret_cast<sockaddr *>(&endpoint), length) || listen(server, 16)) { close(server); return 0; }
     StablePayloadCache verified_payload;
+    StableResponseFrame encoded_payload;
     while (access((module + "/remove").c_str(), F_OK) != 0) {
         pollfd ready{server, POLLIN, 0};
         if (poll(&ready, 1, 250) <= 0 || !(ready.revents & POLLIN)) continue;
         const int client = accept4(server, nullptr, nullptr, SOCK_CLOEXEC|SOCK_NONBLOCK);
         if (client < 0) continue;
         Json request, payload, response;
+        std::string encoded_response;
         std::string key; auth::WipeString wipe(key); auth::Binding binding;
         if (!root_peer(client) || !receive_json(client, request, 200, 70000)) { close(client); continue; }
         const bool bound = auth::load_binding(auth::collect_identity(), binding, key, error);
         if (!bound || !auth::verify_manifest(module, error)) {
             verified_payload.clear();
+            encoded_payload.clear();
             response = {{"ok", false}, {"code", error}};
         }
         else {
@@ -110,20 +140,22 @@ int run(const std::string &module, bool for_config) {
                     auth::load_binding(auth::collect_identity(), binding, key, error);
                 if (!accepted) error = "state_unavailable";
             }
-            Json transaction_wire;
+            std::string transaction_wire;
             if (accepted && transaction) {
                 const StablePayloadKey generation{binding.device_hash, binding.build, state_before};
                 accepted = verified_payload.read(generation,
                     [&](Json &value) { return load_payload(binding, key, value, error); },
                     [&](const Json &value) {
-                        return Json{{"installation", auth::read_regular(std::string(auth::kStateDirectory) + "/config.enc", kInstallLimit)},
-                            {"payload", value}};
+                        return encoded_payload.encode(generation,
+                            auth::read_regular(std::string(auth::kStateDirectory) + "/config.enc", kInstallLimit), value);
                     },
                     [&](const std::string &before) {
                         return initialization::capture_state(auth::kStateDirectory, state_after) && state_after == before;
                     }, payload, transaction_wire, error);
+                if (accepted && transaction_wire.empty()) { accepted = false; error = "state_unavailable"; }
             } else {
                 verified_payload.clear();
+                encoded_payload.clear();
                 accepted = accepted && load_payload(binding, key, payload, error);
             }
             if (accepted && op == "save") {
@@ -139,16 +171,20 @@ int run(const std::string &module, bool for_config) {
                 }
             } else if (accepted && op != "get") { accepted = false; error = "invalid_request"; }
             if (accepted) {
-                const Json wire = transaction ? std::move(transaction_wire) :
-                    Json{{"installation", auth::read_regular(std::string(auth::kStateDirectory) + "/config.enc", kInstallLimit)}, {"payload", payload}};
-                response = {{"ok", true}, {"envelope", wire.dump()}};
-                if (transaction) response["state_revision"] = state_after;
+                if (transaction) encoded_response = std::move(transaction_wire);
+                else {
+                    const Json wire{{"installation", auth::read_regular(std::string(auth::kStateDirectory) + "/config.enc", kInstallLimit)}, {"payload", payload}};
+                    response = {{"ok", true}, {"envelope", wire.dump()}};
+                }
             } else {
                 verified_payload.clear();
+                encoded_payload.clear();
                 response = {{"ok", false}, {"code", error.empty() ? "cache_locked" : error}};
             }
         }
-        send_json(client, response, 500); close(client);
+        if (encoded_response.empty()) send_json(client, response, 500);
+        else send_transaction_frame(client, encoded_response, 500);
+        close(client);
     }
     close(server); return 0;
 }

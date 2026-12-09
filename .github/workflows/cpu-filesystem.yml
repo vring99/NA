@@ -79,6 +79,14 @@ jobs:
             set -o pipefail
             python3 runtime-check/nativeprofile/test-stable-payload-cache.py 2>&1 | tee artifacts/payload-cache-test.log
           fi
+      - name: Check exact production response encoding and frame boundaries
+        run: |
+          if [ -f runtime-check/nativeprofile/test-stable-response-frame.py ]; then
+            set -o pipefail
+            python3 runtime-check/nativeprofile/test-stable-response-frame.py \
+              --output artifacts/response-frame-host --fixture ci/profile-pipeline-fixture.json \
+              2>&1 | tee artifacts/response-frame-host.log
+          fi
       - name: Compile both Android ABIs
         run: |
           NA_CPU_CXX="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
@@ -110,6 +118,15 @@ jobs:
                 -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
                 -I runtime-check/nativeprofile probe/property-area-scan.cpp \
                 -o "artifacts/property-area-scan-$target"
+            done
+          fi
+          if [ -f runtime-check/nativeprofile/test-stable-response-frame.py ]; then
+            for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
+              "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+                -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+                -I runtime-check/nativeprofile -I artifacts/response-frame-host \
+                runtime-check/nativeprofile/probe/stable-response-frame.cpp \
+                -o "artifacts/response-frame-$target"
             done
           fi
           if [ -f probe/cache-signature-stage.cpp ]; then
@@ -153,6 +170,7 @@ jobs:
           (cd artifacts && sha256sum cpu-filesystem-* > SHA256SUMS &&
             if [ -f profile-pipeline-host ]; then sha256sum profile-pipeline-* >> SHA256SUMS; fi &&
             if [ -f property-area-scan-host ]; then sha256sum property-area-* >> SHA256SUMS; fi &&
+            if [ -f response-frame-aarch64-linux-android26 ]; then sha256sum response-frame-*android26 response-frame-*androideabi26 >> SHA256SUMS; fi &&
             if [ -f cache-signature-stage-arm64 ]; then sha256sum cache-signature-stage-* >> SHA256SUMS; fi)
       - name: Retain real outcomes and logs
         if: always()

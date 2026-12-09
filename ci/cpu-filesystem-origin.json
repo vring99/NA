@@ -40,8 +40,8 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 10104,
-      "sha256": "85a2098547b3fd1540a2185a3b11d59522245d50b1901d3a032397fce594e387"
+      "bytes": 11280,
+      "sha256": "af02d3c87d751c9e1de3ba70bbe52b4163629c851c39d3ce94d735f6e6da40ce"
     },
     {
       "path": "probe/cpu-filesystem.cpp",
@@ -49,29 +49,34 @@
       "sha256": "454ee94f64ba8591c8268f16d816595aeaf010dc14fdfb4f8473d699d9b2167f"
     },
     {
-      "path": "runtime-check/nativeprofile/property-area-reference.hpp",
-      "bytes": 15563,
-      "sha256": "1dacc8aba9a69bc8619b0d5c46be9e489e3cb6b8bcd741a045862f0ca272c086"
+      "path": "runtime-check/nativeprofile/runtime/cache_daemon.cpp",
+      "bytes": 11003,
+      "sha256": "4e747cd2c7c6207e8b0cb6631fa72dcf6bda6bd5b2ca9606bda9d5ad85fa1b82"
     },
     {
-      "path": "runtime-check/nativeprofile/property_area.hpp",
-      "bytes": 16248,
-      "sha256": "a08cb752696bdef1c465325d313e6eca8b37057e0220a00153a2bde5ae6bd1ad"
+      "path": "runtime-check/nativeprofile/runtime/cache_ipc.hpp",
+      "bytes": 2835,
+      "sha256": "ce936caa7dd2f46d5fd70a733197154d479f9758564890c87b98939bdc5eb0be"
     },
     {
-      "path": "runtime-check/nativeprofile/property_area_tests.cpp",
-      "bytes": 15093,
-      "sha256": "806ad104b359f0fc0a492d17d0a5950fba217918094096b67a9ee3352216b321"
+      "path": "runtime-check/nativeprofile/runtime/cache_crypto.hpp",
+      "bytes": 2267,
+      "sha256": "c61e286039bc995e372dced51cd4341bf386b1ccbf5dc5649a82a2deca16c04d"
     },
     {
-      "path": "runtime-check/nativeprofile/vendor_identity.hpp",
-      "bytes": 15061,
-      "sha256": "db61aaed40f40e1b30c41ab437be82a4ee96f032790441f253b630d5cf5b47d0"
+      "path": "runtime-check/nativeprofile/test-stable-payload-cache.py",
+      "bytes": 5221,
+      "sha256": "7c3a769ea9f3b39244993e521c11f55b1ef7632676e8af77f1f32b4b3b94f72f"
     },
     {
-      "path": "probe/property-area-scan.cpp",
-      "bytes": 8413,
-      "sha256": "9fefbc761de67411d06c76ca5d0e602974e8b00a10554e2c5b3a8b43d250477b"
+      "path": "runtime-check/nativeprofile/test-stable-response-frame.py",
+      "bytes": 4362,
+      "sha256": "5d49ceb041c0bb29bb57dbf2bbc03103e85e4833b95d8991c2d04e6a3c9eccf9"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/stable-response-frame.cpp",
+      "bytes": 9972,
+      "sha256": "c14df47045d2d2411a3e371f250c05b187edfa61098e476dd4ca011c18d46408"
     }
   ]
 }
