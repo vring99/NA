@@ -40,8 +40,8 @@
     },
     {
       "path": ".github/workflows/cpu-filesystem.yml",
-      "bytes": 11280,
-      "sha256": "af02d3c87d751c9e1de3ba70bbe52b4163629c851c39d3ce94d735f6e6da40ce"
+      "bytes": 12458,
+      "sha256": "af0012dcfe8f88a3bcba6dd5d86e9b620a61bf692946de43ecffeb033304e462"
     },
     {
       "path": "probe/cpu-filesystem.cpp",
@@ -49,44 +49,14 @@
       "sha256": "454ee94f64ba8591c8268f16d816595aeaf010dc14fdfb4f8473d699d9b2167f"
     },
     {
-      "path": "runtime-check/nativeprofile/runtime/cache_daemon.cpp",
-      "bytes": 12484,
-      "sha256": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f"
+      "path": "probe/mount-isolation-gate.cpp",
+      "bytes": 13315,
+      "sha256": "be7e550b21e3e6d79a47b1eb8b41f4179385317cd613c2f93317b0aadca7a9c4"
     },
     {
-      "path": "runtime-check/nativeprofile/runtime/cache_ipc.hpp",
-      "bytes": 2835,
-      "sha256": "ce936caa7dd2f46d5fd70a733197154d479f9758564890c87b98939bdc5eb0be"
-    },
-    {
-      "path": "runtime-check/nativeprofile/runtime/cache_crypto.hpp",
-      "bytes": 2267,
-      "sha256": "c61e286039bc995e372dced51cd4341bf386b1ccbf5dc5649a82a2deca16c04d"
-    },
-    {
-      "path": "runtime-check/nativeprofile/runtime/cache.hpp",
-      "bytes": 3613,
-      "sha256": "1ba8e727f1521199911fee70221f50da18b703b5fb7d29d90b4d4988c3f7e21c"
-    },
-    {
-      "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
-      "bytes": 79223,
-      "sha256": "8c49c6d71eb3fc73b465148e5da8025b33a6cc89da1f1dad75339f1a3798ffca"
-    },
-    {
-      "path": "runtime-check/nativeprofile/test-stable-payload-cache.py",
-      "bytes": 5221,
-      "sha256": "7c3a769ea9f3b39244993e521c11f55b1ef7632676e8af77f1f32b4b3b94f72f"
-    },
-    {
-      "path": "runtime-check/nativeprofile/test-stable-response-frame.py",
-      "bytes": 4989,
-      "sha256": "35af47ae723ddc053def99d35eeb95c687751cf8b5f60ce8c4d43181fafd06f3"
-    },
-    {
-      "path": "runtime-check/nativeprofile/probe/stable-response-frame.cpp",
-      "bytes": 13067,
-      "sha256": "2f15e523e0579803c47406ef2e90ba77a0f609087880e626a45ccc6329abbad6"
+      "path": "runtime-check/nativeprofile/runtime/mount-isolation.hpp",
+      "bytes": 3143,
+      "sha256": "e007fdd1ed5d295f8415ab01d403ce76859adc9c6ebcac36fe494b291b347c6f"
     }
   ]
 }

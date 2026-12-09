@@ -47,6 +47,16 @@ jobs:
             set -o pipefail
             python3 runtime-check/nativeprofile/test-cpu-readback.py 2>&1 | tee artifacts/cpu-readback-test.log
           fi
+      - name: Check actual CPU parent propagation and inherited master groups
+        run: |
+          if [ -f probe/mount-isolation-gate.cpp ]; then
+            set -o pipefail
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile/runtime \
+              probe/mount-isolation-gate.cpp -o artifacts/mount-isolation-gate-host
+            for mode in legacy cpu missing-parent symlink-parent parents slave shared-peers; do
+              sudo artifacts/mount-isolation-gate-host "$mode" 2>&1 | tee "artifacts/mount-isolation-$mode.log"
+            done
+          fi
       - name: Check actual startup metadata and prepared keys
         run: |
           if [ -f runtime-check/nativeprofile/test-startup-data.py ]; then
@@ -120,6 +130,14 @@ jobs:
                 -o "artifacts/property-area-scan-$target"
             done
           fi
+          if [ -f probe/mount-isolation-gate.cpp ]; then
+            for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
+              "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+                -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+                -I runtime-check/nativeprofile/runtime probe/mount-isolation-gate.cpp \
+                -o "artifacts/mount-isolation-gate-$target"
+            done
+          fi
           if [ -f runtime-check/nativeprofile/test-stable-response-frame.py ]; then
             for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
               "$NA_CPU_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
@@ -171,6 +189,7 @@ jobs:
             if [ -f profile-pipeline-host ]; then sha256sum profile-pipeline-* >> SHA256SUMS; fi &&
             if [ -f property-area-scan-host ]; then sha256sum property-area-* >> SHA256SUMS; fi &&
             if [ -f response-frame-aarch64-linux-android26 ]; then sha256sum response-frame-*android26 response-frame-*androideabi26 >> SHA256SUMS; fi &&
+            if [ -f mount-isolation-gate-host ]; then sha256sum mount-isolation-gate-* >> SHA256SUMS; fi &&
             if [ -f cache-signature-stage-arm64 ]; then sha256sum cache-signature-stage-* >> SHA256SUMS; fi)
       - name: Retain real outcomes and logs
         if: always()

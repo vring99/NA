@@ -77,7 +77,7 @@ static std::map<std::string, std::pair<std::string, std::string>> all_mount_reco
     return result;
 }
 
-/** Exercise actual /dev and /sys inside a new namespace, without creating mounts or privatizing root first. */
+/** Require CPU parent isolation to retain inherited non-forwarding relationships in a new namespace. */
 static void verify_platform_parents() {
     enter_disposable_namespace();
     const auto before = all_mount_records();
@@ -86,7 +86,7 @@ static void verify_platform_parents() {
     const auto after = all_mount_records();
     require(before.size() == after.size(), "platform mount count unchanged");
     require(descriptor_count() == descriptors_before, "platform preflight descriptors closed");
-    size_t parents = 0, unchanged = 0;
+    size_t parents = 0, unchanged = 0, inherited = 0;
     for (const auto &entry : before) {
         const auto observed = after.find(entry.first);
         require(observed != after.end(), "platform mount identity retained");
@@ -94,7 +94,12 @@ static void verify_platform_parents() {
         const bool selected = point == "/dev" || point.rfind("/dev/", 0) == 0 ||
             point == "/sys" || point.rfind("/sys/", 0) == 0;
         if (selected) {
-            require(private_mount(observed->second.second), "selected platform subtree private");
+            require(observed->second.second.substr(0, observed->second.second.find(" - ")).find(" shared:") == std::string::npos,
+                    "selected platform subtree cannot forward mounts");
+            if (entry.second.second.substr(0, entry.second.second.find(" - ")).find(" shared:") == std::string::npos) {
+                require(entry.second.second == observed->second.second, "inherited master/private metadata retained: " + point);
+                ++inherited;
+            }
             if (point == "/dev" || point == "/sys") ++parents;
         } else {
             require(entry.second.second == observed->second.second, "unrelated platform mount unchanged: " + point);
@@ -103,7 +108,7 @@ static void verify_platform_parents() {
     }
     require(parents >= 2, "both platform mount parents present");
     std::cout << "PASS mount_isolation mode=parents mount_rows=" << after.size()
-              << " unrelated_unchanged=" << unchanged << " no_new_mounts=1 no_fd_leak=1\n";
+              << " unrelated_unchanged=" << unchanged << " inherited_retained=" << inherited << " no_new_mounts=1 no_fd_leak=1\n";
 }
 
 /** Own only generated fixture directories and mounts in a newly verified private mount namespace. */
@@ -134,7 +139,7 @@ public:
             const auto target = root + "/" + leaf;
             require(mkdir(target.c_str(), 0700) == 0, "create fixture directory");
             directories_.push_back(target);
-            if (std::string(leaf) == "sys" && mode != "cpu" && mode != "legacy") continue;
+            if (std::string(leaf) == "sys" && mode != "cpu" && mode != "legacy" && mode != "slave" && mode != "shared-peers") continue;
             require(mount("tmpfs", target.c_str(), "tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
                           "size=64k,mode=0700") == 0, "mount fixture tmpfs");
             mounted_.push_back(target);
@@ -144,6 +149,28 @@ public:
             require(rmdir((root + "/sys").c_str()) == 0, "replace empty sys fixture");
             require(symlink("unrelated", (root + "/sys").c_str()) == 0, "create rejected parent symlink");
         }
+        if (mode == "slave" || mode == "shared-peers") {
+            for (const char *leaf : {"dev", "sys"}) {
+                const auto source = root + "/" + leaf, peer = source + "-peer";
+                require(mkdir(peer.c_str(), 0700) == 0, "create owned source peer directory");
+                directories_.push_back(peer);
+                require(mount(source.c_str(), peer.c_str(), nullptr, MS_BIND, nullptr) == 0, "retain independent shared peer");
+                mounted_.push_back(peer);
+                if (mode == "slave")
+                    require(mount(nullptr, source.c_str(), nullptr, MS_REC | MS_SLAVE, nullptr) == 0, "prepare inherited slave with retained master");
+            }
+        }
+    }
+    /** Publish a fixture child and prove the retained master does not receive that mount. */
+    void verify_local_publication() {
+        const auto target = root + "/sys/published", peer = root + "/sys-peer/published";
+        require(mkdir(target.c_str(), 0700) == 0, "create local publication fixture");
+        directories_.push_back(target);
+        require(mount("tmpfs", target.c_str(), "tmpfs", MS_NOSUID | MS_NODEV | MS_NOEXEC,
+                      "size=64k,mode=0700") == 0, "publish isolated child fixture");
+        mounted_.push_back(target);
+        const auto records = mount_records(root);
+        require(records.count(target) == 1 && records.count(peer) == 0, "local publication does not propagate to retained master");
     }
 };
 
@@ -152,13 +179,15 @@ int main(int argc, char **argv) {
     try {
         require(argc == 2, "one fixture mode required");
         const std::string mode = argv[1];
-        require(mode == "cpu" || mode == "legacy" || mode == "missing-parent" || mode == "symlink-parent" || mode == "parents",
+        require(mode == "cpu" || mode == "legacy" || mode == "missing-parent" || mode == "symlink-parent" || mode == "parents" ||
+                mode == "slave" || mode == "shared-peers",
                 "unknown fixture mode");
         if (mode == "parents") { verify_platform_parents(); return 0; }
         Fixture fixture;
         fixture.prepare(mode);
         const auto before = mount_records(fixture.root);
-        require(before.size() == ((mode == "cpu" || mode == "legacy") ? 4U : 3U), "all fixture mounts captured");
+        require(before.size() == ((mode == "slave" || mode == "shared-peers") ? 6U :
+                (mode == "cpu" || mode == "legacy") ? 4U : 3U), "all fixture mounts captured");
         for (const auto &entry : before) require(!private_mount(entry.second), "fixture propagation begins shared");
         const auto descriptors_before = descriptor_count();
         errno = 0;
@@ -167,7 +196,7 @@ int main(int argc, char **argv) {
         } else {
             const bool result = nativeprofile::mount_isolation::privatize_cpu_parents(fixture.root);
             const int error = errno;
-            if (mode == "cpu") require(result, "production CPU parent isolation");
+            if (mode == "cpu" || mode == "slave" || mode == "shared-peers") require(result, "production CPU parent isolation");
             else if (mode == "missing-parent") require(!result && error == EXDEV, "missing mountpoint rejected in preflight");
             else require(!result && (error == ENOTDIR || error == ELOOP), "symlink mountpoint rejected in preflight");
         }
@@ -179,6 +208,20 @@ int main(int argc, char **argv) {
             require(private_mount(after.at(fixture.root + "/sys")), "publication parent private");
             require(before.at(fixture.root + "/proc") == after.at(fixture.root + "/proc"), "unrelated proc fixture unchanged");
             require(before.at(fixture.root + "/unrelated") == after.at(fixture.root + "/unrelated"), "unrelated mount unchanged");
+        } else if (mode == "slave" || mode == "shared-peers") {
+            for (const char *leaf : {"dev", "sys"}) {
+                const auto target = fixture.root + "/" + leaf, peer = target + "-peer";
+                const auto shared_at = before.at(peer).find(" shared:");
+                require(shared_at != std::string::npos, "retained master remains a shared peer");
+                const auto id_at = shared_at + 8;
+                const auto id_end = before.at(peer).find(' ', id_at);
+                const auto group = before.at(peer).substr(id_at, id_end - id_at);
+                require(after.at(target).find(" master:" + group + " ") != std::string::npos,
+                        "production isolation preserves the real master group");
+                require(before.at(peer) == after.at(peer), "master peer metadata unchanged");
+            }
+            if (mode == "slave") require(before == after, "inherited slave rows remain byte-identical");
+            fixture.verify_local_publication();
         } else if (mode == "legacy") {
             require(!private_mount(before.at(fixture.root + "/unrelated")) &&
                     private_mount(after.at(fixture.root + "/unrelated")), "legacy changes unrelated propagation");
