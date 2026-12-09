@@ -2,7 +2,7 @@
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
-  "phase": "red",
+  "phase": "green",
   "scope": "Actual CPU begin/build/publish/accept; directory error rejection and rollback; no detector or kernel concealment changes",
   "files": [
     {
@@ -17,8 +17,8 @@
     },
     {
       "path": "regression/cpu-enumeration/runtime/cpu-sysfs-view.hpp",
-      "sha256": "ca8b986f4cb0e0073b822b5b4085b94112280ab33a9b84b41e7577cbce9461be",
-      "bytes": 8008
+      "sha256": "a8ff797f111ea5d7a77da43ff512216b09c6636369abb18fc99312bebf800abd",
+      "bytes": 8370
     },
     {
       "path": "runtime-check/nativeprofile/cpu_sysfs_tree.hpp",

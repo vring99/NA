@@ -19,13 +19,23 @@ class CpuSysfsView {
     static bool numbered(const std::string &name, const std::string &prefix) {
         return name.size() > prefix.size() && name.rfind(prefix, 0) == 0 && name.find_first_not_of("0123456789", prefix.size()) == std::string::npos;
     }
-    /** Retain unconfigured original leaves/subtrees rather than replacing the CPU root with an incomplete fixture. */
+    /** Retain original leaves/subtrees; reject incomplete scans and bound interrupted directory reads. */
     bool passthrough(const std::string &relative) {
         const auto source = std::string(target_) + (relative.empty() ? "" : "/" + relative);
         DIR *dir = opendir(source.c_str());
         if (!dir) return errno == ENOENT;
         bool ok = true; size_t count = 0;
-        while (auto *entry = readdir(dir)) {
+        unsigned interrupted_reads = 0;
+        for (;;) {
+            // Only readdir's own errno distinguishes EOF from a failed or interrupted scan.
+            errno = 0;
+            auto *entry = readdir(dir);
+            if (!entry) {
+                if (errno == EINTR && ++interrupted_reads < 8) continue;
+                ok = errno == 0;
+                break;
+            }
+            interrupted_reads = 0;
             const std::string name = entry->d_name;
             if (name == "." || name == "..") continue;
             const auto key = relative.empty() ? name : relative + "/" + name;
