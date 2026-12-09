@@ -196,6 +196,15 @@ int verify_nodes(const nativeprofile::Profile &profile, const std::string &root,
         }
         ++missing;
     }
+    for (const char *path : {"uevent", "isolated", "cpu0/uevent", "cpu0/topology/die_id"}) {
+        std::string original, forwarded;
+        errno = 0; const bool source_ok = read_value(std::string("/sys/devices/system/cpu/") + path, original); const int source_error = errno;
+        errno = 0; const bool view_ok = read_value(root + "/" + path, forwarded); const int view_error = errno;
+        if (source_ok != view_ok || (source_ok && original != forwarded) || (!source_ok && source_error != view_error)) {
+            std::fprintf(stderr, "FAIL passthrough %s source_ok=%d source_errno=%d view_ok=%d view_errno=%d\n", path, source_ok, source_error, view_ok, view_error);
+            return 69;
+        }
+    }
     std::printf("PASS uid=%u readable=%zu denied=%zu missing=%zu app_domain=%s\n", uid, readable, denied, missing, identity ? "true" : "false");
     std::fflush(stdout); return 0;
 }
