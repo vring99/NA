@@ -1,6 +1,6 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.7-snapshot-parse-candidate",
+  "revision": "0.6.7-fuse-mount-activation-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
@@ -26,9 +26,9 @@
     "cpu_sysfs_tree.hpp": "b58057563acfee1b00dd26beae9734e9c33b324819ce63361bae51c8aa33cdb3",
     "runtime/cpu-sysfs-view.hpp": "f2ec41e02b418d4a372cad731fd308e7e30664522a917eaa84f2c5217e87d8eb",
     "runtime/mount-isolation.hpp": "977079d5d9f906e29cd136530090386f88a5f3ab69af3e93029145504de1eba9",
-    "runtime/cpu-filesystem.hpp": "da796530d5d8bf37872435cf1238951a1ba4c4a2a8d4f98b54c128a55c822299",
+    "runtime/cpu-filesystem.hpp": "2161b0fca6aa8fc71b56d9b407713d2dee25508864baae6426e57954de5c2529",
     "runtime/cpu-source-access.hpp": "9ea9911ffd89def0e8620898e681df228ebf42c0b09a62d459f15e4625814c7a",
-    "runtime/cpu-filesystem-view.hpp": "cfb8e9c0224a3e8eb2b63e42085f08e3dd6bd007e2ddbc2e9be72fa9d17362ed",
+    "runtime/cpu-filesystem-view.hpp": "c69f76d62d998b31ecc5388d1dc648802850cbfcbf69742c02c262ae64e66058",
     "runtime/cache.hpp": "822c311f6a5ab3972953debd06a35dc505d6a0f4860d93b4518d9cc458d6cbb6",
     "runtime/cache_client.cpp": "abd1b0e673ba8fd45f23251babdc4d132857e422e627377899fda181f5ab56f9"
   },
@@ -44,6 +44,7 @@
     "startup_data_candidate": "Reuse the current verified parsed snapshot and same-transaction selected profile; preserve the installed selector ordering and all 174 CPU states. Compact exact property-area names inside the existing shared frame, retaining complete fallback for absent/malformed/legacy metadata. Construct prepared data keys with collision-free length framing and the same original inputs. Installed v2 ratios 2.973684 and 2.936709 fail 2.50; engineering target is <=2.00. This v3 source has not been installed or accepted.",
     "parallel_directory_candidate": "Negotiate only offered, version-supported asynchronous reads and parallel directory operations. Original dispatcher failed exactly two new assertions; candidate passes all 54 protocol contracts, 62 readback and 32 payload invariants with both Android ABIs compiled. Exact active-v3 versus candidate same-boot ABBA/acceptance tests retained all 174 states, one mount, UID/domain checks, withdrawal, owner lifetime and parent mountinfo. Median isolated readback 14.351ms to 11.446ms. This source has no full runtime package or installed whole-application acceptance; v3 remains active and fails stable 2.50 acceptance at 3.060606/2.276596/2.579545. No detector, clock or threshold edits.",
     "cpu_parent_inheritance_candidate": "Preserve inherited non-forwarding parent mount relationships while preventing outward child publication. Existing descriptor preflight, error handling, content-only routes and legacy scope remain intact. Exact old-source control and candidate inputs are retained; seven isolated real-kernel cases pass, including inherited master retention, shared peers, actual platform parents, missing/symlink parents, descriptor closure and unchanged parent namespace/mountinfo. Current helper bytes match cloud check 48332791725 and the verified device fixture. Full runtime build, package installation and current-boot application acceptance remain pending.",
-    "parsed_snapshot_candidate": "Reuse one exact bounded envelope per root worker thread; retain only parsed data and deterministic payload revision. Verify every signature with the current key and device binding. Preserve fresh manifest, module-state, IPC-peer and transaction-state guards. Return independent JSON values and clear parsed data on changed input or verification failure. Installed-source reference fails only the repeated-allocation invariant; local candidate passes all 143 differential checks. Full build and original application timing acceptance remain pending."
+    "parsed_snapshot_candidate": "Reuse one exact bounded envelope per root worker thread; retain only parsed data and deterministic payload revision. Verify every signature with the current key and device binding. Preserve fresh manifest, module-state, IPC-peer and transaction-state guards. Return independent JSON values and clear parsed data on changed input or verification failure. Installed-source reference fails only the repeated-allocation invariant; local candidate passes all 143 differential checks. Full build and original application timing acceptance remain pending.",
+    "fuse_mount_activation_candidate": "Current installed 0.6.7 Release reproduces intermittent high timing at 2.573034/4.075000/2.306818/2.741176/2.573034. An owned-process on/off-CPU recording links four 10ms pre-mount sleeps to four matching blocked statfs calls. Send a private mounted notification after successful mount and wait for that event before polling the FUSE descriptor. Application acceptance remains a separate notification; worker cancellation, exact-owner exit, permissions and all 174 states remain enforced. Old lifecycle control fails six new assertions, candidate passes all 69 real-loop/protocol checks on Android; arm64 and armv7 fixtures compile with warnings as errors. Same-boot isolated production-class ABBA mount setup median is 11.682ms versus 2.2805ms, with ten accepted/rejected transactions preserving readback, cross-UID denial, helper reclamation and parent mountinfo. Full Release build and installed whole-application timing acceptance remain pending."
   }
 }

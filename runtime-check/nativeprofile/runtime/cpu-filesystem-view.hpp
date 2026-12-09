@@ -139,6 +139,9 @@ public:
             ",group_id=" + std::to_string(uid_) + ",allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
         if (mount("cpuview", staging_.c_str(), "fuse", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, options.c_str())) return false;
         mounted_ = true;
+        // Wake the helper after attachment instead of waiting for its pre-mount polling interval.
+        const char activation = 'M';
+        if (send(lifecycle_, &activation, 1, MSG_NOSIGNAL) != 1) return false;
         if (statfs(staging_.c_str(), &filesystem) || filesystem.f_type != FUSE_SUPER_MAGIC) { errno = EPROTO; return false; }
         return true;
     }

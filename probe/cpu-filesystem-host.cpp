@@ -2,6 +2,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <signal.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
 
 namespace {
 int checks = 0, failures = 0;
@@ -67,11 +70,113 @@ void write_file(const std::string &path, const std::string &value) {
     std::ofstream output(path); output << value; output.close();
     if (!output) std::abort();
 }
+
+/** Drive the real service loop with owned socket pairs and a pipe standing in for the owner's pidfd. */
+struct LifecycleSession {
+    int connection = -1, lifecycle = -1, owner = -1;
+    pid_t child = -1;
+    /** Start an isolated service without mounting a filesystem or changing application state. */
+    LifecycleSession(int original, const nativeprofile::Profile &profile) {
+        int transport[2], state[2], alive[2];
+        if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, transport) ||
+            socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, state) || pipe(alive)) std::abort();
+        child = fork();
+        if (child < 0) std::abort();
+        if (!child) {
+            close(transport[0]); close(state[0]); close(alive[1]);
+            nativeprofile::cpu_filesystem::Server server(original, profile, 10094);
+            _exit(server.run(transport[1], alive[0], state[1]));
+        }
+        close(transport[1]); close(state[1]); close(alive[0]);
+        connection = transport[0]; lifecycle = state[0]; owner = alive[1];
+    }
+    /** Close only fixture-owned descriptors and reap only this fixture's service child. */
+    ~LifecycleSession() {
+        if (connection >= 0) close(connection);
+        if (lifecycle >= 0) close(lifecycle);
+        if (owner >= 0) close(owner);
+        if (child > 0 && waitpid(child, nullptr, WNOHANG) == 0) {
+            kill(child, SIGTERM);
+            while (waitpid(child, nullptr, 0) < 0 && errno == EINTR) {}
+        }
+    }
+    /** Deliver one lifecycle notification without allowing a failed child to signal the test process. */
+    bool notify(char token) { return send(lifecycle, &token, 1, MSG_NOSIGNAL) == 1; }
+    /** Queue one normal FUSE request using the production packet layout. */
+    bool request(const std::vector<char> &bytes) {
+        return send(connection, bytes.data(), bytes.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(bytes.size());
+    }
+    /** Await one response under a fixed deadline rather than hanging when the old protocol exits. */
+    std::vector<char> response(int milliseconds = 500) {
+        pollfd ready{connection, POLLIN, 0};
+        if (poll(&ready, 1, milliseconds) != 1 || !(ready.revents & POLLIN)) return {};
+        std::vector<char> bytes(8192);
+        const auto count = recv(connection, bytes.data(), bytes.size(), 0);
+        if (count <= 0) return {};
+        bytes.resize(static_cast<size_t>(count)); return bytes;
+    }
+    /** Require service shutdown after owner loss, cancellation or invalid notifications. */
+    bool stopped() {
+        for (unsigned attempt = 0; attempt < 500; ++attempt) {
+            int result = 0;
+            const auto observed = waitpid(child, &result, WNOHANG);
+            if (observed == child) { child = -1; return WIFEXITED(result) && WEXITSTATUS(result) == 0; }
+            if (observed < 0 && errno != EINTR) return false;
+            usleep(1000);
+        }
+        return false;
+    }
+};
+
+/** Verify mount activation and acceptance separately through the actual service loop. */
+void lifecycle_contracts(int original, const nativeprofile::Profile &profile) {
+    fuse_init_in init{}; init.major = 7; init.minor = 35;
+    const auto initialize = packet(FUSE_INIT, 0, &init, sizeof(init), 0);
+    {
+        LifecycleSession session(original, profile);
+        check(session.request(initialize), "queue the first kernel request before mount notification");
+        pollfd premature{session.connection, POLLIN, 0};
+        check(poll(&premature, 1, 20) == 0, "lifecycle service waits for mount activation instead of polling an unattached connection");
+        check(session.notify('M'), "mount activation uses the existing private lifecycle channel");
+        const auto initialized = session.response();
+        check(status(initialized) == 0 && body<fuse_init_out>(initialized).major == 7,
+              "mount notification immediately releases normal FUSE initialization");
+        check(session.request(packet(FUSE_STATFS, FUSE_ROOT_ID)) && status(session.response()) == 0,
+              "real filesystem queries complete after activation and before acceptance");
+        close(session.lifecycle); session.lifecycle = -1;
+        check(session.stopped(), "unaccepted service exits when its owning worker disappears");
+    }
+    {
+        LifecycleSession session(original, profile);
+        check(session.notify('M') && session.request(initialize) && status(session.response()) == 0,
+              "a second service independently completes activation");
+        check(session.notify('A'), "acceptance remains a separate application-readback notification");
+        close(session.lifecycle); session.lifecycle = -1;
+        check(session.request(packet(FUSE_STATFS, FUSE_ROOT_ID)) && status(session.response()) == 0,
+              "accepted service survives its worker closing the lifecycle channel");
+        close(session.owner); session.owner = -1;
+        check(session.stopped(), "accepted service still exits when its exact owner disappears");
+    }
+    for (const char invalid : {'A', 'X'}) {
+        LifecycleSession session(original, profile);
+        check(session.notify(invalid), "send one invalid pre-mount lifecycle token");
+        check(session.stopped(), "premature acceptance and unknown startup tokens cannot start a service");
+    }
+    {
+        LifecycleSession session(original, profile);
+        close(session.owner); session.owner = -1;
+        check(session.stopped(), "owner exit before mount activation cannot leak a waiting service");
+    }
+}
 }
 
 /** Exercise the real read-only server against an ordinary temporary directory without mounting anything. */
 int main() {
+#if defined(__ANDROID__)
+    char temporary[] = "/data/local/tmp/na-cpu-fs-host-XXXXXX";
+#else
     char temporary[] = "/tmp/na-cpu-fs-host-XXXXXX";
+#endif
     const char *created = mkdtemp(temporary);
     if (!created) return 2;
     const std::string root = created;
@@ -232,6 +337,7 @@ int main() {
         check(status(response) == 0 && !(legacy_file.open_flags & FOPEN_NOFLUSH), "older kernels are never given an unsupported no-flush hint");
         release(legacy, legacy_node, legacy_file.fh);
     }
+    lifecycle_contracts(original, profile);
     close(original);
     unlink((root + "/online").c_str()); unlink((root + "/alias").c_str());
     unlink((root + "/cpu0/topology/cluster_id").c_str());

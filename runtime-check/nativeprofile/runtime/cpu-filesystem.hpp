@@ -345,23 +345,26 @@ public:
         default: return reply(input.unique, ENOSYS);
         }
     }
-    /** Serve only this mounted connection; a pinned owner's exit also ends the helper. */
+    /** Wait for explicit mount activation on the private lifecycle channel; the pinned owner's exit ends service. */
     int run(int connection, int owner, int lifecycle = -1) {
         std::vector<char> buffer(256 * 1024);
         bool attached = false; unsigned waiting = 0;
-        bool accepted = lifecycle < 0;
+        const bool activation_channel = lifecycle >= 0;
+        bool activated = !activation_channel, accepted = !activation_channel;
         for (;;) {
-            pollfd descriptors[] = {{connection, POLLIN, 0}, {owner, POLLIN, 0}, {accepted ? -1 : lifecycle, POLLIN, 0}};
+            pollfd descriptors[] = {{activated ? connection : -1, POLLIN, 0}, {owner, POLLIN, 0}, {accepted ? -1 : lifecycle, POLLIN, 0}};
             const int ready = poll(descriptors, 3, 500);
             if (ready < 0 && errno == EINTR) continue;
             if (ready < 0 || descriptors[1].revents) return ready < 0 ? 1 : 0;
             if (!accepted && descriptors[2].revents) {
                 char token = 0;
-                if (read(lifecycle, &token, 1) != 1 || token != 'A') return 0;
-                accepted = true; close(lifecycle); lifecycle = -1;
+                if (read(lifecycle, &token, 1) != 1) return 0;
+                if (token == 'M' && !activated) activated = true;
+                else if (token == 'A' && activated) { accepted = true; close(lifecycle); lifecycle = -1; }
+                else return 0;
             }
             if (!(descriptors[0].revents & POLLIN)) {
-                if (descriptors[0].revents && !attached && ++waiting < 500) { usleep(10000); continue; }
+                if (!activation_channel && descriptors[0].revents && !attached && ++waiting < 500) { usleep(10000); continue; }
                 if (descriptors[0].revents) return 0;
                 continue;
             }

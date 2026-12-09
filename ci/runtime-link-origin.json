@@ -1,9 +1,9 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "owningHead": "bd0cf58da41dc48113de72d6cbd0a28f93729f0d",
   "uncommittedCandidate": true,
-  "scope": "Same runtime logic as installed v8; compare original Release ThinLTO and compiled-out diagnostic work with matching Release status tools and boot loaders. Keep every authorization check, full CPU/property state, configuration and original detector/clock/sampling/2.50 rule. This is a build variant experiment, not an accepted timing fix.",
+  "scope": "Replace the measured pre-mount 10ms FUSE polling sleep on the production lifecycle path with a private mount-complete notification. Keep acceptance separate, original owner/worker cancellation, all 174 CPU states, permissions, visible single mount, configuration and fresh authentication. Isolated actual-view ABBA setup median 11.682ms to 2.2805ms and 69 real-loop protocol checks passed; full startup acceptance remains pending. Build original Release ThinLTO with matching root tools; no Debug publication.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -864,14 +864,14 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 3542,
-      "sha256": "a567b72cbd2af6735e4a0d054d707035d0f2001b63115533a6abf0241ab80009"
+      "bytes": 4000,
+      "sha256": "cfa92b5396fe9b316cd9af264cb36354e2e96cc4a913bc289fa02d16cc18fc08"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
       "origin": "runtime/cpu-filesystem.hpp",
-      "bytes": 23820,
-      "sha256": "da796530d5d8bf37872435cf1238951a1ba4c4a2a8d4f98b54c128a55c822299"
+      "bytes": 24103,
+      "sha256": "2161b0fca6aa8fc71b56d9b407713d2dee25508864baae6426e57954de5c2529"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-source-access.hpp",
@@ -882,8 +882,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem-view.hpp",
       "origin": "runtime/cpu-filesystem-view.hpp",
-      "bytes": 9196,
-      "sha256": "cfb8e9c0224a3e8eb2b63e42085f08e3dd6bd007e2ddbc2e9be72fa9d17362ed"
+      "bytes": 9411,
+      "sha256": "c69f76d62d998b31ecc5388d1dc648802850cbfcbf69742c02c262ae64e66058"
     },
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 9200,
-      "sha256": "f760cd9052d0b679eefb177154eb1e2d2d34a8e5ef65ebdb044610bf13d01649"
+      "bytes": 10201,
+      "sha256": "ca89302f99f27d5ee4f2ad6ac7e4e165ffff8d33590ef85df577c1bd7d803211"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -968,6 +968,18 @@
       "origin": "probe/snapshot-verify-reference.hpp",
       "bytes": 1364,
       "sha256": "fd5237a75245a67c891dd1f69299ffc96413478d1dde45218a77850e1ef40123"
+    },
+    {
+      "path": "probe/cpu-filesystem-host.cpp",
+      "origin": "probe/cpu-filesystem-host.cpp",
+      "bytes": 23084,
+      "sha256": "6ee44adc49f4ac22a5c26c50794df73db75848835bfc1cecd8cbbe2b7ef2876a"
+    },
+    {
+      "path": "probe/cpu-filesystem.cpp",
+      "origin": "probe/cpu-filesystem.cpp",
+      "bytes": 19648,
+      "sha256": "4cd8cac80b2501e66dee4cdfc52dc6095316a2fa79c114dc607170309e85b196"
     }
   ]
 }

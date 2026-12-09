@@ -47,6 +47,14 @@ jobs:
             python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
             python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
           fi
+      - name: Check the actual CPU filesystem lifecycle
+        run: |
+          if [ -f probe/cpu-filesystem-host.cpp ]; then
+            set -o pipefail
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+              probe/cpu-filesystem-host.cpp -o artifacts/cpu-filesystem-lifecycle-host
+            timeout 20s artifacts/cpu-filesystem-lifecycle-host 2>&1 | tee artifacts/cpu-filesystem-lifecycle.log
+          fi
       - name: Prepare pinned Android NDK
         run: |
           NA_RUNTIME_NDK="$ANDROID_HOME/ndk/27.2.12479018"
@@ -56,7 +64,7 @@ jobs:
           test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
           "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version > artifacts/compiler.txt
-      - name: Link the actual debug runtimes
+      - name: Link the selected runtime variant
         env:
           NA_BUILD_HEADERS: ${{ secrets[inputs.build_secret] }}
           NA_BUILD_VARIANT: ${{ inputs.variant }}

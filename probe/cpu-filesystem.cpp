@@ -253,6 +253,7 @@ int transaction_sample(const nativeprofile::Profile &profile, const std::string 
         _exit(state->result.load());
     }
     int result = 0;
+    uint64_t setup_us = 0;
     if (reader < 0 || !wait_state(state->stage, 1) || state->result.load()) result = 75;
     uint64_t ticks = 0;
     if (!result) {
@@ -263,7 +264,9 @@ int transaction_sample(const nativeprofile::Profile &profile, const std::string 
     }
     if (!result) {
         nativeprofile::CpuFilesystemView view(profile, reader, uid, ticks, target);
+        const auto setup_begin = read_clock_us();
         if (!view.begin() || !view.publish()) { std::fprintf(stderr, "FAIL runtime_transaction_setup errno=%d\n", errno); result = 77; }
+        setup_us = read_clock_us() - setup_begin;
         if (!result && mount_count(target) != 1) result = 78;
         if (!result) {
             state->command.store(1);
@@ -304,8 +307,9 @@ int transaction_sample(const nativeprofile::Profile &profile, const std::string 
     if (rmdir(target.c_str())) result = 85;
     const auto elapsed=state->read_us.load();
     munmap(mapping, 4096);
-    if (!result) std::printf("PASS runtime_transaction=%s ordinary_app_reads=174 mounts=1 helper_reclaimed=true read_us=%llu\n",
-                             accept ? "accepted" : "rollback", static_cast<unsigned long long>(elapsed));
+    if (!result) std::printf("PASS runtime_transaction=%s ordinary_app_reads=174 mounts=1 helper_reclaimed=true read_us=%llu setup_us=%llu\n",
+                             accept ? "accepted" : "rollback", static_cast<unsigned long long>(elapsed),
+                             static_cast<unsigned long long>(setup_us));
     return result;
 }
 }
