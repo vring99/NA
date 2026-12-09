@@ -157,7 +157,7 @@ public:
         for (const auto &entry : handles_) if (entry.second.original >= 0) close(entry.second.original);
         if (original_ >= 0) close(original_);
     }
-    /** Dispatch a normal FUSE packet; the filesystem remains read-only and visible to mount inspection. */
+    /** Dispatch normal FUSE packets; cache immutable profile data while keeping original-source operations live. */
     std::vector<char> dispatch(const std::vector<char> &packet) {
         if (packet.size() < sizeof(fuse_in_header)) return {};
         fuse_in_header input{}; std::memcpy(&input, packet.data(), sizeof(input));
@@ -188,11 +188,13 @@ public:
             if (!id) return reply(input.unique, errno);
             fuse_entry_out output{}; output.nodeid = id; output.generation = 1;
             if (!attributes(id, output.attr)) return reply(input.unique, errno);
+            if (literals_.count(path)) { output.entry_valid = 1; output.attr_valid = 1; }
             return reply(input.unique, 0, &output, sizeof(output));
         }
         if (input.opcode == FUSE_GETATTR) {
             fuse_attr_out output{};
             if (!attributes(input.nodeid, output.attr)) return reply(input.unique, errno);
+            if (literals_.count(node->second.path)) output.attr_valid = 1;
             return reply(input.unique, 0, &output, sizeof(output));
         }
         if (input.opcode == FUSE_READLINK) {
@@ -222,7 +224,8 @@ public:
                     if (handle.original < 0) return reply(input.unique, errno);
                 }
             }
-            fuse_open_out output{}; output.fh = next_handle_++; output.open_flags = directory ? 0 : FOPEN_DIRECT_IO;
+            fuse_open_out output{}; output.fh = next_handle_++;
+            output.open_flags = directory ? 0 : handle.original >= 0 ? FOPEN_DIRECT_IO : FOPEN_KEEP_CACHE;
             handles_.emplace(output.fh, std::move(handle));
             return reply(input.unique, 0, &output, sizeof(output));
         }
