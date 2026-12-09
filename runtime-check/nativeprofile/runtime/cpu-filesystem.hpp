@@ -71,7 +71,9 @@ class Server {
         struct stat info{};
         const auto literal = literals_.find(node->second.path);
         if (literal != literals_.end()) {
-            info.st_mode = literal->second.directory ? S_IFDIR | 0755 : S_IFREG | (literal->second.readable ? 0444 : 0000);
+            // Kernel-cached names/pages must retain the same UID boundary as uncached server requests.
+            info.st_mode = literal->second.directory ? S_IFDIR | 0700 : S_IFREG | (literal->second.readable ? 0400 : 0000);
+            info.st_uid = uid_; info.st_gid = uid_;
             info.st_nlink = literal->second.directory ? 2 : 1;
             info.st_size = literal->second.directory ? 0 : static_cast<off_t>(literal->second.bytes.size());
             info.st_blksize = 4096;

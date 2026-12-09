@@ -143,8 +143,8 @@ public:
         if (!serving) { errno = error ? error : EIO; return false; }
         if (mkdir(target_.c_str(), 0755)) return false;
         directory_ = true;
-        const auto options = "fd=" + std::to_string(connection_) +
-            ",rootmode=40755,user_id=0,group_id=0,allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
+        const auto options = "fd=" + std::to_string(connection_) + ",rootmode=40700,user_id=" + std::to_string(uid) +
+            ",group_id=" + std::to_string(uid) + ",allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
         if (mount("cpuview", target_.c_str(), "fuse", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, options.c_str())) return false;
         mounted_ = true;
         if (statfs(target_.c_str(), &filesystem) || filesystem.f_type != FUSE_SUPER_MAGIC) { errno = EPROTO; return false; }
@@ -266,6 +266,22 @@ int transaction_sample(const nativeprofile::Profile &profile, const std::string 
         if (!result) {
             state->command.store(1);
             if (!wait_state(state->stage, 2) || state->result.load()) { std::fprintf(stderr, "FAIL runtime_reader code=%d\n", state->result.load()); result = 79; }
+        }
+        if (!result) {
+            const pid_t other = fork();
+            if (!other) {
+                if (!close_inherited() || setgroups(0, nullptr) || setgid(uid + 1) || setuid(uid + 1)) _exit(86);
+                const int descriptor = open((target + "/online").c_str(), O_RDONLY | O_CLOEXEC);
+                const int error = errno;
+                if (descriptor >= 0) close(descriptor);
+                _exit(descriptor < 0 && (error == EACCES || error == EPERM) ? 0 : 87);
+            }
+            int other_status = 0;
+            if (other < 0) result = 88;
+            else {
+                while (waitpid(other, &other_status, 0) < 0 && errno == EINTR) {}
+                if (!WIFEXITED(other_status) || WEXITSTATUS(other_status)) result = 89;
+            }
         }
         if (!result && accept && !view.accept()) { std::fprintf(stderr, "FAIL accept errno=%d\n", errno); result = 80; }
         // The unaccepted case must roll back in the real class destructor before releasing its owner.

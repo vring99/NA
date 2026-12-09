@@ -105,6 +105,12 @@ int main() {
         const auto literal_entry = body<fuse_entry_out>(response);
         check(literal_entry.entry_valid == 1 && literal_entry.attr_valid == 1,
               "immutable literal lookup and metadata can be reused by the kernel for one second");
+        check(literal_entry.attr.uid == 10094 && (literal_entry.attr.mode & 0777) == 0400,
+              "kernel-cached literal permissions remain private to the target UID");
+        response = server.dispatch(packet(FUSE_GETATTR, 1));
+        const auto root_attr = body<fuse_attr_out>(response).attr;
+        check(root_attr.uid == 10094 && (root_attr.mode & 0777) == 0700,
+              "cached directory traversal is restricted to the target UID");
         response = server.dispatch(packet(FUSE_GETATTR, online));
         check(body<fuse_attr_out>(response).attr_valid == 1,
               "immutable literal getattr retains its bounded kernel cache lifetime");
