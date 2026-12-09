@@ -38,7 +38,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime \
             probe/mount-isolation-gate.cpp -o artifacts/mount-isolation-host
-          for NA_CASE in legacy cpu missing-parent symlink-parent; do
+          for NA_CASE in legacy cpu missing-parent symlink-parent parents; do
             sudo artifacts/mount-isolation-host "$NA_CASE" | tee "artifacts/linux-$NA_CASE.log"
           done
       - name: Prepare pinned Android NDK

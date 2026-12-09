@@ -1,9 +1,13 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "branch": "master-dev",
-  "baselineCommit": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
+  "baselineSource": "reviewed 0.6.7 pre-candidate worktree",
+  "baselineIncludesReviewedUncommittedFixes": true,
   "uncommittedCandidate": true,
-  "scope": "CPU-only mount propagation bounds; no CPU tree or KO changes",
+  "scope": "CPU-only propagation bounds; complete CPU tree and KO implementations unchanged; not installed",
+  "runtimeGateRevision": "0.6.7-cpu-parent-propagation-candidate",
+  "runtimePinnedInputs": 22,
   "files": [
     {
       "path": "runtime/mount-isolation.hpp",
@@ -13,7 +17,7 @@
     {
       "path": "probe/mount-isolation-gate.cpp",
       "origin": "probe/mount-isolation-gate.cpp",
-      "sha256": "afc2fc0401bfcd5a47c31454650ed1f628b99fe4df3118f5be40ab1ac6a27c6d"
+      "sha256": "e0ac81eb973c996d2fe0dc49718c32132430be56e06614e427587c11b8cf4d40"
     },
     {
       "path": "tests/test-namespace-content-view.py",
@@ -29,7 +33,7 @@
     {
       "path": "tests/namespace-baseline.inc",
       "origin": "runtime/runtime_tail.inc",
-      "sourceSha256": "58846525567faa367637ad95b53d0159cd7090a756908c3061dba40af7799cbb",
+      "sourceSha256": "fc29bce85ac015d57eb6ebea40d01aae869e1399c150db81eaafb8f601bd49ad",
       "sha256": "d07fc22b39f5cbaa91df18386e207bf0d959c45de47a723475bacc60ace64068"
     }
   ]

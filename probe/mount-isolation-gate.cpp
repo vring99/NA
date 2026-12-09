@@ -6,6 +6,7 @@
 #include <sched.h>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 /** Fail an isolated test explicitly instead of treating an unavailable syscall as a pass. */
@@ -47,6 +48,64 @@ static bool private_mount(const std::string &record) {
     return fields.find(" shared:") == std::string::npos && fields.find(" master:") == std::string::npos;
 }
 
+/** Require a newly owned namespace before any propagation mutation, retaining the original FD only for verification. */
+static void enter_disposable_namespace() {
+    require(getuid() == 0 && geteuid() == 0, "test requires an already-root caller");
+    nativeprofile::mount_isolation::MountDescriptors original;
+    original[0] = open("/proc/self/ns/mnt", O_RDONLY | O_CLOEXEC);
+    struct stat old_space{}, new_space{};
+    require(original[0] >= 0 && fstat(original[0], &old_space) == 0, "pin original namespace");
+    const int isolated = unshare(CLONE_NEWNS);
+    const bool distinct = isolated == 0 && stat("/proc/self/ns/mnt", &new_space) == 0 &&
+        old_space.st_ino != new_space.st_ino;
+    require(distinct, "verify newly unshared namespace");
+}
+
+/** Index all mount rows by their unique mount ID, retaining duplicate mountpoint paths for comparison. */
+static std::map<std::string, std::pair<std::string, std::string>> all_mount_records() {
+    std::ifstream input("/proc/self/mountinfo");
+    require(input.good(), "read platform mountinfo");
+    std::map<std::string, std::pair<std::string, std::string>> result;
+    std::string line;
+    while (std::getline(input, line)) {
+        std::istringstream fields(line);
+        std::string id, parent, device, source_root, point;
+        require(static_cast<bool>(fields >> id >> parent >> device >> source_root >> point), "parse platform mount row");
+        require(result.emplace(id, std::make_pair(point, line)).second, "unique platform mount ID");
+    }
+    require(!result.empty(), "platform mount rows available");
+    return result;
+}
+
+/** Exercise actual /dev and /sys inside a new namespace, without creating mounts or privatizing root first. */
+static void verify_platform_parents() {
+    enter_disposable_namespace();
+    const auto before = all_mount_records();
+    const auto descriptors_before = descriptor_count();
+    require(nativeprofile::mount_isolation::privatize_cpu_parents(), "isolate actual CPU mount parents");
+    const auto after = all_mount_records();
+    require(before.size() == after.size(), "platform mount count unchanged");
+    require(descriptor_count() == descriptors_before, "platform preflight descriptors closed");
+    size_t parents = 0, unchanged = 0;
+    for (const auto &entry : before) {
+        const auto observed = after.find(entry.first);
+        require(observed != after.end(), "platform mount identity retained");
+        const auto &point = entry.second.first;
+        const bool selected = point == "/dev" || point.rfind("/dev/", 0) == 0 ||
+            point == "/sys" || point.rfind("/sys/", 0) == 0;
+        if (selected) {
+            require(private_mount(observed->second.second), "selected platform subtree private");
+            if (point == "/dev" || point == "/sys") ++parents;
+        } else {
+            require(entry.second.second == observed->second.second, "unrelated platform mount unchanged: " + point);
+            ++unchanged;
+        }
+    }
+    require(parents >= 2, "both platform mount parents present");
+    std::cout << "PASS mount_isolation mode=parents mount_rows=" << after.size()
+              << " unrelated_unchanged=" << unchanged << " no_new_mounts=1 no_fd_leak=1\n";
+}
+
 /** Own only generated fixture directories and mounts in a newly verified private mount namespace. */
 class Fixture {
     std::vector<std::string> mounted_, directories_;
@@ -61,15 +120,7 @@ public:
     }
     /** Contain every mutation before creating shared fixture mounts; never join or change an application's namespace. */
     void prepare(const std::string &mode) {
-        require(getuid() == 0 && geteuid() == 0, "test requires an already-root caller");
-        const int original = open("/proc/self/ns/mnt", O_RDONLY | O_CLOEXEC);
-        struct stat old_space{}, new_space{};
-        require(original >= 0 && fstat(original, &old_space) == 0, "pin original namespace");
-        const int isolated = unshare(CLONE_NEWNS);
-        const bool distinct = isolated == 0 && stat("/proc/self/ns/mnt", &new_space) == 0 &&
-            old_space.st_ino != new_space.st_ino;
-        close(original);
-        require(distinct, "verify newly unshared namespace");
+        enter_disposable_namespace();
         require(mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) == 0, "contain fixture propagation");
 #ifdef __ANDROID__
         char name[] = "/data/local/tmp/na-mount-gate-XXXXXX";
@@ -101,8 +152,9 @@ int main(int argc, char **argv) {
     try {
         require(argc == 2, "one fixture mode required");
         const std::string mode = argv[1];
-        require(mode == "cpu" || mode == "legacy" || mode == "missing-parent" || mode == "symlink-parent",
+        require(mode == "cpu" || mode == "legacy" || mode == "missing-parent" || mode == "symlink-parent" || mode == "parents",
                 "unknown fixture mode");
+        if (mode == "parents") { verify_platform_parents(); return 0; }
         Fixture fixture;
         fixture.prepare(mode);
         const auto before = mount_records(fixture.root);
