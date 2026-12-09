@@ -160,7 +160,7 @@ public:
         for (const auto &entry : handles_) if (entry.second.original >= 0) close(entry.second.original);
         if (original_ >= 0) close(original_);
     }
-    /** Dispatch normal FUSE packets; cache immutable profile data while keeping original-source operations live. */
+    /** Negotiate independent read-only operations, cache fixed data, and retain live original-source checks. */
     std::vector<char> dispatch(const std::vector<char> &packet) {
         if (packet.size() < sizeof(fuse_in_header)) return {};
         fuse_in_header input{}; std::memcpy(&input, packet.data(), sizeof(input));
@@ -176,6 +176,9 @@ public:
             if (request.major > FUSE_KERNEL_VERSION) return reply(input.unique, 0, &output, 2 * sizeof(uint32_t));
             if (available < 4 * sizeof(uint32_t)) return reply(input.unique, EPROTO);
             protocol_minor_ = output.minor;
+            // The event loop serializes its own state; independent kernel lookups need no global directory lock.
+            if (output.minor >= 6) output.flags = request.flags & FUSE_ASYNC_READ;
+            if (output.minor >= 25) output.flags |= request.flags & FUSE_PARALLEL_DIROPS;
             output.max_write = max_read_; output.max_background = 16; output.congestion_threshold = 12; output.time_gran = 1;
             return reply(input.unique, 0, &output, sizeof(output));
         }
