@@ -20,21 +20,73 @@ inline bool valid_payload(const Json &payload) {
     return true;
 }
 
-/** Verify the device-bound install signature on SO-validated snapshots received through trusted root IPC. */
+/** Retain parsed data and its deterministic revision, without an authorization result or transaction state. */
+struct ParsedSnapshotWire {
+    Json wire;
+    std::string revision;
+};
+
+/** Cache one exact byte sequence; root callers own an independent instance in each worker thread. */
+class ParsedSnapshotCache {
+    std::string envelope_;
+    ParsedSnapshotWire parsed_;
+    bool ready_ = false;
+public:
+    /** Forget parsed data after a changed generation or failed signature/device verification. */
+    void clear() {
+        ready_ = false;
+        parsed_ = {};
+        envelope_.clear();
+    }
+    /** Reuse only identical bounded input; validate every new payload before retaining immutable data. */
+    const ParsedSnapshotWire *read(const std::string &envelope) {
+        if (ready_ && envelope_ == envelope) return &parsed_;
+        clear();
+        if (envelope.size() > kEnvelopeLimit) return nullptr;
+        auto wire = Json::parse(envelope, nullptr, false);
+        if (!wire.is_object() || !wire.contains("installation") || !wire["installation"].is_string() ||
+            !wire.contains("payload") || !valid_payload(wire["payload"])) return nullptr;
+        auto revision = auth::sha256(wire["payload"].dump());
+        parsed_.wire = std::move(wire);
+        parsed_.revision = std::move(revision);
+        envelope_ = envelope;
+        ready_ = true;
+        return &parsed_;
+    }
+};
+
+/** Verify the device-bound signature on every call; optional root-only reuse covers parsed data alone. */
 inline bool verify(const std::string &envelope, const std::string &key, const auth::Binding &binding,
-                   Snapshot &snapshot, std::string &error) {
+                   Snapshot &snapshot, std::string &error, ParsedSnapshotCache *parsed_cache = nullptr) {
     snapshot = {}; error = "cache_invalid";
-    if (envelope.size() > kEnvelopeLimit) return false;
-    const auto wire = Json::parse(envelope, nullptr, false);
-    if (!wire.is_object() || !wire.contains("installation") || !wire["installation"].is_string() ||
-        !wire.contains("payload") || !valid_payload(wire["payload"])) return false;
+    if (envelope.size() > kEnvelopeLimit) {
+        if (parsed_cache) parsed_cache->clear();
+        return false;
+    }
+    Json uncached;
+    const ParsedSnapshotWire *parsed = nullptr;
+    if (parsed_cache) {
+        parsed = parsed_cache->read(envelope);
+        if (!parsed) return false;
+    } else {
+        uncached = Json::parse(envelope, nullptr, false);
+        if (!uncached.is_object() || !uncached.contains("installation") || !uncached["installation"].is_string() ||
+            !uncached.contains("payload") || !valid_payload(uncached["payload"])) return false;
+    }
+    const auto &wire = parsed ? parsed->wire : uncached;
     Json claims;
-    if (!auth::signed_claims(wire["installation"].get<std::string>(), key, claims, error, kInstallLimit, 786432)) return false;
+    if (!auth::signed_claims(wire["installation"].get<std::string>(), key, claims, error, kInstallLimit, 786432)) {
+        if (parsed_cache) parsed_cache->clear();
+        return false;
+    }
     error = "config_binding_mismatch";
     if (binding.device_hash.size() != 64 || !auth::string_claim(claims, "protocol", "nativeprofile.install.v1") ||
-        !auth::string_claim(claims, "module", "native_profile") || !auth::string_claim(claims, "device_hash", binding.device_hash)) return false;
+        !auth::string_claim(claims, "module", "native_profile") || !auth::string_claim(claims, "device_hash", binding.device_hash)) {
+        if (parsed_cache) parsed_cache->clear();
+        return false;
+    }
     snapshot.allow = true; snapshot.config = wire["payload"]["config"]; snapshot.cpu = wire["payload"]["cpu"];
-    snapshot.revision = auth::sha256(wire["payload"].dump()); snapshot.envelope = envelope;
+    snapshot.revision = parsed ? parsed->revision : auth::sha256(wire["payload"].dump()); snapshot.envelope = envelope;
     error.clear(); return true;
 }
 

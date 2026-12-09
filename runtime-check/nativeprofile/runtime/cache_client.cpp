@@ -20,7 +20,7 @@ bool call(const Json &request,Json &response,std::string &error,bool saving) {
     error.clear(); return true;
 }
 
-/** Verify each local snapshot; an initialization request may also require a lock-consistent ciphertext fingerprint. */
+/** Verify every local snapshot with fresh guards; root worker threads reuse only exact parsed byte generations. */
 bool get(const std::string &module,Snapshot &snapshot,std::string &error,bool allow_disabled,bool transaction) {
     snapshot={};
     if ((!allow_disabled && access((module+"/disable").c_str(),F_OK)==0) || access((module+"/remove").c_str(),F_OK)==0) { error="module_disabled"; return false; }
@@ -31,7 +31,9 @@ bool get(const std::string &module,Snapshot &snapshot,std::string &error,bool al
     Json request = {{"operation","get"}};
     if (transaction) request["transaction"] = true;
     if (!call(request,response,error) || !response.contains("envelope") || !response["envelope"].is_string()) return false;
-    if (!verify(response["envelope"].get<std::string>(),auth::public_key(),binding,snapshot,error)) return false;
+    // App receivers use the uncached default verifier; this root-only path never retains an authorization verdict.
+    static thread_local ParsedSnapshotCache parsed_cache;
+    if (!verify(response["envelope"].get<std::string>(),auth::public_key(),binding,snapshot,error,&parsed_cache)) return false;
     if (!snapshot.allow) { error="unauthorized"; return false; }
     if (transaction) {
         if (!response.contains("state_revision") || !response["state_revision"].is_string() ||

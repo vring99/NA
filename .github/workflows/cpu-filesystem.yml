@@ -89,6 +89,23 @@ jobs:
             set -o pipefail
             python3 runtime-check/nativeprofile/test-stable-payload-cache.py 2>&1 | tee artifacts/payload-cache-test.log
           fi
+      - name: Check exact snapshot parsing, fresh verification and independent results
+        run: |
+          if [ -f runtime-check/nativeprofile/test-parsed-snapshot-cache.py ]; then
+            set -o pipefail
+            python3 runtime-check/nativeprofile/test-parsed-snapshot-cache.py 2>&1 | tee artifacts/snapshot-parser-host.log
+            python3 runtime-check/nativeprofile/test-parsed-snapshot-cache.py --emit-only --output artifacts/snapshot-parser-source
+            g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+              -I runtime-check/nativeprofile artifacts/snapshot-parser-source/fixture.cpp -o artifacts/snapshot-parser-sanitized
+            artifacts/snapshot-parser-sanitized 2>&1 | tee artifacts/snapshot-parser-sanitized.log
+            NA_SNAPSHOT_CXX="$NA_CPU_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+            for target in aarch64-linux-android26 armv7a-linux-androideabi26; do
+              "$NA_SNAPSHOT_CXX" --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror \
+                -static-libstdc++ -fPIE -pie -Wl,-z,max-page-size=16384 \
+                -I runtime-check/nativeprofile artifacts/snapshot-parser-source/fixture.cpp \
+                -o "artifacts/snapshot-parser-$target"
+            done
+          fi
       - name: Check exact production response encoding and frame boundaries
         run: |
           if [ -f runtime-check/nativeprofile/test-stable-response-frame.py ]; then
@@ -190,7 +207,8 @@ jobs:
             if [ -f property-area-scan-host ]; then sha256sum property-area-* >> SHA256SUMS; fi &&
             if [ -f response-frame-aarch64-linux-android26 ]; then sha256sum response-frame-*android26 response-frame-*androideabi26 >> SHA256SUMS; fi &&
             if [ -f mount-isolation-gate-host ]; then sha256sum mount-isolation-gate-* >> SHA256SUMS; fi &&
-            if [ -f cache-signature-stage-arm64 ]; then sha256sum cache-signature-stage-* >> SHA256SUMS; fi)
+            if [ -f cache-signature-stage-arm64 ]; then sha256sum cache-signature-stage-* >> SHA256SUMS; fi &&
+            if [ -f snapshot-parser-aarch64-linux-android26 ]; then sha256sum snapshot-parser-*android26 snapshot-parser-*androideabi26 >> SHA256SUMS; fi)
       - name: Retain real outcomes and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
