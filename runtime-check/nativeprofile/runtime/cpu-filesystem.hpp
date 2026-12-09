@@ -33,6 +33,7 @@ class Server {
     std::map<std::string, uint64_t> identities_{{"", FUSE_ROOT_ID}};
     std::map<uint64_t, Handle> handles_;
     uint64_t next_node_ = FUSE_ROOT_ID + 1, next_handle_ = 1;
+    uint32_t protocol_minor_ = 0;
     static constexpr size_t max_read_ = 8192, max_nodes_ = 8192, max_handles_ = 256;
 
     /** Reject malformed components before constructing any source-relative path. */
@@ -167,8 +168,14 @@ public:
         if (input.opcode == FUSE_FORGET || input.opcode == FUSE_BATCH_FORGET || input.opcode == FUSE_DESTROY) return {};
         if (input.opcode == FUSE_INIT) {
             fuse_init_in request{};
-            if (!unpack(packet, request) || request.major < FUSE_KERNEL_VERSION) return reply(input.unique, EPROTO);
-            fuse_init_out output{}; output.major = FUSE_KERNEL_VERSION; output.minor = std::min(request.minor, 31u);
+            const size_t available = packet.size() - sizeof(input);
+            if (available < 2 * sizeof(uint32_t)) return reply(input.unique, EPROTO);
+            std::memcpy(&request, packet.data() + sizeof(input), std::min(available, sizeof(request)));
+            if (request.major < FUSE_KERNEL_VERSION) return reply(input.unique, EPROTO);
+            fuse_init_out output{}; output.major = FUSE_KERNEL_VERSION; output.minor = std::min(request.minor, 35u);
+            if (request.major > FUSE_KERNEL_VERSION) return reply(input.unique, 0, &output, 2 * sizeof(uint32_t));
+            if (available < 4 * sizeof(uint32_t)) return reply(input.unique, EPROTO);
+            protocol_minor_ = output.minor;
             output.max_write = max_read_; output.max_background = 16; output.congestion_threshold = 12; output.time_gran = 1;
             return reply(input.unique, 0, &output, sizeof(output));
         }
@@ -228,6 +235,7 @@ public:
             }
             fuse_open_out output{}; output.fh = next_handle_++;
             output.open_flags = directory ? 0 : handle.original >= 0 ? FOPEN_DIRECT_IO : FOPEN_KEEP_CACHE;
+            if (!directory && handle.original < 0 && protocol_minor_ >= 35) output.open_flags |= FOPEN_NOFLUSH;
             handles_.emplace(output.fh, std::move(handle));
             return reply(input.unique, 0, &output, sizeof(output));
         }

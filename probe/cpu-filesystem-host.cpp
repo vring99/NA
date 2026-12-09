@@ -93,7 +93,7 @@ int main() {
         nativeprofile::cpu_filesystem::Server server(original, profile, 10094);
         fuse_init_in init{}; init.major = 7; init.minor = 39;
         auto response = server.dispatch(packet(FUSE_INIT, 0, &init, sizeof(init), 0));
-        check(status(response) == 0 && body<fuse_init_out>(response).minor == 31, "bounded normal FUSE protocol negotiation");
+        check(status(response) == 0 && body<fuse_init_out>(response).minor == 35, "bounded normal FUSE protocol negotiation");
         check(server.dispatch(std::vector<char>(3)).empty(), "incomplete headers are not dereferenced");
         auto invalid = packet(FUSE_GETATTR, 1); invalid.push_back(0);
         check(status(server.dispatch(invalid)) == -EPROTO, "packet length mismatch is rejected");
@@ -119,6 +119,7 @@ int main() {
         const auto literal_response = body<fuse_open_out>(response);
         check((literal_response.open_flags & FOPEN_KEEP_CACHE) && !(literal_response.open_flags & FOPEN_DIRECT_IO),
               "immutable literal data can use the ordinary kernel page cache");
+        check(literal_response.open_flags & FOPEN_NOFLUSH, "immutable read-only literals need no flush request on protocol 7.35");
         release(server, online, literal_response.fh);
         const auto handle = open_file(server, online);
         check(handle != 0, "literal OPEN succeeds");
@@ -205,6 +206,15 @@ int main() {
         check(read_file(guarded, protected_node, protected_handle) == "<error>", "later source access revocation also blocks retained-handle reads");
         release(guarded, protected_node, protected_handle);
         unlink((root + "/guarded").c_str());
+        nativeprofile::cpu_filesystem::Server legacy(original, profile, 10094);
+        fuse_init_in legacy_init{}; legacy_init.major = 7; legacy_init.minor = 31;
+        response = legacy.dispatch(packet(FUSE_INIT, 0, &legacy_init, 4 * sizeof(uint32_t), 0));
+        check(status(response) == 0 && body<fuse_init_out>(response).minor == 31, "short legacy INIT request remains supported");
+        const auto legacy_node = lookup(legacy, "online");
+        response = legacy.dispatch(packet(FUSE_OPEN, legacy_node, &literal_open, sizeof(literal_open)));
+        const auto legacy_file = body<fuse_open_out>(response);
+        check(status(response) == 0 && !(legacy_file.open_flags & FOPEN_NOFLUSH), "older kernels are never given an unsupported no-flush hint");
+        release(legacy, legacy_node, legacy_file.fh);
     }
     close(original);
     unlink((root + "/online").c_str()); unlink((root + "/alias").c_str());
