@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
   "uncommittedCandidate": true,
-  "scope": "Retain the active v3 runtime and all 174 CPU states; negotiate only offered and version-supported standard FUSE asynchronous-read/parallel-directory capabilities. Preserve live source checks, UID isolation, rollback, configuration, Java, visible single mount and original timing criterion.",
+  "scope": "Reduce actual property-area validation cost using equivalent aligned coverage and a shared DFS path. Retain the active v4 runtime, fresh complete validation, all 174 CPU states, single visible mount, configuration, Java, authorization and original timing criterion.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -120,8 +120,8 @@
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
       "origin": "property_area.hpp",
-      "bytes": 15872,
-      "sha256": "8cf10229c5bd2a1adc42677affe2eb68eb15cf554a2690762bae7f299b103d54"
+      "bytes": 16248,
+      "sha256": "a08cb752696bdef1c465325d313e6eca8b37057e0220a00153a2bde5ae6bd1ad"
     },
     {
       "path": "runtime-check/nativeprofile/property_context.hpp",
@@ -895,7 +895,7 @@
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
       "bytes": 7744,
-      "sha256": "97132df0242bc9c6b15e2b4b9b78129017933f466d37e99b93332cbd2e0caa15"
+      "sha256": "30859769d38ee86db9c5a71fa86b23898ec554a0403bd554ca9462442b495223"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
