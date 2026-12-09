@@ -69,7 +69,7 @@ def build(root, ndk, output, variant, headers):
     if not all(tool.is_file() for tool in (cc, cxx, ar)):
         raise ValueError('The pinned Linux NDK toolchain is unavailable')
     output.mkdir(parents=True, exist_ok=True)
-    records = []
+    records, tools = [], []
     with tempfile.TemporaryDirectory(prefix='na-runtime-build-') as temporary:
         private = Path(temporary)
         for name, value in headers.items():
@@ -104,12 +104,30 @@ def build(root, ndk, output, variant, headers):
             if variant == 'release':
                 execute([toolchain / 'llvm-strip', '--strip-unneeded', library],
                         output / ('strip-' + abi + '.log'), headers)
+                # Release changes the local socket/build identity, so its two paired entry points must match.
+                helper_flags = ['-std=c++17', '-static-libstdc++', '-fno-exceptions', '-DJSON_NOEXCEPTION',
+                    '-I', private, '-I', root / 'runtime', '-Wl,--gc-sections', '-Wl,-z,relro,-z,now',
+                    '-Wl,--exclude-libs,ALL', '-flto=thin']
+                if abi == 'arm64':
+                    helper_flags.append('-Wl,-z,max-page-size=16384')
+                status_sources = [root / 'runtime' / name for name in (
+                    'status.cpp', 'auth.cpp', 'auth_device.cpp', 'cache_client.cpp')]
+                for role, sources, libraries in (
+                        ('status', status_sources, [archive]),
+                        ('boot', [root / 'auth_loader.cpp'], ['-ldl'])):
+                    destination = output / ('nativeprofile-' + role + '-' + abi)
+                    execute([cxx, *common, *helper_flags, '-o', destination, *sources, *libraries],
+                            output / (role + '-' + abi + '-' + variant + '.log'), headers)
+                    execute([toolchain / 'llvm-strip', '--strip-unneeded', destination],
+                            output / ('strip-' + role + '-' + abi + '.log'), headers)
+                    tools.append({'abi': abi, 'variant': variant, 'role': role, 'file': destination.name,
+                        'bytes': destination.stat().st_size, 'sha256': hashlib.sha256(destination.read_bytes()).hexdigest()})
             records.append({'abi': abi, 'variant': variant, 'file': basename,
                             'bytes': library.stat().st_size,
                             'sha256': hashlib.sha256(library.read_bytes()).hexdigest()})
             print('PASS linked runtime ABI=' + abi + ' variant=' + variant, flush=True)
-    (output / 'runtime-build.json').write_text(json.dumps({'libraries': records}, indent=2) + '\n', encoding='utf-8')
-    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in records), encoding='utf-8')
+    (output / 'runtime-build.json').write_text(json.dumps({'libraries': records, 'tools': tools}, indent=2) + '\n', encoding='utf-8')
+    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in [*records, *tools]), encoding='utf-8')
 
 
 def main():

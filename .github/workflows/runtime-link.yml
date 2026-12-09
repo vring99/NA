@@ -7,6 +7,14 @@ on:
         description: Temporary repository secret containing the two generated build headers
         required: true
         type: string
+      variant:
+        description: Original runtime build variant
+        required: true
+        default: debug
+        type: choice
+        options:
+          - debug
+          - release
 
 permissions:
   contents: read
@@ -51,9 +59,10 @@ jobs:
       - name: Link the actual debug runtimes
         env:
           NA_BUILD_HEADERS: ${{ secrets[inputs.build_secret] }}
+          NA_BUILD_VARIANT: ${{ inputs.variant }}
         run: |
           python3 tools/cloud-runtime-build.py --root runtime-check/nativeprofile \
-            --ndk "$NA_RUNTIME_NDK" --output artifacts --variant debug
+            --ndk "$NA_RUNTIME_NDK" --output artifacts --variant "$NA_BUILD_VARIANT"
       - name: Inspect linked ELF dependencies and load alignment
         run: |
           NA_READELF="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"

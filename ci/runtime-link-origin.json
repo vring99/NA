@@ -3,15 +3,15 @@
   "owningBranch": "master-dev",
   "owningHead": "243103a4241909dab4ef0597d136af8b58b25eee",
   "uncommittedCandidate": true,
-  "scope": "Reduce repeated root-side snapshot parsing and deterministic payload encoding; cache exact bounded input per worker thread and return independent values. Preserve fresh signature, device, peer, program and state verification, original transport/schema, CPU data, Java behavior and inherited single-mount behavior. Keep original detector and its 2.50 threshold. Full application acceptance remains pending.",
+  "scope": "Same runtime logic as installed v8; compare original Release ThinLTO and compiled-out diagnostic work with matching Release status tools and boot loaders. Keep every authorization check, full CPU/property state, configuration and original detector/clock/sampling/2.50 rule. This is a build variant experiment, not an accepted timing fix.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.7-debug",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.7-debug",
-    "NATIVEPROFILE_AUTH_VARIANT": "debug",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.7-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.7",
+    "NATIVEPROFILE_AUTH_VARIANT": "release",
     "NATIVEPROFILE_AUTH_VERSION_CODE": "157"
   },
   "files": [
@@ -858,14 +858,14 @@
     {
       "path": "tools/cloud-runtime-build.py",
       "origin": "tools/cloud-runtime-build.py",
-      "bytes": 7309,
-      "sha256": "1d936f8a94c5d8491c4853188d2d50b9c7d364210ae591841222f0c90d4e79dd"
+      "bytes": 8856,
+      "sha256": "3dd59fa11ed1f61c40feac303c5565d77359fa896966c9534452bdec1741f04f"
     },
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 3289,
-      "sha256": "dcc67ebc3080e1363ce027a23df196f31c8e79a3116989baa63a9f2a35513eed"
+      "bytes": 3542,
+      "sha256": "a567b72cbd2af6735e4a0d054d707035d0f2001b63115533a6abf0241ab80009"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -938,6 +938,12 @@
       "origin": "android_version_sync.hpp",
       "bytes": 2563,
       "sha256": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706"
+    },
+    {
+      "path": "runtime-check/nativeprofile/auth_loader.cpp",
+      "origin": "auth_loader.cpp",
+      "bytes": 1796,
+      "sha256": "17dc2e45e00700e5384e97ff5d190595476e5e12776d6dd1832b660db828b329"
     },
     {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
