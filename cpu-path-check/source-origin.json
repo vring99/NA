@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "source_repository": "https://gitee.com/vring9/root-hide-manger",
+  "source_branch": "master-dev",
+  "source_head": "e0e40de2a5c345d39875b06328da326828dd72db",
+  "source_state": "selected current working-tree files, including uncommitted actual file-view changes",
+  "scope": "existing CPU requested-path reads with preserved original checks, explicit empty values and tracked relative directory FDs",
+  "seccomp_used": false,
+  "complete_directory_backend": false,
+  "production_integrated": false,
+  "duck_acceptance": false,
+  "files": {
+    "file-view/na_file_view.c": {
+      "source": "moudule-lib/nativeprofile/file-view/na_file_view.c",
+      "sha256": "5de60d8a8ff6c062fcbd29b92e3d073762754d7a5d201cca6705fd9bfeb7ab58",
+      "bytes": 42876
+    },
+    "file-view/na_file_view_protocol.h": {
+      "source": "moudule-lib/nativeprofile/file-view/na_file_view_protocol.h",
+      "sha256": "276252ce3e9a917d02abebefbd9cfb250778e11d4978542dbe1ddadda52e2f6b",
+      "bytes": 3542
+    },
+    "file-view/cpu-path.h": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path.h",
+      "sha256": "23abcfefe24cfaf5c40410d3c0d60061da63352b3fe73bbbe8ad32a1a012977c",
+      "bytes": 2503
+    },
+    "file-view/cpu-path-probe.cpp": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path-probe.cpp",
+      "sha256": "824ec2733c137b6f7120b037c4f6eeaeacc981e4ec5b7bf4dd674f60de99820d",
+      "bytes": 11297
+    },
+    "file-view/cpu-path-tests.c": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path-tests.c",
+      "sha256": "933b2e9693b32b3eb2e52ab6151cc306912041fedca96737d16322ab04960bc0",
+      "bytes": 2545
+    },
+    "file-view/cpu-path-candidate.Makefile": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path-candidate.Makefile",
+      "sha256": "9821829f6fbd0829dcbda5623b88df3b4141c1287c1eba1d133c1af1d3ec29ee",
+      "bytes": 75
+    },
+    "file-view/cpu-path-cloud-build.sh": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path-cloud-build.sh",
+      "sha256": "5f54aa9203b26d2980c73bae32054d685c95301cfbd587f840cc36db1fb573aa",
+      "bytes": 2507
+    },
+    "file-view/cpu-path-verify.py": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path-verify.py",
+      "sha256": "0ddde293ee63ffea81f47e07565603547d6003564d901c159d0a0a19c547245f",
+      "bytes": 2249
+    },
+    "file-view/cpu-path-cloud.yml": {
+      "source": "moudule-lib/nativeprofile/file-view/cpu-path-cloud.yml",
+      "sha256": "423e7ca96134fd27cbc5379144e4d73e0e4269aaff61e0f388f8ce14a7a505f1",
+      "bytes": 3792
+    },
+    "runtime/file-view.hpp": {
+      "source": "moudule-lib/nativeprofile/runtime/file-view.hpp",
+      "sha256": "3af433543cf3ec4935cc8454d275e167fc49e6d2f88618602ce2392c863a3ddc",
+      "bytes": 13632
+    },
+    "cpu-directory/fixture-child.hpp": {
+      "source": "moudule-lib/nativeprofile/cpu-directory/fixture-child.hpp",
+      "sha256": "11e58a8af261cf24c581da41fb728f60afbe7fd9ddfb27af856bd6e3c5e3d6ac",
+      "bytes": 3484
+    },
+    "cpu_artifacts.py": {
+      "source": "moudule-lib/nativeprofile/cpu_artifacts.py",
+      "sha256": "379b5612563164ba9431615bb3e478f635b7f3287caea6efd5465a79198872b9",
+      "bytes": 14874
+    }
+  },
+  "environment_lock_sha": "0602127300cb0ebbe9aa257b25f90d3f2a6ec176",
+  "prepare_script_sha": "c6c0b253d6f5efbf681f58f502387582766857c2"
+}

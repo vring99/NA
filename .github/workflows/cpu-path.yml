@@ -1,0 +1,75 @@
+name: CPU path backend candidate
+run-name: Actual CPU path reads without a CPU mount
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: na-cpu-path-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NA_CPU_PATH_IMAGE: ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee
+    steps:
+      - name: Check out exact scoped backend source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source snapshot
+        run: |
+          mkdir -p artifacts cpu-path-check/artifacts
+          cd cpu-path-check
+          sha256sum -c source-inputs.sha256
+          cp source-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Check the actual kernel path helper and memory bounds
+        run: |
+          set -o pipefail
+          gcc -std=c11 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror \
+            cpu-path-check/file-view/cpu-path-tests.c -o cpu-path-check/artifacts/cpu-path-tests
+          cpu-path-check/artifacts/cpu-path-tests | tee cpu-path-check/artifacts/path-tests.log
+          gcc -std=c11 -D_GNU_SOURCE -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -Wall -Wextra -Werror cpu-path-check/file-view/cpu-path-tests.c \
+            -o cpu-path-check/artifacts/cpu-path-tests-sanitized
+          cpu-path-check/artifacts/cpu-path-tests-sanitized | tee cpu-path-check/artifacts/path-tests-sanitized.log
+      - name: Prepare the fixed NDK
+        run: |
+          NA_CPU_PATH_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_CPU_PATH_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          printf 'NA_CPU_PATH_NDK=%s\n' "$NA_CPU_PATH_NDK" >> "$GITHUB_ENV"
+      - name: Compile actual Android CPU open clients
+        run: |
+          for target in aarch64-linux-android29 armv7a-linux-androideabi29; do
+            "$NA_CPU_PATH_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" \
+              --target="$target" -std=c++17 -O2 -Wall -Wextra -Werror -static-libstdc++ \
+              -fPIE -pie -Wl,-z,max-page-size=16384 cpu-path-check/file-view/cpu-path-probe.cpp \
+              -o "cpu-path-check/artifacts/cpu-path-probe-$target"
+          done
+      - name: Restore the original official generation-6 environment
+        run: python3 ci/prepare-official.py "$RUNNER_TEMP/na-cpu-path-env"
+      - name: Pull the pinned compiler environment
+        run: docker pull "$NA_CPU_PATH_IMAGE"
+      - name: Compile the actual file-view backend extension
+        run: |
+          docker run --rm --user 0 --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --mount "type=bind,source=$RUNNER_TEMP/na-cpu-path-env,target=/kernel-env" \
+            --env NA_CPU_PATH_SOURCE=/workspace/cpu-path-check --env NA_CPU_PATH_ENV=/kernel-env \
+            "$NA_CPU_PATH_IMAGE" /workspace/cpu-path-check/file-view/cpu-path-cloud-build.sh
+      - name: Verify the actual original-ABI module
+        run: python3 cpu-path-check/file-view/cpu-path-verify.py --output cpu-path-check/artifacts
+      - name: Retain compiler output and exact diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-cpu-path-candidate-${{ github.run_number }}
+          path: |
+            cpu-path-check/artifacts/
+            artifacts/environment-verification.json
+          retention-days: 14
+          if-no-files-found: error
