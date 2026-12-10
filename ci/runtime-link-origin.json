@@ -1,9 +1,9 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "32182113a413df70e4ba6a9ed99498596a797217",
+  "owningHead": "510959f61f92b8fb7b1420ef01ccf716f1f70c1c",
   "uncommittedCandidate": true,
-  "scope": "Cache two bounded exact decoded signed-receipt generations while retaining current signature/key, size limits, caller device/state/program checks, independent JSON outputs and all 174 CPU records. Nonblocking global data guards preserve fork fallback without adding TLS destructor lifetime. Final real-Ed25519 Android fixture passes 182 checks; both ABI fixtures compile. Same-boot ABBA warm root verification median 1999us to 139us is component evidence only. Cold samples and an 8257us RPC spike remain explicit; original whole-application 2.50 acceptance is pending. Build original Release ThinLTO and all matching tools; do not publish Debug.",
+  "scope": "Reduce first-process decoding work through original-schema compact ASCII wrappers with full-parser fallback; preserve signature/key/size/binding checks and independent data ownership. Publish each original initialization status frame in one send without changing authentication, frame bytes, rollback, deadlines, app clocks, original detector or full 174 CPU states. Same-CPU cold function and actual channel protocol checks are component evidence only. Whole-application acceptance must use three groups of ten fresh original requests with every ratio below 2.10, leaving room below 2.50. Keep original Release ThinLTO and all matching root tools; never publish a Debug runtime.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -162,14 +162,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/auth_protocol.hpp",
       "origin": "runtime/auth_protocol.hpp",
-      "bytes": 10144,
-      "sha256": "07155bad7311b2856f2c00c230e39aee55da33818438509ca222d2d43b86d837"
+      "bytes": 10165,
+      "sha256": "089d436b45c6b9bf94c3cbf05e7a08c42b16dfb851294a0f528484f8b3be9b52"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache.hpp",
       "origin": "runtime/cache.hpp",
-      "bytes": 5560,
-      "sha256": "822c311f6a5ab3972953debd06a35dc505d6a0f4860d93b4518d9cc458d6cbb6"
+      "bytes": 5590,
+      "sha256": "93b309cd3a6509d7e007d0ac03a1a0e1eb6ddc2019e1349f8674896dc2df7b0e"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_client.cpp",
@@ -192,8 +192,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cache_ipc.hpp",
       "origin": "runtime/cache_ipc.hpp",
-      "bytes": 2835,
-      "sha256": "ce936caa7dd2f46d5fd70a733197154d479f9758564890c87b98939bdc5eb0be"
+      "bytes": 2852,
+      "sha256": "71a491e23abce9e5112dbcdcc50c9d9ea07e9bd0d6bcae7b1d3870390e54525d"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_store.hpp",
@@ -228,8 +228,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/initialization-channel.hpp",
       "origin": "runtime/initialization-channel.hpp",
-      "bytes": 17068,
-      "sha256": "420a4905cfa2db139488f5127823d53a93e96a1c1c962e12fc1dccf3c4138786"
+      "bytes": 17162,
+      "sha256": "29ef8056c4d77b2190d2bd3af2c95d2eb51e191a889e296544cc199c1a9485e6"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/initialization_session.hpp",
@@ -864,8 +864,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 4307,
-      "sha256": "79ab4c77ff57b0eb52fa6c09002ce3080c1710b7d6904969b17c89c8846c6fbd"
+      "bytes": 5157,
+      "sha256": "544713d94d93e1f337555cb0b2c100f4054067791c7f6db24a93972412e3bd00"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 2594,
-      "sha256": "108d43441a4042bfa03a7f3d95e6d71cc9f6585d79c5bc972ff2fada61d3049f"
+      "bytes": 2644,
+      "sha256": "7a09c7d47b70b8e2d1ddbf4f07c0e724ac0a37d499fdf96ce0111f6b0f11e674"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 11003,
-      "sha256": "8c9f28855c4a3b5caaf3d63543a72b86cc7eb0ed9ef9fa3a330d57f4de2eed63"
+      "bytes": 11194,
+      "sha256": "7e919ecc7600683f8b13bb348548de44b1c401379aca8a761fa47bbd2b5eaf55"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -940,6 +940,12 @@
       "sha256": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706"
     },
     {
+      "path": "runtime-check/nativeprofile/compact_json.hpp",
+      "origin": "compact_json.hpp",
+      "bytes": 4313,
+      "sha256": "5f864aa235bd9ad7b4a660e9f65a91abfe26bc9a1bd71660f5d67b4d5e9906ff"
+    },
+    {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",
       "origin": "auth_loader.cpp",
       "bytes": 1796,
@@ -954,14 +960,14 @@
     {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
       "origin": "test-runtime-baseline.py",
-      "bytes": 4767,
-      "sha256": "82c548c6ef14420beb8adc423d98626c75c569ed65f7b5fcd4d38cf449ef8c9d"
+      "bytes": 5438,
+      "sha256": "0968354bfdfeaa73718942d4441468ac1f8863ddea5fffb81224d7feed4707b7"
     },
     {
       "path": "runtime-check/nativeprofile/test-parsed-snapshot-cache.py",
       "origin": "test-parsed-snapshot-cache.py",
-      "bytes": 12693,
-      "sha256": "195d5c2120c13a56bd27fe60c082b88049b1fb70856f03cfb96b77ac28c47443"
+      "bytes": 12721,
+      "sha256": "bb54d10b615387d6aa2705d895aceed180bbccdaa06adb6d465cb77a96adb05b"
     },
     {
       "path": "runtime-check/nativeprofile/probe/snapshot-verify-reference.hpp",
@@ -998,6 +1004,36 @@
       "origin": "probe/signed-claims-reference.hpp",
       "bytes": 1618,
       "sha256": "5a9e3e4dad09bbd7bb084ef3d2a07ee117c849fadf1bb55ffde1a5ec81b5e42f"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-compact-json.py",
+      "origin": "test-compact-json.py",
+      "bytes": 2375,
+      "sha256": "896e726f2b50dc20c599fb1dd057a29786d8f32b90ea01fa1a6918fc241b1ad0"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/compact-json-host.cpp",
+      "origin": "probe/compact-json-host.cpp",
+      "bytes": 5659,
+      "sha256": "da4bacef82a4a5bd39ce4bc3bc442121deb4509cc8063ecd42f064fc19cfba0d"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-initialization-channel.py",
+      "origin": "test-initialization-channel.py",
+      "bytes": 2785,
+      "sha256": "b13db2a8ecf2a5ca094b29c091664227a60fc07c0539e4e2ed7caaf5968c7668"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/initialization-channel.cpp",
+      "origin": "probe/initialization-channel.cpp",
+      "bytes": 18439,
+      "sha256": "0db34fa1b942821806d4734fdbe78b9b0d645bcfe8a3b462eb98bafeb129e5b4"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/snapshot-cold.cpp",
+      "origin": "probe/snapshot-cold.cpp",
+      "bytes": 3223,
+      "sha256": "3e1c3b567bbfb554a9e0e4828aa4e418b071087d35cd65caa3d249b678009ea5"
     }
   ]
 }

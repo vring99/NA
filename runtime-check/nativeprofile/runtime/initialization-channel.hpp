@@ -251,24 +251,26 @@ class Channel {
             (value == 1 || value == -1);
     }
 
-    /** Publish a worker snapshot or one restricted app acknowledgement; a failed write never implies success. */
+    /** Send one complete snapshot or restricted acknowledgement together, retaining exact wire bytes and the total deadline. */
     void publish_word(int32_t *address, int32_t value) {
         if (failed_) return;
         const auto now = now_ms();
         if (now < 0) { failed_ = true; return; }
         Header header{magic, version, app_ ? update : snapshot,
             static_cast<uint32_t>(app_ ? sizeof(Update) : sizeof(State))};
+        unsigned char frame[sizeof(Header) + sizeof(State)];
+        std::memcpy(frame, &header, sizeof(header));
         if (app_) {
             const auto offset = reinterpret_cast<uintptr_t>(address) - reinterpret_cast<uintptr_t>(state_);
             if (offset > UINT32_MAX || !acknowledgement(static_cast<uint32_t>(offset), value)) {
                 failed_ = true; return;
             }
             Update payload{static_cast<uint32_t>(offset), value};
-            if (transfer(&header, sizeof(header), true, now + 500))
-                transfer(&payload, sizeof(payload), true, now + 500);
-        } else if (transfer(&header, sizeof(header), true, now + 500)) {
-            transfer(state_, sizeof(State), true, now + 500);
+            std::memcpy(frame + sizeof(header), &payload, sizeof(payload));
+        } else {
+            std::memcpy(frame + sizeof(header), state_, sizeof(State));
         }
+        transfer(frame, sizeof(header) + header.bytes, true, now + 500);
     }
 
     /** Read only the peer's allowed frame type and keep locally owned acknowledgement words intact. */

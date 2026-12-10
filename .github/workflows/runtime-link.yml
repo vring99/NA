@@ -60,6 +60,11 @@ jobs:
           set -o pipefail
           python3 runtime-check/nativeprofile/test-signed-claims-cache.py --compiler g++ --c-compiler gcc \
             --output artifacts/signed-receipt-cache 2>&1 | tee artifacts/signed-receipt-cache.log
+      - name: Check uncached compact JSON decoding against the original parser
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-compact-json.py --compiler g++ \
+            --output artifacts/compact-json 2>&1 | tee artifacts/compact-json.log
       - name: Prepare pinned Android NDK
         run: |
           NA_RUNTIME_NDK="$ANDROID_HOME/ndk/27.2.12479018"
@@ -69,6 +74,13 @@ jobs:
           test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
           "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version > artifacts/compiler.txt
+      - name: Compile actual initialization channel checks for both Android ABIs
+        run: |
+          NA_CHANNEL_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          python3 runtime-check/nativeprofile/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
+            --target aarch64-linux-android26 --output artifacts/channel-arm64
+          python3 runtime-check/nativeprofile/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
+            --target armv7a-linux-androideabi26 --output artifacts/channel-armv7
       - name: Link the selected runtime variant
         env:
           NA_BUILD_HEADERS: ${{ secrets[inputs.build_secret] }}

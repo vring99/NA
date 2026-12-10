@@ -13,7 +13,7 @@
     "backend_plan.hpp": "98ccc1a9d24c43b036338c9903ec034b020f932715afceb3c350829f94b7a882",
     "build-runtime.ps1": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb",
     "build-apps.ps1": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
-    "runtime/initialization-channel.hpp": "420a4905cfa2db139488f5127823d53a93e96a1c1c962e12fc1dccf3c4138786",
+    "runtime/initialization-channel.hpp": "29ef8056c4d77b2190d2bd3af2c95d2eb51e191a889e296544cc199c1a9485e6",
     "startup_wait.hpp": "de241fe6b44aede431892c465093f24c4d7a87bab1b895cb619c240bedaa820b",
     "runtime/cache_daemon.cpp": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f",
     "process_route.hpp": "affe22d305d3c4b9b5c834d566f8a719d7216f828eef2acb202f4da1878fd0a3",
@@ -29,9 +29,11 @@
     "runtime/cpu-filesystem.hpp": "2161b0fca6aa8fc71b56d9b407713d2dee25508864baae6426e57954de5c2529",
     "runtime/cpu-source-access.hpp": "9ea9911ffd89def0e8620898e681df228ebf42c0b09a62d459f15e4625814c7a",
     "runtime/cpu-filesystem-view.hpp": "c69f76d62d998b31ecc5388d1dc648802850cbfcbf69742c02c262ae64e66058",
-    "runtime/cache.hpp": "822c311f6a5ab3972953debd06a35dc505d6a0f4860d93b4518d9cc458d6cbb6",
+    "runtime/cache.hpp": "93b309cd3a6509d7e007d0ac03a1a0e1eb6ddc2019e1349f8674896dc2df7b0e",
     "runtime/cache_client.cpp": "abd1b0e673ba8fd45f23251babdc4d132857e422e627377899fda181f5ab56f9",
-    "runtime/auth_protocol.hpp": "07155bad7311b2856f2c00c230e39aee55da33818438509ca222d2d43b86d837"
+    "runtime/auth_protocol.hpp": "089d436b45c6b9bf94c3cbf05e7a08c42b16dfb851294a0f528484f8b3be9b52",
+    "compact_json.hpp": "5f864aa235bd9ad7b4a660e9f65a91abfe26bc9a1bd71660f5d67b4d5e9906ff",
+    "runtime/cache_ipc.hpp": "71a491e23abce9e5112dbcdcc50c9d9ea07e9bd0d6bcae7b1d3870390e54525d"
   },
   "reviewed_changes": {
     "scope": "Retain accepted startup/Java and visible single-mount CPU fixes; reduce immutable CPU round trips and repeated decoded payload work. Timing acceptance remains pending.",

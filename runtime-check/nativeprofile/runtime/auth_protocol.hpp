@@ -3,6 +3,7 @@
 #include <string>
 #include <cstdint>
 #include "json.hpp"
+#include "compact_json.hpp"
 #include "signature_memo.hpp"
 extern "C" {
 #include "mbedtls/sha256.h"
@@ -165,9 +166,9 @@ inline bool signed_claims(const std::string &envelope, const std::string &public
                           size_t envelope_limit = 90000, size_t payload_limit = 65536) {
     error = "invalid_receipt";
     if (envelope.empty() || envelope.size() > envelope_limit || public_key.size() != 32) return false;
-    /** Decode the unchanged wire schema without caching any signature or caller authorization verdict. */
+    /** Decode the unchanged wire schema in spans; fallback and signature/authorization boundaries remain independent. */
     const auto decode = [&](DecodedSignedReceipt &value) {
-        const auto document = Json::parse(envelope, nullptr, false);
+        const auto document = json_wire::parse(envelope);
         if (!document.is_object() || !document.contains("payload") || !document["payload"].is_string() ||
             !document.contains("signature") || !document["signature"].is_string() ||
             (document.contains("ok") && (!document["ok"].is_boolean() || !document["ok"].get<bool>()))) return false;
@@ -188,7 +189,7 @@ inline bool signed_claims(const std::string &envelope, const std::string &public
             error = "signature_invalid"; return false;
         }
         if (!decoded.claims_parsed) {
-            decoded.claims = Json::parse(payload, nullptr, false);
+            decoded.claims = json_wire::parse(payload);
             decoded.claims_parsed = true;
         }
         claims = decoded.claims;

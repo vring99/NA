@@ -45,12 +45,12 @@ inline bool send_json(int fd,const Json &document,int milliseconds) {
     if (!size || size>kEnvelopeLimit+4096) return false;
     return bytes(fd,&size,sizeof(size),true,milliseconds) && bytes(fd,text.data(),size,true,milliseconds);
 }
-/** Read one size-bounded JSON frame without following filesystem paths or evaluating text. */
+/** Read one size-bounded JSON frame with span decoding for compact scalar wrappers and the original fallback parser. */
 inline bool receive_json(int fd,Json &document,int milliseconds,size_t limit=kEnvelopeLimit+4096) {
     uint32_t size=0;
     if (!bytes(fd,&size,sizeof(size),false,milliseconds) || !size || size>limit) return false;
     std::string text(size,'\0');
     if (!bytes(fd,text.data(),size,false,milliseconds)) return false;
-    document=Json::parse(text,nullptr,false); return document.is_object();
+    document=json_wire::parse(text); return document.is_object();
 }
 } // namespace nativeprofile::cache

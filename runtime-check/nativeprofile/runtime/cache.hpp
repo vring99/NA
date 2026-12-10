@@ -38,12 +38,12 @@ public:
         parsed_ = {};
         envelope_.clear();
     }
-    /** Reuse only identical bounded input; validate every new payload before retaining immutable data. */
+    /** Reuse only identical bounded input; decode canonical wrappers in spans and validate every new payload. */
     const ParsedSnapshotWire *read(const std::string &envelope) {
         if (ready_ && envelope_ == envelope) return &parsed_;
         clear();
         if (envelope.size() > kEnvelopeLimit) return nullptr;
-        auto wire = Json::parse(envelope, nullptr, false);
+        auto wire = json_wire::parse_snapshot(envelope);
         if (!wire.is_object() || !wire.contains("installation") || !wire["installation"].is_string() ||
             !wire.contains("payload") || !valid_payload(wire["payload"])) return nullptr;
         auto revision = auth::sha256(wire["payload"].dump());
@@ -55,7 +55,7 @@ public:
     }
 };
 
-/** Verify the device-bound signature on every call; optional root-only reuse covers parsed data alone. */
+/** Verify the device-bound signature on every call; compact decoding and optional root-only reuse retain full payload validation. */
 inline bool verify(const std::string &envelope, const std::string &key, const auth::Binding &binding,
                    Snapshot &snapshot, std::string &error, ParsedSnapshotCache *parsed_cache = nullptr) {
     snapshot = {}; error = "cache_invalid";
@@ -69,7 +69,7 @@ inline bool verify(const std::string &envelope, const std::string &key, const au
         parsed = parsed_cache->read(envelope);
         if (!parsed) return false;
     } else {
-        uncached = Json::parse(envelope, nullptr, false);
+        uncached = json_wire::parse_snapshot(envelope);
         if (!uncached.is_object() || !uncached.contains("installation") || !uncached["installation"].is_string() ||
             !uncached.contains("payload") || !valid_payload(uncached["payload"])) return false;
     }

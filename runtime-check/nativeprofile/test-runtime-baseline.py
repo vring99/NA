@@ -91,5 +91,17 @@ class RuntimeBaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'auth_protocol.hpp'):
             verify_baseline(self.root)
 
+    def test_stale_compact_json_decoder(self):
+        """Reject missing or changed cold-parser helpers instead of accepting an incomplete runtime source closure."""
+        (self.root / 'compact_json.hpp').write_bytes(b'old startup decoder')
+        with self.assertRaisesRegex(ValueError, 'compact_json.hpp'):
+            verify_baseline(self.root)
+
+    def test_missing_snapshot_transport(self):
+        """Reject a source bundle missing the JSON frame receiver that invokes the new decoder."""
+        (self.root / 'runtime/cache_ipc.hpp').unlink()
+        with self.assertRaisesRegex(ValueError, 'cache_ipc.hpp'):
+            verify_baseline(self.root)
+
 if __name__ == '__main__':
     unittest.main()

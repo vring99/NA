@@ -39,6 +39,7 @@ def main():
     fixture = r'''
 #include "profile.hpp"
 #include "cpu_data.hpp"
+#include "compact_json.hpp"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
