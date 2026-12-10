@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include <linux/module.h>
 #include <linux/err.h>
+#include <linux/capability.h>
 #include <linux/file.h>
 #include <linux/fs.h>
 #include <linux/mount.h>
@@ -62,13 +63,15 @@ static struct inode *na_cpu_fs_inode(struct super_block *super, const struct na_
 /** Resolve a complete configured child without constructing or pinning a separate population of dentries. */
 static struct dentry *na_cpu_fs_lookup(struct inode *directory, struct dentry *dentry, unsigned int flags)
 {
-    const struct na_cpu_directory_tree *tree = directory->i_sb->s_fs_info;
+    const struct na_cpu_directory_tree *tree = smp_load_acquire(&directory->i_sb->s_fs_info);
     const char *parent = directory->i_private;
     struct na_cpu_directory_view view;
     char relative[NA_CPU_DIRECTORY_MAX_PATH + 1U];
     size_t prefix = strlen(parent);
     struct inode *inode;
     int result;
+    if (!tree)
+        return ERR_PTR(-ENODATA);
     if (prefix >= NA_CPU_DIRECTORY_MAX_PATH ||
         dentry->d_name.len > NA_CPU_DIRECTORY_MAX_PATH - prefix - (prefix ? 1U : 0U))
         return ERR_PTR(-ENAMETOOLONG);
@@ -101,11 +104,13 @@ static const struct inode_operations na_cpu_fs_directory_operations = {
 static int na_cpu_fs_iterate(struct file *file, struct dir_context *context)
 {
     struct inode *inode = file_inode(file);
-    const struct na_cpu_directory_tree *tree = inode->i_sb->s_fs_info;
+    const struct na_cpu_directory_tree *tree = smp_load_acquire(&inode->i_sb->s_fs_info);
     const char *path = inode->i_private;
     unsigned int *identities = NULL;
     size_t needed = 0, index;
     int result;
+    if (!tree)
+        return -ENODATA;
     if (!dir_emit_dots(file, context))
         return 0;
     result = na_cpu_directory_children(tree, path, NULL, 0, &needed);
@@ -184,13 +189,13 @@ static int na_cpu_fs_fill_super(struct super_block *super, void *data, int silen
     return 0;
 }
 
-/** Accept only the module's explicit snapshot construction; this interface never routes or covers a system pathname. */
+/** Let the normal privileged mount API establish real filesystem labels before the root control attaches any configured data. */
 static struct dentry *na_cpu_fs_mount(struct file_system_type *type, int flags,
                                     const char *name, void *data)
 {
-    if (!(flags & SB_KERNMOUNT))
+    if (!capable(CAP_SYS_ADMIN))
         return ERR_PTR(-EPERM);
-    return mount_nodev(type, flags, NULL, na_cpu_fs_fill_super);
+    return mount_nodev(type, flags, data, na_cpu_fs_fill_super);
 }
 
 static struct file_system_type na_cpu_fs_type = {
@@ -242,6 +247,40 @@ int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree)
 failed:
     put_unused_fd(descriptor);
     kern_unmount(mount);
+    return result;
+}
+
+/** Publish a copied generation to the exact empty filesystem root; no source path, mount identity or label is substituted. */
+int na_cpu_filesystem_attach(const struct na_cpu_directory_tree *tree, int root_fd)
+{
+    struct na_cpu_directory_tree *copy = NULL;
+    struct super_block *super;
+    struct file *root;
+    int result;
+    if (!tree)
+        return -ENODATA;
+    root = fget(root_fd);
+    if (!root)
+        return -EBADF;
+    super = file_inode(root)->i_sb;
+    if (super->s_type != &na_cpu_fs_type || root->f_path.dentry != super->s_root ||
+        !S_ISDIR(file_inode(root)->i_mode)) {
+        result = -EINVAL;
+        goto done;
+    }
+    if (READ_ONCE(super->s_fs_info)) {
+        result = -EBUSY;
+        goto done;
+    }
+    result = na_cpu_directory_clone(tree, &copy);
+    if (result)
+        goto done;
+    if (cmpxchg_release(&super->s_fs_info, NULL, copy)) {
+        na_cpu_directory_free(copy);
+        result = -EBUSY;
+    }
+done:
+    fput(root);
     return result;
 }
 

@@ -46,6 +46,11 @@ struct na_cpu_model_status {
     __u32 staged_bytes;
     __s32 staging_error;
 };
+struct na_cpu_model_attach_tree {
+    __u32 version;
+    __s32 root_fd;
+    __u32 reserved[2];
+};
 
 /* This independent device does not bind a PID or route a system path. */
 #define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
@@ -59,4 +64,6 @@ struct na_cpu_model_status {
 #define NA_CPU_MODEL_STATUS _IOR(0xBD, 0x09, struct na_cpu_model_status)
 /* Return an ordinary CLOEXEC directory FD to a copied, configured-only read-only snapshot. */
 #define NA_CPU_MODEL_OPEN_TREE _IO(0xBD, 0x0A)
+/* Initialize one empty filesystem created by the normal mount API with its real mount labels. */
+#define NA_CPU_MODEL_ATTACH_TREE _IOW(0xBD, 0x0B, struct na_cpu_model_attach_tree)
 #endif

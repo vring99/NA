@@ -227,6 +227,7 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
     void __user *argument = (void __user *)value;
     struct na_cpu_directory_transaction_status observed;
     struct na_cpu_model_status status;
+    struct na_cpu_model_attach_tree attach;
     long result = -ENOTTY;
     if (!na_cpu_model_admin())
         return -EPERM;
@@ -274,6 +275,14 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
         result = value ? -EINVAL :
             na_cpu_filesystem_open(na_cpu_directory_transaction_tree(session->transaction));
         break;
+    case NA_CPU_MODEL_ATTACH_TREE:
+        if (copy_from_user(&attach, argument, sizeof(attach)))
+            result = -EFAULT;
+        else if (attach.version != NA_CPU_MODEL_VERSION || attach.reserved[0] || attach.reserved[1])
+            result = -EINVAL;
+        else
+            result = na_cpu_filesystem_attach(na_cpu_directory_transaction_tree(session->transaction), attach.root_fd);
+        break;
     }
     mutex_unlock(&session->lock);
     return result;
@@ -313,6 +322,7 @@ static int __init na_cpu_model_init(void)
     BUILD_BUG_ON(sizeof(struct na_cpu_model_entry) != 148);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_list) != 40);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_status) != 32);
+    BUILD_BUG_ON(sizeof(struct na_cpu_model_attach_tree) != 16);
     result = na_cpu_filesystem_init();
     if (result)
         return result;

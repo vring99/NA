@@ -19,9 +19,11 @@
 #include <string>
 #include <sys/fsuid.h>
 #include <sys/ioctl.h>
+#include <sys/mount.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/vfs.h>
+#include <sys/xattr.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -29,9 +31,13 @@
 static_assert(sizeof(na_cpu_model_record) == 40 && sizeof(na_cpu_model_query) == 32, "fixed record/query ABI");
 static_assert(sizeof(na_cpu_model_read) == 48 && sizeof(na_cpu_model_list) == 40, "fixed read/list ABI");
 static_assert(sizeof(na_cpu_model_entry) == 148 && sizeof(na_cpu_model_status) == 32, "fixed entry/status ABI");
+static_assert(sizeof(na_cpu_model_attach_tree) == 16, "fixed normal-mount attachment ABI");
 
 namespace {
 unsigned checks = 0, failures = 0;
+uid_t filesystem_uid = 65534;
+gid_t filesystem_gid = 65534;
+std::string filesystem_context;
 struct Fd {
     int value;
     /** Own only this test's control descriptor; close it on every ordinary return. */
@@ -176,12 +182,23 @@ void filesystem_directory(int root, const std::string &path, const std::map<std:
     closedir(directory);
 }
 
-/** Exercise configured nodes through ordinary VFS calls in a self-created lower-UID child with the inherited SELinux domain. */
+/** Exercise real VFS calls in an owned child, optionally copying a supplied ordinary-app identity without touching that application. */
 int filesystem_child(int root, pid_t parent, const std::string &name, const nlohmann::ordered_json &nodes) {
     if (!nativeprofile::cpu_directory::fixture::bind_parent(parent) || unshare(CLONE_NEWNS) ||
-        !close_except_tree(root) || setgroups(0, nullptr) || setresgid(65534, 65534, 65534) ||
-        setresuid(65534, 65534, 65534) ||
+        !close_except_tree(root)) return 30;
+    if (setgroups(0, nullptr) || setresgid(filesystem_gid, filesystem_gid, filesystem_gid) ||
+        setresuid(filesystem_uid, filesystem_uid, filesystem_uid) ||
         !nativeprofile::cpu_directory::fixture::bind_parent(parent)) return 30;
+    if (!filesystem_context.empty()) {
+        Fd context(open("/proc/self/attr/current", O_WRONLY | O_CLOEXEC));
+        if (context.value < 0 ||
+            write(context.value, filesystem_context.data(), filesystem_context.size()) !=
+                static_cast<ssize_t>(filesystem_context.size())) return 31;
+        std::ifstream observed("/proc/self/attr/current"); std::string actual;
+        std::getline(observed, actual, '\0');
+        while (!actual.empty() && actual.back() == '\n') actual.pop_back();
+        if (actual != filesystem_context) return 32;
+    }
     checks = failures = 0;
     const auto tree = expected_tree(nodes);
     struct statfs filesystem{};
@@ -229,8 +246,9 @@ int filesystem_child(int root, pid_t parent, const std::string &name, const nloh
               "VFS relative open from actual cwd");
         break;
     }
-    std::printf("filesystem_profile=%s records=%zu checks=%u failures=%u abi_bits=%zu application_domain_reproduced=false\n",
-                name.c_str(), nodes.size(), checks, failures, sizeof(void *) * 8);
+    std::printf("filesystem_profile=%s records=%zu checks=%u failures=%u abi_bits=%zu uid=%u context_copied=%s actual_art_process=false\n",
+                name.c_str(), nodes.size(), checks, failures, sizeof(void *) * 8, getuid(),
+                filesystem_context.empty() ? "false" : "true");
     std::fflush(stdout);
     return failures ? 1 : 0;
 }
@@ -249,8 +267,35 @@ void filesystem_profile(const char *device, const std::string &name, const nlohm
     check(!call(control.value, NA_CPU_MODEL_COMMIT), "VFS commit");
     check(call(control.value, NA_CPU_MODEL_OPEN_TREE, reinterpret_cast<void *>(uintptr_t(1))) == -EINVAL,
           "VFS snapshot rejects unexpected arguments");
-    Fd root(call(control.value, NA_CPU_MODEL_OPEN_TREE));
-    check(root.value >= 0, "VFS snapshot directory descriptor");
+    {
+        Fd internal(call(control.value, NA_CPU_MODEL_OPEN_TREE));
+        check(internal.value >= 0, "VFS internal snapshot remains available");
+    }
+    char folder[] = "/data/local/tmp/na-cpu-labeled-XXXXXX";
+    char *created = mkdtemp(folder);
+    check(created != nullptr, "VFS private mountpoint");
+    if (!created) return;
+    const int mounted = mount("na_cpu_directory", folder, "na_cpu_directory",
+        MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, "context=u:object_r:system_file:s0");
+    const int mount_error = errno;
+    check(!mounted, "VFS normal mount with real context");
+    if (mounted) {
+        std::fprintf(stderr, "normal_mount_errno=%d\n", mount_error);
+        rmdir(folder);
+        return;
+    }
+    Fd root(open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+    check(root.value >= 0, "VFS normally mounted root descriptor");
+    na_cpu_model_attach_tree attach{NA_CPU_MODEL_VERSION, root.value, {0, 0}};
+    check(root.value >= 0 && !call(control.value, NA_CPU_MODEL_ATTACH_TREE, &attach), "VFS attach whole committed image");
+    check(root.value >= 0 && call(control.value, NA_CPU_MODEL_ATTACH_TREE, &attach) == -EBUSY,
+          "VFS cannot replace an attached live tree");
+    char label[128]{};
+    const auto label_size = root.value >= 0 ? fgetxattr(root.value, "security.selinux", label, sizeof(label)) : -1;
+    check(label_size > 0 && std::string(label, strnlen(label, sizeof(label))) == "u:object_r:system_file:s0",
+          "VFS actual mount label readback");
+    check(!umount2(folder, MNT_DETACH), "VFS detach only owned mountpoint");
+    check(!rmdir(folder), "VFS reclaim private mountpoint");
     if (root.value < 0) return;
     const int descriptor_flags = fcntl(root.value, F_GETFD);
     check(descriptor_flags >= 0 && (descriptor_flags & FD_CLOEXEC), "VFS snapshot descriptor is CLOEXEC");
@@ -386,7 +431,7 @@ void permissions(int fd, const char *device) {
             } else if (setgroups(0, nullptr) || setresgid(65534, 65534, 65534) || setresuid(65534, 65534, 65534)) _exit(12);
             const unsigned long commands[] = {NA_CPU_MODEL_BEGIN, NA_CPU_MODEL_ADD, NA_CPU_MODEL_COMMIT, NA_CPU_MODEL_ABORT,
                     NA_CPU_MODEL_CLEAR, NA_CPU_MODEL_QUERY, NA_CPU_MODEL_READ, NA_CPU_MODEL_LIST, NA_CPU_MODEL_STATUS,
-                    NA_CPU_MODEL_OPEN_TREE};
+                    NA_CPU_MODEL_OPEN_TREE, NA_CPU_MODEL_ATTACH_TREE};
             for (unsigned long command : commands)
                 if (call(fd, command) != -EPERM) _exit(13);
             const int other = open(device, O_RDWR | O_CLOEXEC);
@@ -430,10 +475,22 @@ std::string mounts() { std::ifstream stream("/proc/self/mountinfo"); std::ostrin
 
 /** Exercise the model and explicit configured-tree FDs; no target app or production CPU path is selected. */
 int main(int argc, char **argv) {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 6) return 2;
+    if (argc == 6) {
+        char *end = nullptr; errno = 0; const auto uid = std::strtoul(argv[3], &end, 10);
+        if (errno || !end || *end || uid < 10000 || uid > 199999) return 8;
+        filesystem_uid = static_cast<uid_t>(uid);
+        errno = 0; const auto gid = std::strtoul(argv[4], &end, 10);
+        if (errno || !end || *end || gid != uid) return 9;
+        filesystem_gid = static_cast<gid_t>(gid);
+        filesystem_context = argv[5];
+        if (filesystem_context.rfind("u:r:untrusted_app", 0) != 0 ||
+            filesystem_context.size() > 255 || filesystem_context.find('\n') != std::string::npos) return 10;
+    }
     nlohmann::ordered_json fixtures;
     try { std::ifstream input(argv[2]); input >> fixtures; } catch (...) { return 3; }
     if (!fixtures.is_object() || fixtures.empty()) return 4;
+    if (unshare(CLONE_NEWNS) || mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr)) return 11;
     const auto before_mounts = mounts();
     const int seccomp_before = prctl(PR_GET_SECCOMP), nnp_before = prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0);
     Fd control(open(argv[1], O_RDWR | O_CLOEXEC)), independent(open(argv[1], O_RDWR | O_CLOEXEC));

@@ -13,4 +13,7 @@ void na_cpu_filesystem_exit(void);
 /** Return a CLOEXEC directory FD to an independent committed snapshot; original-source delegation is not supplied here. */
 int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree);
 
+/** Initialize an empty, normally mounted instance exactly once; the mount API remains responsible for its real LSM labels. */
+int na_cpu_filesystem_attach(const struct na_cpu_directory_tree *tree, int root_fd);
+
 #endif

@@ -1,4 +1,4 @@
-"""Build the independent CPU directory core and cleanup tests without seccomp; never install or contact a device."""
+"""Build the CPU directory core, cleanup tests and VFS client without seccomp; never install or contact a device."""
 import argparse
 import hashlib
 import json
@@ -88,7 +88,7 @@ def build(root, ndk, output, catalog):
         'fixture_records': {name: len(nodes) for name, nodes in data.items()},
         'artifacts': artifacts, 'build_steps': len(records),
         'limitations': [
-            'Only portable model, transaction/client-ABI and owned-process cleanup tests are built.',
+            'Only portable model, transaction/client-ABI, explicit-tree VFS client and owned-process cleanup tests are built.',
             'The seccomp experiments are excluded by the user and are not a production backend candidate.',
             'This build does not route an application filesystem call or implement a kernel directory backend.',
             'No production package, phone installation, original Duck acceptance or security-level claim is generated.'
