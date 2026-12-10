@@ -1,0 +1,100 @@
+name: Independent CPU directory model
+run-name: CPU directory model without seccomp
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: na-cpu-directory-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  host-and-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: directory-model
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact public inputs
+        run: |
+          mkdir -p artifacts/host
+          sha256sum -c source-inputs.sha256 | tee artifacts/host/source-verification.txt
+          git rev-parse HEAD > artifacts/host/cloud-commit.txt
+          cp source-origin.json cpu-directory/cloud/environments.json artifacts/host/
+      - name: Run core and transaction differential tests with sanitizers
+        run: python3 cpu-directory/cloud/host-test.py --output artifacts/host
+      - name: Prepare pinned Android NDK
+        run: |
+          NA_DIRECTORY_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_DIRECTORY_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          printf 'NA_DIRECTORY_NDK=%s\n' "$NA_DIRECTORY_NDK" >> "$GITHUB_ENV"
+      - name: Compile both Android client ABIs without seccomp
+        run: |
+          python3 cpu-directory/build.py --ndk "$NA_DIRECTORY_NDK" \
+            --catalog catalog.json --output artifacts/android
+      - name: Retain host tests and Android clients
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-directory-model-clients-${{ github.run_number }}
+          path: directory-model/artifacts/
+          retention-days: 14
+          if-no-files-found: error
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi: [android16-6.12, android16-6.12-6]
+    env:
+      NA_DIRECTORY_KMI: ${{ matrix.kmi }}
+      NA_DIRECTORY_IMAGE: ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee
+    defaults:
+      run:
+        shell: bash
+        working-directory: directory-model
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact public inputs
+        run: |
+          mkdir -p "artifacts/$NA_DIRECTORY_KMI"
+          sha256sum -c source-inputs.sha256 | tee "artifacts/$NA_DIRECTORY_KMI/source-verification.txt"
+          git rev-parse HEAD > "artifacts/$NA_DIRECTORY_KMI/cloud-commit.txt"
+          cp source-origin.json cpu-directory/cloud/environments.json "artifacts/$NA_DIRECTORY_KMI/"
+      - name: Restore exact official GKI generation
+        run: |
+          python3 cpu-directory/cloud/prepare-kernel.py --kmi "$NA_DIRECTORY_KMI" \
+            --output "$RUNNER_TEMP/na-directory/$NA_DIRECTORY_KMI" --artifacts "artifacts/$NA_DIRECTORY_KMI"
+      - name: Pull pinned compiler environment
+        run: docker pull "$NA_DIRECTORY_IMAGE"
+      - name: Build with normal export, CRC and CFI checks
+        run: |
+          docker run --rm --user 0 --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --mount "type=bind,source=$RUNNER_TEMP/na-directory/$NA_DIRECTORY_KMI,target=/kernel-env" \
+            --env NA_DIRECTORY_SOURCE=/workspace/directory-model \
+            --env NA_DIRECTORY_KMI="$NA_DIRECTORY_KMI" --env NA_DIRECTORY_ENV=/kernel-env \
+            "$NA_DIRECTORY_IMAGE" /workspace/directory-model/cpu-directory/cloud/build-kernel.sh
+      - name: Verify actual ELF identity, symbol CRCs and CFI
+        run: |
+          python3 cpu-directory/cloud/verify-kernel.py --kmi "$NA_DIRECTORY_KMI" \
+            --artifacts "artifacts/$NA_DIRECTORY_KMI"
+      - name: Retain module and complete diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-directory-model-${{ matrix.kmi }}-${{ github.run_number }}
+          path: directory-model/artifacts/
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "source_repository": "https://gitee.com/vring9/root-hide-manger",
+  "source_branch": "master-dev",
+  "source_head": "e0e40de2a5c345d39875b06328da326828dd72db",
+  "source_state": "allowlisted working-tree snapshot, including uncommitted CPU directory implementation",
+  "scope": "independent CPU directory model; no application system-path routing",
+  "seccomp_used": false,
+  "production_integrated": false,
+  "duck_acceptance": false,
+  "files": {
+    "cpu-directory/model.h": {
+      "sha256": "a23a5bbeda61bde41f4d4b8e8c8095564f40d5060495c021893b2a5b2d48c934",
+      "bytes": 2639,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model.h"
+    },
+    "cpu-directory/model.c": {
+      "sha256": "a9ba3beb4317d2f2a506c684ab524cafe8b1525475641fa9caa61d503229ab22",
+      "bytes": 17047,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model.c"
+    },
+    "cpu-directory/transaction.h": {
+      "sha256": "a9e7cdfbdbb5b3d6c3eefdcff17becafb5c05f672cf181781c76ba7c985b57b2",
+      "bytes": 2687,
+      "source": "moudule-lib/nativeprofile/cpu-directory/transaction.h"
+    },
+    "cpu-directory/transaction.c": {
+      "sha256": "634451617aade09df89902832df657ff6d0997314e67aefb6efd7007daf18d6e",
+      "bytes": 8040,
+      "source": "moudule-lib/nativeprofile/cpu-directory/transaction.c"
+    },
+    "cpu-directory/model-protocol.h": {
+      "sha256": "2cd7298d6204c64c2f587c36eaabd6ff8936897c449bf7fbd4d31b9d8a62cbd1",
+      "bytes": 2028,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model-protocol.h"
+    },
+    "cpu-directory/model-test.cpp": {
+      "sha256": "1862c40d47c480be7777da13c2e523f07ba6e75d85adc7eb97714b0764d4c077",
+      "bytes": 16976,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model-test.cpp"
+    },
+    "cpu-directory/transaction-test.cpp": {
+      "sha256": "e0ec8f389e6e3eb950c08231d01ff85b8ce1416777da2a984e489524dc210983",
+      "bytes": 12771,
+      "source": "moudule-lib/nativeprofile/cpu-directory/transaction-test.cpp"
+    },
+    "cpu-directory/fixture-child.hpp": {
+      "sha256": "11e58a8af261cf24c581da41fb728f60afbe7fd9ddfb27af856bd6e3c5e3d6ac",
+      "bytes": 3484,
+      "source": "moudule-lib/nativeprofile/cpu-directory/fixture-child.hpp"
+    },
+    "cpu-directory/fixture-child-test.cpp": {
+      "sha256": "428bdcdc85f76bae9246a4579674892fcb0a442113dc1382dbdb869f1c3d9846",
+      "bytes": 5104,
+      "source": "moudule-lib/nativeprofile/cpu-directory/fixture-child-test.cpp"
+    },
+    "cpu-directory/build.py": {
+      "sha256": "f39bd3ea0df8082c1f3c6ab014979dc34d832cc1746340d155b2cae00977c5ce",
+      "bytes": 6617,
+      "source": "moudule-lib/nativeprofile/cpu-directory/build.py"
+    },
+    "cpu-directory/kernel/Makefile": {
+      "sha256": "4491bfff99622eb9f984528df9dc61abfc4f76c72f5abfcdaf93d15168341db2",
+      "bytes": 104,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
+    },
+    "cpu-directory/kernel/control.c": {
+      "sha256": "eecaf8102fd8af6815703990aacb41f8cb03522ac42e0c7716aa984e0426a827",
+      "bytes": 12895,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
+    },
+    "cpu-directory/kernel/model-core.c": {
+      "sha256": "08df8669d66d8ffb8671687eb0d503ce3653d46e2eb95b0c54ca1fac729c0800",
+      "bytes": 149,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/model-core.c"
+    },
+    "cpu-directory/kernel/transaction-core.c": {
+      "sha256": "c39ee1492e526b0e6fe64b1472f6744c755b7d6ff9c15c623e9bdfc6e17ec414",
+      "bytes": 159,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/transaction-core.c"
+    },
+    "cpu-directory/cloud/prepare-kernel.py": {
+      "sha256": "69c7decac4f8752e3279cb31ada3a224ee665a5c63476aa83b6032ad4ed1c12b",
+      "bytes": 4535,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/prepare-kernel.py"
+    },
+    "cpu-directory/cloud/build-kernel.sh": {
+      "sha256": "658f4373a072ae68da917c2e5696a5290856dc7c09c10cebfcd934d0fe648cf4",
+      "bytes": 2978,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-kernel.sh"
+    },
+    "cpu-directory/cloud/verify-kernel.py": {
+      "sha256": "1b79e544068c23e927122d6b3e6bb353c715267e08cfc1372e1ddae8995ac38b",
+      "bytes": 2428,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/verify-kernel.py"
+    },
+    "cpu-directory/cloud/host-test.py": {
+      "sha256": "a6851e7246f9af00c03037618c6f951b1c74af76ba08eef24291170c7317ce71",
+      "bytes": 2934,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/host-test.py"
+    },
+    "cpu-directory/cloud/workflow.yml": {
+      "sha256": "618049aa88494f64768a94def15cfe9b0d857c2d3f2f52c4d45b9863b3736753",
+      "bytes": 4460,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/workflow.yml"
+    },
+    "cpu-directory/cloud/environments.json": {
+      "sha256": "191ae8f185848cded900102c5fa0d7b0dc320d0e5fd3d540486d2a1062c6823c",
+      "bytes": 2532,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/environments.json"
+    },
+    "cpu_artifacts.py": {
+      "sha256": "379b5612563164ba9431615bb3e478f635b7f3287caea6efd5465a79198872b9",
+      "bytes": 14874,
+      "source": "moudule-lib/nativeprofile/cpu_artifacts.py"
+    },
+    "profile.hpp": {
+      "sha256": "136a1fa86b08e96337c45683b4cb3a6e9ffcd98a3f831353ac87075671ec4c4e",
+      "bytes": 31271,
+      "source": "moudule-lib/nativeprofile/profile.hpp"
+    },
+    "cpu_sysfs_config.hpp": {
+      "sha256": "035627cfe7bb2236fa995c5983e23d5f60255dcc1e6c5bfeea4a7381fc15e338",
+      "bytes": 2608,
+      "source": "moudule-lib/nativeprofile/cpu_sysfs_config.hpp"
+    },
+    "json.hpp": {
+      "sha256": "853b2eb3bf7632c949f4a2dd6fb8a629c5ff25cc0059d29c7d21915dc719487f",
+      "bytes": 944740,
+      "source": "moudule-lib/nativeprofile/json.hpp"
+    },
+    "runtime/cpu-filesystem.hpp": {
+      "sha256": "2161b0fca6aa8fc71b56d9b407713d2dee25508864baae6426e57954de5c2529",
+      "bytes": 24103,
+      "source": "moudule-lib/nativeprofile/runtime/cpu-filesystem.hpp"
+    }
+  },
+  "public_fixture_records": {
+    "huawei_bra_al00_mate60_android12": 174,
+    "huawei_vyg_al00_meta80_android16_9030s": 174,
+    "vivo_v2564a_iqoo15t_android17": 174
+  }
+}

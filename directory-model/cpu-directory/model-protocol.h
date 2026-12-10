@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#ifndef NA_CPU_DIRECTORY_MODEL_PROTOCOL_H
+#define NA_CPU_DIRECTORY_MODEL_PROTOCOL_H
+#include <linux/ioctl.h>
+#include <linux/types.h>
+
+#define NA_CPU_MODEL_VERSION 1U
+#define NA_CPU_MODEL_VALUE 2U
+#define NA_CPU_MODEL_DENIED 3U
+#define NA_CPU_MODEL_ABSENT 4U
+#define NA_CPU_MODEL_MAX_PATH 128U
+#define NA_CPU_MODEL_MAX_VALUE 8192U
+#define NA_CPU_MODEL_MAX_CHILDREN 2049U
+
+/* Pointer fields always carry unsigned 64-bit addresses on both Android client ABIs. */
+struct na_cpu_model_record {
+    __u32 version, kind, path_length, length;
+    __u64 path_address, data_address;
+    __u32 reserved[2];
+};
+struct na_cpu_model_query {
+    __u32 version, path_length;
+    __u64 path_address;
+    __u32 kind, identity, length, reserved;
+};
+struct na_cpu_model_read {
+    __u32 version, path_length;
+    __u64 path_address;
+    __s64 offset;
+    __u64 data_address;
+    __u32 capacity, copied, reserved[2];
+};
+struct na_cpu_model_entry {
+    __u32 identity, kind, length, reserved;
+    char path[NA_CPU_MODEL_MAX_PATH + 1U];
+    __u8 padding[3];
+};
+struct na_cpu_model_list {
+    __u32 version, path_length;
+    __u64 path_address, entries_address;
+    __u32 capacity, needed, reserved[2];
+};
+struct na_cpu_model_status {
+    __u32 version, active_records, staged_records, staging;
+    __u64 generation;
+    __u32 staged_bytes;
+    __s32 staging_error;
+};
+
+/* This independent model device does not bind a PID, route a system path or alter any filesystem. */
+#define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
+#define NA_CPU_MODEL_ADD _IOW(0xBD, 0x02, struct na_cpu_model_record)
+#define NA_CPU_MODEL_COMMIT _IO(0xBD, 0x03)
+#define NA_CPU_MODEL_ABORT _IO(0xBD, 0x04)
+#define NA_CPU_MODEL_CLEAR _IO(0xBD, 0x05)
+#define NA_CPU_MODEL_QUERY _IOWR(0xBD, 0x06, struct na_cpu_model_query)
+#define NA_CPU_MODEL_READ _IOWR(0xBD, 0x07, struct na_cpu_model_read)
+#define NA_CPU_MODEL_LIST _IOWR(0xBD, 0x08, struct na_cpu_model_list)
+#define NA_CPU_MODEL_STATUS _IOR(0xBD, 0x09, struct na_cpu_model_status)
+#endif
