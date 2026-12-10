@@ -67,7 +67,7 @@ def main():
             changed = bytearray(data)
             changed[at] ^= 1
             (temporary / original.name).write_bytes(changed)
-            invoke(verifier, args.kmi, temporary, 'CPU provider: CFI code missing')
+            invoke(verifier, args.kmi, temporary, 'CPU provider: KCFI callback signature mismatch')
             checks += 1
             print('PASS rejected damaged KCFI callback=' + name, flush=True)
     if original.read_bytes() != data:

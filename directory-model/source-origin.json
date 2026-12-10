@@ -136,8 +136,8 @@
       "source": "moudule-lib/nativeprofile/runtime/cpu-filesystem.hpp"
     },
     "cpu-directory/cloud/test-kernel-verifier.py": {
-      "sha256": "97759522708a8c51b6c51626e02e8cc5b8154fffbd425935502cacafbe8b7f98",
-      "bytes": 4335,
+      "sha256": "f6aad05f27ffcd3ff227f24bc2a5a90e3a0607a5f73ff1901db69feb8ad3ddb5",
+      "bytes": 4351,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/test-kernel-verifier.py"
     },
     "cpu-directory/kernel/filesystem.h": {
@@ -161,5 +161,6 @@
     "huawei_vyg_al00_meta80_android16_9030s": 174,
     "vivo_v2564a_iqoo15t_android17": 174
   },
-  "kernel_compile_repair": "Use exported root construction APIs and a normal VFS namespace import; preserve original modpost, CRC and CFI checks"
+  "kernel_compile_repair": "Use exported root construction APIs and a normal VFS namespace import; preserve original modpost, CRC and CFI checks",
+  "verification_repair": "Require the precise KCFI signature-mismatch error for the deliberately changed callback type word; original module validator remains strict"
 }
