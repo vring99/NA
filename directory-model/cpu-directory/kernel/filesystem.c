@@ -9,7 +9,8 @@
 #include "filesystem.h"
 
 #define NA_CPU_FS_MAGIC 0x4e414350UL
-#define NA_CPU_FS_MAX_DEPTH 4U
+static const struct file_operations na_cpu_fs_directory_file_operations;
+static const struct inode_operations na_cpu_fs_directory_operations;
 
 /** Read only this inode's immutable configured bytes, keeping ordinary offset and user-copy error semantics. */
 static ssize_t na_cpu_fs_read(struct file *file, char __user *output, size_t capacity, loff_t *offset)
@@ -34,7 +35,31 @@ static const struct file_operations na_cpu_fs_denied_operations = {
     .open = na_cpu_fs_deny_open,
 };
 
-/** Distinguish genuine configured absence from source delegation that this explicit-tree adapter has not implemented. */
+/** Allocate a real inode only after a configured lookup, retaining its immutable bytes or parent path for ordinary VFS calls. */
+static struct inode *na_cpu_fs_inode(struct super_block *super, const struct na_cpu_directory_view *view)
+{
+    struct inode *inode = new_inode(super);
+    if (!inode)
+        return NULL;
+    inode->i_ino = view->identity;
+    simple_inode_init_ts(inode);
+    if (view->kind == NA_CPU_DIRECTORY_DIRECTORY) {
+        inode->i_mode = S_IFDIR | 0555;
+        inode->i_op = &na_cpu_fs_directory_operations;
+        inode->i_fop = &na_cpu_fs_directory_file_operations;
+        inode->i_private = (void *)view->path;
+        set_nlink(inode, 2);
+    } else {
+        inode->i_mode = S_IFREG | (view->kind == NA_CPU_DIRECTORY_VALUE ? 0444 : 0);
+        inode->i_fop = view->kind == NA_CPU_DIRECTORY_VALUE ?
+            &na_cpu_fs_value_operations : &na_cpu_fs_denied_operations;
+        inode->i_private = (void *)view->bytes;
+        i_size_write(inode, view->length);
+    }
+    return inode;
+}
+
+/** Resolve a complete configured child without constructing or pinning a separate population of dentries. */
 static struct dentry *na_cpu_fs_lookup(struct inode *directory, struct dentry *dentry, unsigned int flags)
 {
     const struct na_cpu_directory_tree *tree = directory->i_sb->s_fs_info;
@@ -42,6 +67,7 @@ static struct dentry *na_cpu_fs_lookup(struct inode *directory, struct dentry *d
     struct na_cpu_directory_view view;
     char relative[NA_CPU_DIRECTORY_MAX_PATH + 1U];
     size_t prefix = strlen(parent);
+    struct inode *inode;
     int result;
     if (prefix >= NA_CPU_DIRECTORY_MAX_PATH ||
         dentry->d_name.len > NA_CPU_DIRECTORY_MAX_PATH - prefix - (prefix ? 1U : 0U))
@@ -56,13 +82,67 @@ static struct dentry *na_cpu_fs_lookup(struct inode *directory, struct dentry *d
         return ERR_PTR(result);
     if (view.kind == NA_CPU_DIRECTORY_SOURCE)
         return ERR_PTR(-EOPNOTSUPP);
-    if (view.kind != NA_CPU_DIRECTORY_ABSENT)
-        return ERR_PTR(-ESTALE);
-    return simple_lookup(directory, dentry, flags);
+    if (view.kind == NA_CPU_DIRECTORY_ABSENT) {
+        d_add(dentry, NULL);
+        return NULL;
+    }
+    inode = na_cpu_fs_inode(directory->i_sb, &view);
+    if (!inode)
+        return ERR_PTR(-ENOMEM);
+    d_add(dentry, inode);
+    return NULL;
 }
 
 static const struct inode_operations na_cpu_fs_directory_operations = {
     .lookup = na_cpu_fs_lookup,
+};
+
+/** Enumerate the immutable immediate-child sequence independently of which dentries have already been looked up. */
+static int na_cpu_fs_iterate(struct file *file, struct dir_context *context)
+{
+    struct inode *inode = file_inode(file);
+    const struct na_cpu_directory_tree *tree = inode->i_sb->s_fs_info;
+    const char *path = inode->i_private;
+    unsigned int *identities = NULL;
+    size_t needed = 0, index;
+    int result;
+    if (!dir_emit_dots(file, context))
+        return 0;
+    result = na_cpu_directory_children(tree, path, NULL, 0, &needed);
+    if (result || !needed)
+        return result;
+    identities = kcalloc(needed, sizeof(*identities), GFP_KERNEL);
+    if (!identities)
+        return -ENOMEM;
+    result = na_cpu_directory_children(tree, path, identities, needed, &needed);
+    if (result)
+        goto done;
+    for (index = 0; index < needed; ++index) {
+        struct na_cpu_directory_view view;
+        const char *name;
+        if ((loff_t)index + 2 < context->pos)
+            continue;
+        result = na_cpu_directory_get(tree, identities[index], &view);
+        if (result)
+            goto done;
+        name = strrchr(view.path, '/');
+        name = name ? name + 1U : view.path;
+        if (!dir_emit(context, name, strlen(name), view.identity,
+                      view.kind == NA_CPU_DIRECTORY_DIRECTORY ? DT_DIR : DT_REG))
+            break;
+        context->pos = (loff_t)index + 3;
+    }
+    result = 0;
+done:
+    kfree(identities);
+    return result;
+}
+
+static const struct file_operations na_cpu_fs_directory_file_operations = {
+    .owner = THIS_MODULE,
+    .read = generic_read_dir,
+    .iterate_shared = na_cpu_fs_iterate,
+    .llseek = generic_file_llseek,
 };
 
 /** Release an independent generation only after VFS has evicted the filesystem's borrowed inode data. */
@@ -94,7 +174,7 @@ static int na_cpu_fs_fill_super(struct super_block *super, void *data, int silen
     root->i_ino = 1;
     root->i_mode = S_IFDIR | 0555;
     root->i_op = &na_cpu_fs_directory_operations;
-    root->i_fop = &simple_dir_operations;
+    root->i_fop = &na_cpu_fs_directory_file_operations;
     root->i_private = (void *)"";
     simple_inode_init_ts(root);
     set_nlink(root, 2);
@@ -117,70 +197,8 @@ static struct file_system_type na_cpu_fs_type = {
     .owner = THIS_MODULE,
     .name = "na_cpu_directory",
     .mount = na_cpu_fs_mount,
-    .kill_sb = kill_litter_super,
+    .kill_sb = kill_anon_super,
 };
-
-/** Materialize bounded configured children using distinct real inodes; absent records never acquire a dentry. */
-static int na_cpu_fs_populate(struct super_block *super, struct dentry *parent,
-                              const struct na_cpu_directory_tree *tree, const char *path,
-                              unsigned int depth)
-{
-    unsigned int *identities = NULL;
-    size_t needed = 0, index;
-    int result;
-    if (depth > NA_CPU_FS_MAX_DEPTH)
-        return -ELOOP;
-    result = na_cpu_directory_children(tree, path, NULL, 0, &needed);
-    if (result || !needed)
-        return result;
-    identities = kcalloc(needed, sizeof(*identities), GFP_KERNEL);
-    if (!identities)
-        return -ENOMEM;
-    result = na_cpu_directory_children(tree, path, identities, needed, &needed);
-    if (result)
-        goto done;
-    for (index = 0; index < needed; ++index) {
-        struct na_cpu_directory_view view;
-        struct dentry *child;
-        struct inode *inode;
-        const char *name;
-        result = na_cpu_directory_get(tree, identities[index], &view);
-        if (result)
-            goto done;
-        name = strrchr(view.path, '/');
-        name = name ? name + 1U : view.path;
-        child = d_alloc_name(parent, name);
-        if (!child) { result = -ENOMEM; goto done; }
-        inode = new_inode(super);
-        if (!inode) { dput(child); result = -ENOMEM; goto done; }
-        inode->i_ino = view.identity;
-        simple_inode_init_ts(inode);
-        if (view.kind == NA_CPU_DIRECTORY_DIRECTORY) {
-            inode->i_mode = S_IFDIR | 0555;
-            inode->i_op = &na_cpu_fs_directory_operations;
-            inode->i_fop = &simple_dir_operations;
-            inode->i_private = (void *)view.path;
-            set_nlink(inode, 2);
-            inc_nlink(d_inode(parent));
-        } else {
-            inode->i_mode = S_IFREG | (view.kind == NA_CPU_DIRECTORY_VALUE ? 0444 : 0);
-            inode->i_fop = view.kind == NA_CPU_DIRECTORY_VALUE ?
-                &na_cpu_fs_value_operations : &na_cpu_fs_denied_operations;
-            inode->i_private = (void *)view.bytes;
-            i_size_write(inode, view.length);
-        }
-        d_add(child, inode);
-        if (view.kind == NA_CPU_DIRECTORY_DIRECTORY) {
-            result = na_cpu_fs_populate(super, child, tree, view.path, depth + 1U);
-            if (result)
-                goto done;
-        }
-    }
-    result = 0;
-done:
-    kfree(identities);
-    return result;
-}
 
 /** Copy the committed image, construct a private read-only tree and install only its ordinary directory descriptor. */
 int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree)
@@ -210,10 +228,8 @@ int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree)
     mount->mnt_flags |= MNT_READONLY | MNT_NOSUID | MNT_NODEV | MNT_NOEXEC;
     mount->mnt_sb->s_fs_info = copy;
     result = na_cpu_directory_lookup(copy, "", &root);
-    if (!result) {
+    if (!result)
         d_inode(mount->mnt_root)->i_private = (void *)root.path;
-        result = na_cpu_fs_populate(mount->mnt_sb, mount->mnt_root, copy, "", 0);
-    }
     if (result)
         goto failed;
     path.mnt = mount;
