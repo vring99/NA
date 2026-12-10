@@ -90,8 +90,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-kernel.sh"
     },
     "cpu-directory/cloud/verify-kernel.py": {
-      "sha256": "1b79e544068c23e927122d6b3e6bb353c715267e08cfc1372e1ddae8995ac38b",
-      "bytes": 2428,
+      "sha256": "45cd123a76f125e110b7b51f11e343f79c690d8e09825a8e7c0c8d35922b3a07",
+      "bytes": 3061,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/verify-kernel.py"
     },
     "cpu-directory/cloud/host-test.py": {
@@ -100,8 +100,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/host-test.py"
     },
     "cpu-directory/cloud/workflow.yml": {
-      "sha256": "618049aa88494f64768a94def15cfe9b0d857c2d3f2f52c4d45b9863b3736753",
-      "bytes": 4460,
+      "sha256": "d13c3986ff9266272bf29ca24bb3b891ace1655ddf395613aa622a50625b9e6e",
+      "bytes": 4604,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/workflow.yml"
     },
     "cpu-directory/cloud/environments.json": {
@@ -133,6 +133,11 @@
       "sha256": "2161b0fca6aa8fc71b56d9b407713d2dee25508864baae6426e57954de5c2529",
       "bytes": 24103,
       "source": "moudule-lib/nativeprofile/runtime/cpu-filesystem.hpp"
+    },
+    "cpu-directory/cloud/test-kernel-verifier.py": {
+      "sha256": "97759522708a8c51b6c51626e02e8cc5b8154fffbd425935502cacafbe8b7f98",
+      "bytes": 4335,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/test-kernel-verifier.py"
     }
   },
   "public_fixture_records": {
@@ -140,5 +145,6 @@
     "huawei_vyg_al00_meta80_android16_9030s": 174,
     "vivo_v2564a_iqoo15t_android17": 174
   },
-  "kernel_compile_repair": "Rename the sort cursor to avoid the Linux current macro; no runtime behavior change"
+  "kernel_compile_repair": "Rename the sort cursor to avoid the Linux current macro; no runtime behavior change",
+  "verification_repair": "Validate static KCFI callback words against the existing ioctl signature gate; prove damaged disposable copies are rejected"
 }

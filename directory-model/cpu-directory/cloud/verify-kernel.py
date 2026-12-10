@@ -24,13 +24,21 @@ def main():
                            (output / 'utsrelease.h').read_text(encoding='utf-8'))
     if release is None:
         raise ValueError('Original kernel release header is invalid')
+    config = (output / 'kernel.config').read_text(encoding='utf-8')
+    # These callbacks have the same long(file *, unsigned int, unsigned long) signature
+    # as the existing file_view_artifacts.py gate. Static KCFI omits public typeid symbols.
+    ioctl_typeid = 0x2af6cdbb if re.search(r'^CONFIG_CFI_ICALL_NORMALIZE_INTEGERS=y$', config, re.M) else 0xe01408cd
+    callback_types = {'na_cpu_model_ioctl': ioctl_typeid}
+    if re.search(r'^CONFIG_COMPAT=y$', config, re.M):
+        callback_types['na_cpu_model_compat_ioctl'] = ioctl_typeid
     result = validator.inspect_ko(data, args.kmi, version='0.0.1',
                                   symvers=(output / 'Module.symvers').read_text(encoding='utf-8'),
-                                  config=(output / 'kernel.config').read_text(encoding='utf-8'),
-                                  module_name='na_cpu_directory_model')
+                                  config=config, module_name='na_cpu_directory_model',
+                                  kcfi_typeids=callback_types)
     if result['kernel'] != release.group(1):
         raise ValueError('Module vermagic differs from the original prepared environment')
     result.update(kmi=args.kmi, module='na_cpu_directory_model', seccomp_used=False,
+                  verified_kcfi_typeids={name: f'0x{value:08x}' for name, value in callback_types.items()},
                   kernel_module_built=True, installed=False, kernel_loaded=False,
                   production_integrated=False, application_sysfs_routing=False, duck_acceptance=False)
     (output / 'kernel-build-receipt.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
