@@ -49,6 +49,10 @@ struct na_cpu_directory_tree;
 int na_cpu_directory_build(const struct na_cpu_directory_record *records, size_t count,
                           struct na_cpu_directory_tree **output);
 
+/** Copy a committed tree for an independently owned reader; closing or replacing the source transaction cannot invalidate it. */
+int na_cpu_directory_clone(const struct na_cpu_directory_tree *source,
+                          struct na_cpu_directory_tree **output);
+
 /** Release the tree after its caller has released all readers; views borrow the tree's immutable memory. */
 void na_cpu_directory_free(struct na_cpu_directory_tree *tree);
 

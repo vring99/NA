@@ -60,7 +60,7 @@ def build(root, ndk, output, catalog):
                                    output / ('compile-' + name + '-' + abi + '.json')))
         link = ['-std=c++17', '-static-libstdc++', '-fPIE', '-pie', '-I', root,
                 '-I', source, '-Wl,-z,max-page-size=16384']
-        programs = ['model-test', 'fixture-child-test', 'transaction-test']
+        programs = ['model-test', 'fixture-child-test', 'transaction-test', 'kernel-model-test']
         for program in programs:
             destination = output / (program + '-' + abi)
             command = [cxx, *common, *link, source / (program + '.cpp')]
@@ -72,7 +72,7 @@ def build(root, ndk, output, catalog):
             records.append(execute(command, output / ('link-' + program + '-' + abi + '.json')))
             artifacts.append({'file': destination.name, 'abi': abi, 'bytes': destination.stat().st_size,
                               'sha256': digest(destination)})
-    inputs = [source / name for name in ('model.h', 'model.c', 'model-test.cpp', 'fixture-child.hpp',
+    inputs = [source / name for name in ('model.h', 'model.c', 'model-test.cpp', 'kernel-model-test.cpp', 'fixture-child.hpp',
                                        'fixture-child-test.cpp', 'transaction.h', 'transaction.c',
                                        'model-protocol.h', 'transaction-test.cpp', 'build.py')]
     inputs.extend(root / name for name in ('profile.hpp', 'cpu_sysfs_config.hpp', 'json.hpp',

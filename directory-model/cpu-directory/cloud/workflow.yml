@@ -1,5 +1,5 @@
-name: Independent CPU directory model
-run-name: CPU directory model without seccomp
+name: Independent CPU directory backend
+run-name: CPU directory VFS without seccomp
 on:
   workflow_dispatch:
 permissions:
@@ -35,7 +35,7 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
           fi
           printf 'NA_DIRECTORY_NDK=%s\n' "$NA_DIRECTORY_NDK" >> "$GITHUB_ENV"
-      - name: Compile both Android client ABIs without seccomp
+      - name: Compile both Android client ABIs and configured-tree VFS checks
         run: |
           python3 cpu-directory/build.py --ndk "$NA_DIRECTORY_NDK" \
             --catalog catalog.json --output artifacts/android

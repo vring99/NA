@@ -31,7 +31,7 @@ def main():
     callback_types = {'na_cpu_model_ioctl': ioctl_typeid}
     if re.search(r'^CONFIG_COMPAT=y$', config, re.M):
         callback_types['na_cpu_model_compat_ioctl'] = ioctl_typeid
-    result = validator.inspect_ko(data, args.kmi, version='0.0.1',
+    result = validator.inspect_ko(data, args.kmi, version='0.0.2',
                                   symvers=(output / 'Module.symvers').read_text(encoding='utf-8'),
                                   config=config, module_name='na_cpu_directory_model',
                                   kcfi_typeids=callback_types)
@@ -40,6 +40,7 @@ def main():
     result.update(kmi=args.kmi, module='na_cpu_directory_model', seccomp_used=False,
                   verified_kcfi_typeids={name: f'0x{value:08x}' for name, value in callback_types.items()},
                   kernel_module_built=True, installed=False, kernel_loaded=False,
+                  configured_tree_filesystem=True, source_forwarding=False,
                   production_integrated=False, application_sysfs_routing=False, duck_acceptance=False)
     (output / 'kernel-build-receipt.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     (output / 'SHA256SUMS').write_text(hashlib.sha256(data).hexdigest() + '  na_cpu_directory_model.ko\n',

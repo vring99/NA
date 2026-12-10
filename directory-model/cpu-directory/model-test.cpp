@@ -103,6 +103,9 @@ void profile(const std::string &name, const nlohmann::ordered_json &nodes, int o
     check(nativeprofile::valid_cpu_sysfs(nodes), name + " existing input validation");
     Records input(nodes); auto tree = build(input.records, name + " construct complete profile");
     if (!tree) return;
+    na_cpu_directory_tree *copied_tree = nullptr;
+    check(!na_cpu_directory_clone(tree.get(), &copied_tree) && copied_tree, name + " clone committed tree");
+    Tree snapshot(copied_tree, na_cpu_directory_free);
     auto reverse = input.records; std::reverse(reverse.begin(), reverse.end());
     auto reordered = build(reverse, name + " construct reordered profile");
     nativeprofile::Profile configured;
@@ -198,6 +201,18 @@ void profile(const std::string &name, const nlohmann::ordered_json &nodes, int o
         check(!na_cpu_directory_read(tree.get(), it.key().c_str(), 0, bytes, sizeof(bytes), &size) &&
               std::string(bytes, size) == it->get<std::string>(), name + " owns copied bytes");
     }
+    tree.reset();
+    for (auto it = nodes.begin(); it != nodes.end(); ++it) {
+        char bytes[8192]; size_t size = 999;
+        if (!snapshot) break;
+        const auto result = na_cpu_directory_read(snapshot.get(), it.key().c_str(), 0, bytes, sizeof(bytes), &size);
+        if (it->is_string())
+            check(!result && size == it->get_ref<const std::string &>().size() &&
+                  std::string(bytes, size) == it->get<std::string>(), name + " snapshot outlives source generation");
+        else
+            check(result == (it->is_null() ? -ENOENT : -EACCES) && !size,
+                  name + " snapshot preserves non-readable state");
+    }
     std::printf("profile=%s records=%zu readable=%zu denied=%zu absent=%zu directories=%zu\n",
                 name.c_str(), nodes.size(), readable, denied, absent, directories.size());
 }
@@ -243,6 +258,9 @@ void boundaries() {
     bad = {"online", "x", 1, NA_CPU_DIRECTORY_DENIED};
     check(na_cpu_directory_build(&bad, 1, &raw) == -EINVAL && !raw, "denied input cannot retain payload bytes");
     check(na_cpu_directory_build(nullptr, 0, &raw) == -EINVAL && !raw, "empty transaction rejected");
+    raw = reinterpret_cast<na_cpu_directory_tree *>(uintptr_t(1));
+    check(na_cpu_directory_clone(nullptr, &raw) == -EINVAL && !raw, "missing clone source clears output");
+    check(na_cpu_directory_clone(tree.get(), nullptr) == -EINVAL, "missing clone destination rejected");
 }
 }
 

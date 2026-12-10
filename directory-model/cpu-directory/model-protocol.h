@@ -47,7 +47,7 @@ struct na_cpu_model_status {
     __s32 staging_error;
 };
 
-/* This independent model device does not bind a PID, route a system path or alter any filesystem. */
+/* This independent device does not bind a PID or route a system path. */
 #define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
 #define NA_CPU_MODEL_ADD _IOW(0xBD, 0x02, struct na_cpu_model_record)
 #define NA_CPU_MODEL_COMMIT _IO(0xBD, 0x03)
@@ -57,4 +57,6 @@ struct na_cpu_model_status {
 #define NA_CPU_MODEL_READ _IOWR(0xBD, 0x07, struct na_cpu_model_read)
 #define NA_CPU_MODEL_LIST _IOWR(0xBD, 0x08, struct na_cpu_model_list)
 #define NA_CPU_MODEL_STATUS _IOR(0xBD, 0x09, struct na_cpu_model_status)
+/* Return an ordinary CLOEXEC directory FD to a copied, configured-only read-only snapshot. */
+#define NA_CPU_MODEL_OPEN_TREE _IO(0xBD, 0x0A)
 #endif

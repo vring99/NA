@@ -20,7 +20,7 @@ sha256sum "$NA_DIRECTORY_ENV/out/.config" "$NA_DIRECTORY_ENV/out/Module.symvers"
 for NA_DIRECTORY_FILE in model.h model.c transaction.h transaction.c model-protocol.h; do
     cp "cpu-directory/$NA_DIRECTORY_FILE" "$NA_DIRECTORY_WORK/$NA_DIRECTORY_FILE"
 done
-for NA_DIRECTORY_FILE in Makefile control.c model-core.c transaction-core.c; do
+for NA_DIRECTORY_FILE in Makefile control.c model-core.c transaction-core.c filesystem.h filesystem.c; do
     cp "cpu-directory/kernel/$NA_DIRECTORY_FILE" "$NA_DIRECTORY_WORK/kernel/$NA_DIRECTORY_FILE"
 done
 PATH=/opt/ddk/clang/clang-r536225/bin:/opt/ddk/rust/rust-1.82.0/bin:$PATH
@@ -35,7 +35,7 @@ if ! make -C "$NA_DIRECTORY_ENV/common" O="$NA_DIRECTORY_ENV/out" \
     exit 1
 fi
 sha256sum -c "$NA_DIRECTORY_OUTPUT/abi-before.sha256"
-for NA_DIRECTORY_OBJECT in control model-core transaction-core; do
+for NA_DIRECTORY_OBJECT in control model-core transaction-core filesystem; do
     grep -E -- '-fsanitize=(kcfi|cfi)' "$NA_DIRECTORY_WORK/kernel/.$NA_DIRECTORY_OBJECT.o.cmd"
 done > "$NA_DIRECTORY_OUTPUT/cfi-commands.txt"
 cp "$NA_DIRECTORY_WORK/kernel/na_cpu_directory_model.ko" "$NA_DIRECTORY_OUTPUT/"

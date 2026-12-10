@@ -12,6 +12,7 @@
 #include <linux/vmalloc.h>
 #include "../model-protocol.h"
 #include "../transaction.h"
+#include "filesystem.h"
 
 struct na_cpu_model_session {
     struct mutex lock;
@@ -219,7 +220,7 @@ static int na_cpu_model_release(struct inode *inode, struct file *file)
     return 0;
 }
 
-/** Serialize a fixed-width model ABI; the device deliberately has no target-PID, mount or system-path routing operation. */
+/** Serialize the fixed-width model ABI and explicit snapshot FD; no request selects a PID or redirects a system path. */
 static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned long value)
 {
     struct na_cpu_model_session *session = file->private_data;
@@ -269,6 +270,10 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
         status.staging_error = observed.staging_error;
         result = copy_to_user(argument, &status, sizeof(status)) ? -EFAULT : 0;
         break;
+    case NA_CPU_MODEL_OPEN_TREE:
+        result = value ? -EINVAL :
+            na_cpu_filesystem_open(na_cpu_directory_transaction_tree(session->transaction));
+        break;
     }
     mutex_unlock(&session->lock);
     return result;
@@ -301,23 +306,31 @@ static struct miscdevice na_cpu_model_device = {
 /** Verify both client ABI layouts before exposing the inactive root-only model device. */
 static int __init na_cpu_model_init(void)
 {
+    int result;
     BUILD_BUG_ON(sizeof(struct na_cpu_model_record) != 40);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_query) != 32);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_read) != 48);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_entry) != 148);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_list) != 40);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_status) != 32);
-    return misc_register(&na_cpu_model_device);
+    result = na_cpu_filesystem_init();
+    if (result)
+        return result;
+    result = misc_register(&na_cpu_model_device);
+    if (result)
+        na_cpu_filesystem_exit();
+    return result;
 }
 
 /** File-operation module references require every control session to close before normal module unload. */
 static void __exit na_cpu_model_exit(void)
 {
     misc_deregister(&na_cpu_model_device);
+    na_cpu_filesystem_exit();
 }
 
 module_init(na_cpu_model_init);
 module_exit(na_cpu_model_exit);
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("Independent read-only CPU directory model transaction device");
-MODULE_VERSION("0.0.1");
+MODULE_VERSION("0.0.2");

@@ -345,6 +345,42 @@ fail:
     return result;
 }
 
+/** Preserve sorted identities and parent links while copying every owned value into an independent immutable generation. */
+int na_cpu_directory_clone(const struct na_cpu_directory_tree *source,
+                          struct na_cpu_directory_tree **output)
+{
+    struct na_cpu_directory_tree *copy;
+    size_t index;
+    if (!output)
+        return -EINVAL;
+    *output = NULL;
+    if (!source || !source->count || source->count > NA_CPU_DIRECTORY_MAX_NODES)
+        return -EINVAL;
+    copy = na_cpu_allocate(sizeof(*copy));
+    if (!copy)
+        return -ENOMEM;
+    copy->entries = na_cpu_allocate(source->count * sizeof(*copy->entries));
+    if (!copy->entries) {
+        na_cpu_release(copy);
+        return -ENOMEM;
+    }
+    copy->count = source->count;
+    for (index = 0; index < source->count; ++index) {
+        copy->entries[index] = source->entries[index];
+        copy->entries[index].bytes = NULL;
+        if (source->entries[index].length) {
+            copy->entries[index].bytes = na_cpu_allocate(source->entries[index].length);
+            if (!copy->entries[index].bytes) {
+                na_cpu_directory_free(copy);
+                return -ENOMEM;
+            }
+            memcpy(copy->entries[index].bytes, source->entries[index].bytes, source->entries[index].length);
+        }
+    }
+    *output = copy;
+    return 0;
+}
+
 /** Release all copied values and model storage; original CPU files and namespace state are never accessed. */
 void na_cpu_directory_free(struct na_cpu_directory_tree *tree)
 {
