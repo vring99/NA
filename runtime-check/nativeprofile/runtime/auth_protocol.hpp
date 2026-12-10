@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <string>
 #include <cstdint>
 #include "json.hpp"
@@ -126,28 +127,74 @@ inline bool unbase64(const std::string &text, std::string &bytes, size_t limit =
     return true;
 }
 
-/** Verify exact signed bytes with bounded pure-signature reuse; parse claims and enforce caller limits afresh. */
+/** Retain decoded bytes and independent parsed JSON only; no key, device binding or authorization result is retained. */
+struct DecodedSignedReceipt {
+    std::string envelope, payload, signature;
+    Json claims;
+    bool claims_parsed = false;
+};
+
+/** Keep two bounded pure-data generations without thread-local destructors extending a module's unload lifetime. */
+class SignedReceiptDataCache {
+    std::array<DecodedSignedReceipt, 2> entries_{};
+    size_t next_ = 0;
+    std::mutex mutex_;
+public:
+    static constexpr size_t envelope_limit = 1048576;
+    /** Contention, inherited fork locks and oversized inputs use independent data; cached references stay guarded through use. */
+    template<class Decode, class Use>
+    bool with(const std::string &envelope, Decode decode, Use use) {
+        std::unique_lock<std::mutex> guard(mutex_, std::try_to_lock);
+        if (!guard.owns_lock() || envelope.empty() || envelope.size() > envelope_limit) {
+            DecodedSignedReceipt uncached;
+            return decode(uncached) && use(uncached);
+        }
+        for (auto &entry : entries_) if (entry.envelope == envelope) return use(entry);
+        DecodedSignedReceipt candidate;
+        if (!decode(candidate)) return false;
+        candidate.envelope = envelope;
+        auto &entry = entries_[next_];
+        entry = std::move(candidate);
+        next_ = (next_ + 1) % entries_.size();
+        return use(entry);
+    }
+};
+
+/** Reuse pure decoded data; check current limits and the exact signature/key on every call before returning a JSON copy. */
 inline bool signed_claims(const std::string &envelope, const std::string &public_key, Json &claims, std::string &error,
                           size_t envelope_limit = 90000, size_t payload_limit = 65536) {
     error = "invalid_receipt";
     if (envelope.empty() || envelope.size() > envelope_limit || public_key.size() != 32) return false;
-    const auto document = Json::parse(envelope, nullptr, false);
-    if (!document.is_object() || !document.contains("payload") || !document["payload"].is_string() ||
-        !document.contains("signature") || !document["signature"].is_string() ||
-        (document.contains("ok") && (!document["ok"].is_boolean() || !document["ok"].get<bool>()))) return false;
-    std::string payload, signature;
-    if (!unbase64(document["payload"].get<std::string>(), payload, envelope_limit) || payload.size() > payload_limit ||
-        !unbase64(document["signature"].get<std::string>(), signature) || signature.size() != 64) return false;
+    /** Decode the unchanged wire schema without caching any signature or caller authorization verdict. */
+    const auto decode = [&](DecodedSignedReceipt &value) {
+        const auto document = Json::parse(envelope, nullptr, false);
+        if (!document.is_object() || !document.contains("payload") || !document["payload"].is_string() ||
+            !document.contains("signature") || !document["signature"].is_string() ||
+            (document.contains("ok") && (!document["ok"].is_boolean() || !document["ok"].get<bool>()))) return false;
+        return unbase64(document["payload"].get<std::string>(), value.payload, envelope_limit) &&
+            unbase64(document["signature"].get<std::string>(), value.signature) && value.signature.size() == 64;
+    };
+    static SignedReceiptDataCache decoded_cache;
     static SignatureMemo signatures;
-    if (!signatures.verify(payload, public_key, signature, [&] {
-        return crypto_ed25519_check(reinterpret_cast<const uint8_t *>(signature.data()),
-            reinterpret_cast<const uint8_t *>(public_key.data()), reinterpret_cast<const uint8_t *>(payload.data()), payload.size()) == 0;
-    })) {
-        error = "signature_invalid"; return false;
-    }
-    claims = Json::parse(payload, nullptr, false);
-    if (!claims.is_object()) return false;
-    error.clear(); return true;
+    /** Preserve rejection order and fresh signature/key checks while returning an independently owned claims value. */
+    return decoded_cache.with(envelope, decode, [&](DecodedSignedReceipt &decoded) {
+        if (decoded.payload.size() > payload_limit) return false;
+        const auto &payload = decoded.payload;
+        const auto &signature = decoded.signature;
+        if (!signatures.verify(payload, public_key, signature, [&] {
+            return crypto_ed25519_check(reinterpret_cast<const uint8_t *>(signature.data()),
+                reinterpret_cast<const uint8_t *>(public_key.data()), reinterpret_cast<const uint8_t *>(payload.data()), payload.size()) == 0;
+        })) {
+            error = "signature_invalid"; return false;
+        }
+        if (!decoded.claims_parsed) {
+            decoded.claims = Json::parse(payload, nullptr, false);
+            decoded.claims_parsed = true;
+        }
+        claims = decoded.claims;
+        if (!claims.is_object()) return false;
+        error.clear(); return true;
+    });
 }
 
 /** Require a typed string claim equal to the expected device/build/boot value. */

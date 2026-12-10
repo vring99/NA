@@ -85,5 +85,11 @@ class RuntimeBaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cache_client.cpp'):
             verify_baseline(self.root)
 
+    def test_stale_signed_receipt_parser(self):
+        """Reject old receipt decoding even when snapshot and companion callers are unchanged."""
+        (self.root / 'runtime/auth_protocol.hpp').write_bytes(b'old repeated receipt decoder')
+        with self.assertRaisesRegex(ValueError, 'auth_protocol.hpp'):
+            verify_baseline(self.root)
+
 if __name__ == '__main__':
     unittest.main()

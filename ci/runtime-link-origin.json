@@ -1,9 +1,9 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "bd0cf58da41dc48113de72d6cbd0a28f93729f0d",
+  "owningHead": "32182113a413df70e4ba6a9ed99498596a797217",
   "uncommittedCandidate": true,
-  "scope": "Replace the measured pre-mount 10ms FUSE polling sleep on the production lifecycle path with a private mount-complete notification. Keep acceptance separate, original owner/worker cancellation, all 174 CPU states, permissions, visible single mount, configuration and fresh authentication. Isolated actual-view ABBA setup median 11.682ms to 2.2805ms and 69 real-loop protocol checks passed; full startup acceptance remains pending. Build original Release ThinLTO with matching root tools; no Debug publication.",
+  "scope": "Cache two bounded exact decoded signed-receipt generations while retaining current signature/key, size limits, caller device/state/program checks, independent JSON outputs and all 174 CPU records. Nonblocking global data guards preserve fork fallback without adding TLS destructor lifetime. Final real-Ed25519 Android fixture passes 182 checks; both ABI fixtures compile. Same-boot ABBA warm root verification median 1999us to 139us is component evidence only. Cold samples and an 8257us RPC spike remain explicit; original whole-application 2.50 acceptance is pending. Build original Release ThinLTO and all matching tools; do not publish Debug.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -162,8 +162,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/auth_protocol.hpp",
       "origin": "runtime/auth_protocol.hpp",
-      "bytes": 7951,
-      "sha256": "5bbb6b98339cc85845efd7010fc069ac219f4eb3ea280f06d2309bd9aa082d75"
+      "bytes": 10144,
+      "sha256": "07155bad7311b2856f2c00c230e39aee55da33818438509ca222d2d43b86d837"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache.hpp",
@@ -864,8 +864,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 4000,
-      "sha256": "cfa92b5396fe9b316cd9af264cb36354e2e96cc4a913bc289fa02d16cc18fc08"
+      "bytes": 4307,
+      "sha256": "79ab4c77ff57b0eb52fa6c09002ce3080c1710b7d6904969b17c89c8846c6fbd"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 2565,
-      "sha256": "f7a148685ad221b8bc296e3d4ccf6094742cdebab4bcfbdca1efa1726ba9816e"
+      "bytes": 2594,
+      "sha256": "108d43441a4042bfa03a7f3d95e6d71cc9f6585d79c5bc972ff2fada61d3049f"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 10201,
-      "sha256": "ca89302f99f27d5ee4f2ad6ac7e4e165ffff8d33590ef85df577c1bd7d803211"
+      "bytes": 11003,
+      "sha256": "8c9f28855c4a3b5caaf3d63543a72b86cc7eb0ed9ef9fa3a330d57f4de2eed63"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -954,8 +954,8 @@
     {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
       "origin": "test-runtime-baseline.py",
-      "bytes": 4410,
-      "sha256": "47379be210af63da54204c701229a3df78776bc40885977dd92163567dd48532"
+      "bytes": 4767,
+      "sha256": "82c548c6ef14420beb8adc423d98626c75c569ed65f7b5fcd4d38cf449ef8c9d"
     },
     {
       "path": "runtime-check/nativeprofile/test-parsed-snapshot-cache.py",
@@ -980,6 +980,24 @@
       "origin": "probe/cpu-filesystem.cpp",
       "bytes": 19648,
       "sha256": "4cd8cac80b2501e66dee4cdfc52dc6095316a2fa79c114dc607170309e85b196"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-signed-claims-cache.py",
+      "origin": "test-signed-claims-cache.py",
+      "bytes": 2938,
+      "sha256": "0f292ba12a047cf6018c806ce47b02e2e6e5c9a91ee859a19be71759c6fe6191"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/signed-claims-cache-host.cpp",
+      "origin": "probe/signed-claims-cache-host.cpp",
+      "bytes": 8846,
+      "sha256": "4959e354b7da956a0ebb2430e964993860d4586fe396862c7afe6b4a22741acd"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/signed-claims-reference.hpp",
+      "origin": "probe/signed-claims-reference.hpp",
+      "bytes": 1618,
+      "sha256": "5a9e3e4dad09bbd7bb084ef3d2a07ee117c849fadf1bb55ffde1a5ec81b5e42f"
     }
   ]
 }

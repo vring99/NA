@@ -55,6 +55,11 @@ jobs:
               probe/cpu-filesystem-host.cpp -o artifacts/cpu-filesystem-lifecycle-host
             timeout 20s artifacts/cpu-filesystem-lifecycle-host 2>&1 | tee artifacts/cpu-filesystem-lifecycle.log
           fi
+      - name: Check signed receipt decoding and fork safety
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-signed-claims-cache.py --compiler g++ --c-compiler gcc \
+            --output artifacts/signed-receipt-cache 2>&1 | tee artifacts/signed-receipt-cache.log
       - name: Prepare pinned Android NDK
         run: |
           NA_RUNTIME_NDK="$ANDROID_HOME/ndk/27.2.12479018"
