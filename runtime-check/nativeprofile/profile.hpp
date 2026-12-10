@@ -15,6 +15,7 @@
 namespace nativeprofile {
 struct Profile {
     bool matched = false;
+    bool sys_enabled = false;
     std::string key;
     std::string cpu_file;
     std::vector<CpuSysfsNode> cpu_sysfs;
@@ -85,6 +86,11 @@ inline bool profile_feature_enabled(const nlohmann::ordered_json &document,
 /** Keep the legacy global master and require the model feature before any profile processing. */
 inline bool model_requested(const nlohmann::ordered_json &document) {
     return document.value("enabled", false) && document.value("model_enabled", true);
+}
+
+/** Require an explicit SYS opt-in; older catalogs retain cpuinfo and properties without sysfs changes. */
+inline bool sys_requested(const nlohmann::ordered_json &document) {
+    return model_requested(document) && document.value("sys_enabled", false);
 }
 
 /** Apply installation choices with CPU subordinate to model, preserving all saved scheme values. */
@@ -223,6 +229,8 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
         profiles == document.end() || !profiles->is_object() || targets == document.end() || !targets->is_array()) return false;
     const auto cpu = document.find("cpu_enabled");
     if (cpu != document.end() && !cpu->is_boolean()) return false;
+    const auto sys = document.find("sys_enabled");
+    if (sys != document.end() && !sys->is_boolean()) return false;
     const auto model = document.find("model_enabled");
     if (model != document.end() && !model->is_boolean()) return false;
     const auto gpu_enabled = document.find("gpu_enabled");
@@ -366,7 +374,7 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Validate a parsed document and resolve scheme assignments without serializing it again; explicit users win. */
+/** Resolve validated assignments and default-off SYS selection without altering saved scheme data; explicit users win. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
                               const std::string &system_version = system_android_version()) {
     Profile result;
@@ -483,9 +491,10 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
             if (seen.insert(value).second) result.remove_properties.push_back(value);
         }
     }
+    result.sys_enabled = sys_requested(document);
     if (profile_cpu_requested(document, configured, *selected)) {
         result.cpu_file = configured["cpu"].get<std::string>();
-        if (configured.contains("cpu_sysfs")) {
+        if (result.sys_enabled && configured.contains("cpu_sysfs")) {
             for (auto node = configured["cpu_sysfs"].begin(); node != configured["cpu_sysfs"].end(); ++node) {
                 if (node->is_null()) { result.cpu_sysfs_missing.insert(node.key()); continue; }
                 result.cpu_sysfs.push_back({node.key(), node->is_string() ? node->get<std::string>() : std::string(), node->is_string()});

@@ -1,9 +1,9 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "cb9e133f507901dfcfb42400369e21a8e9ff6e22",
+  "owningHead": "8fc97dbbae20e664f2b7e465e03ba8b20639ed87",
   "uncommittedCandidate": true,
-  "scope": "Cache one bounded exact live property-edit plan in the companion parent, keyed by all consumed profile inputs, actual Android property generation, full routing bytes, namespace and original process. Recheck after copying; missing/invalid observations, limits, contention and inherited locks retain full independent computation. Keep fresh authorization/signature/binding, source registration, property rollback and all 174 CPU states. Final Android real-cache fixture passes 33 checks; the uncached control fails only repeated enumeration. Direct production-function comparison gives 270 exact stable plans, median 12579us versus 972us; cold misses and races remain explicit. Component evidence is not whole-application acceptance. Preserve original Release ThinLTO and matching paired tools, detector, clocks and original sampling. After activation require three groups of ten with every unrounded original ratio strictly below 2.10. Never publish Debug.",
+  "scope": "Add default-off global sys_enabled, including old catalogs without it. Preserve cpuinfo, model properties, CPU backend ownership and saved SYS data. Gate both CPU directory views and SoC sysfs mapping at the production selector. This is a temporary functional fallback; independent na branch handles kernel directory work and K60 acceptance. No seccomp, no unfinished kernel candidate, no device installation or reboot in this release.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -114,8 +114,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 31271,
-      "sha256": "136a1fa86b08e96337c45683b4cb3a6e9ffcd98a3f831353ac87075671ec4c4e"
+      "bytes": 31764,
+      "sha256": "f0bc09e0dd7b4a58789d1b4a3badb432ee825c09b083010060e2dbfa5e0ac14a"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
@@ -324,8 +324,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/sysfs-identity.hpp",
       "origin": "runtime/sysfs-identity.hpp",
-      "bytes": 1606,
-      "sha256": "03bfc827e44742942bce9680578aead70dd0ca6b705822a3d38000aceae19b22"
+      "bytes": 1682,
+      "sha256": "41d5c818e60ad6d721950d094faabb049f63a5f8aec54062b02b8274583d86f9"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/worker-affinity.hpp",
@@ -864,8 +864,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 6481,
-      "sha256": "97c1afdc6e3c806d9c4f4f9747daec32efddb414a71f4a45c9d47ca5dc69393b"
+      "bytes": 6850,
+      "sha256": "a3a97d2c33fd974aac59a71e84068a189e0c475bf9f5daa1b885fdf391546659"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 12139,
-      "sha256": "2f753604f885f0956e5d3a9055d1490b0c4ea617e7a7d8497982c5156b456f4f"
+      "bytes": 12443,
+      "sha256": "f33f89b6ea67e2f8f483040deff12543d61f6892950299a763578668fdc163af"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -912,8 +912,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/status.cpp",
       "origin": "runtime/status.cpp",
-      "bytes": 40308,
-      "sha256": "03612ffc337be9c3704d71a3565c279f4a60999c9d90d2a06e5b58568e164d92"
+      "bytes": 40397,
+      "sha256": "601d171b7b7c77ed5be3c9d28ab32105bab7e707e8dc2b505670cb9f2cd5dae8"
     },
     {
       "path": "runtime-check/nativeprofile/backend_plan.hpp",
@@ -990,8 +990,8 @@
     {
       "path": "probe/cpu-filesystem.cpp",
       "origin": "probe/cpu-filesystem.cpp",
-      "bytes": 19648,
-      "sha256": "4cd8cac80b2501e66dee4cdfc52dc6095316a2fa79c114dc607170309e85b196"
+      "bytes": 20013,
+      "sha256": "9c5b9886a9ac25562fef270a155581867c11e4f48f3fd93eeb6714049664a15e"
     },
     {
       "path": "runtime-check/nativeprofile/test-signed-claims-cache.py",
@@ -1052,6 +1052,12 @@
       "origin": "probe/property-edit-plan-cache-host.cpp",
       "bytes": 9903,
       "sha256": "1b5de9212e7a788a4af5b9b8254c3faadfc468896034cd161ad4647768eef132"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/sys-switch-host.cpp",
+      "origin": "probe/sys-switch-host.cpp",
+      "bytes": 3880,
+      "sha256": "862869e540916e5a0087f457e9fe36260b2b8f2767b7e8a0a3558d1c44b3d0ce"
     }
   ]
 }

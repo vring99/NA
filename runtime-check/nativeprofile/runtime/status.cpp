@@ -196,7 +196,8 @@ Json config_summary(const Json &document) {
     // Preserve response keys for older clients, but never report the retired GPU feature as active.
     return {{"enabled", document["enabled"]}, {"model_enabled", nativeprofile::model_requested(document)},
         {"profiles", document["profiles"].size()}, {"packages", packages.size()},
-        {"cpu_enabled", cpu}, {"gpu_enabled", false}, {"cpu_targets", document["enabled"].get<bool>() ? cpus : 0},
+        {"cpu_enabled", cpu}, {"sys_enabled", nativeprofile::sys_requested(document)},
+        {"gpu_enabled", false}, {"cpu_targets", document["enabled"].get<bool>() ? cpus : 0},
         {"gpu_targets", 0}};
 }
 
@@ -502,7 +503,7 @@ std::string system_property(const char *key) {
 /** Return environment health even when configuration is invalid, keeping readiness separate from app results. */
 Json health_status(const std::string &text, const Json &document) {
     const bool valid = nativeprofile::valid_document(document);
-    Json state = valid ? config_summary(document) : Json{{"enabled", false}, {"profiles", 0}, {"packages", 0}, {"cpu_enabled", false}, {"gpu_enabled", false}, {"cpu_targets", 0}};
+    Json state = valid ? config_summary(document) : Json{{"enabled", false}, {"profiles", 0}, {"packages", 0}, {"cpu_enabled", false}, {"sys_enabled", false}, {"gpu_enabled", false}, {"cpu_targets", 0}};
     const auto backend = nativeprofile::cpu_backend();
     utsname machine{};
     uname(&machine);

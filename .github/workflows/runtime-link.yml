@@ -47,6 +47,12 @@ jobs:
             python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
             python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
           fi
+      - name: Check default-off SYS with unchanged cpuinfo dependencies
+        run: |
+          set -o pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/sys-switch-host.cpp -o artifacts/sys-switch-host
+          artifacts/sys-switch-host 2>&1 | tee artifacts/sys-switch-host.log
       - name: Check the actual CPU filesystem lifecycle
         run: |
           if [ -f probe/cpu-filesystem-host.cpp ]; then

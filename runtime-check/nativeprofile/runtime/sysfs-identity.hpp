@@ -7,9 +7,10 @@ namespace nativeprofile::file_view {
 /** Describe either configured bytes or an explicit read denial for one existing sysfs inode. */
 struct SysfsIdentity { const char *path; std::string value; bool deny_read = false; };
 
-/** Map configured SoC identity text while leaving every GPU sysfs inode unchanged. */
+/** Map configured SoC text only after explicit SYS opt-in, leaving original sysfs files untouched while disabled. */
 inline std::vector<SysfsIdentity> sysfs_identity(const Profile &profile) {
     std::vector<SysfsIdentity> result;
+    if (!profile.sys_enabled) return result;
     for (const auto &property : profile.properties)
         if (property.first == "ro.soc.manufacturer" && !property.second.empty()) {
             result.push_back({"/sys/devices/soc0/family", property.second + "\n"});
