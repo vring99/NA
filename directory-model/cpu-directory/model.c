@@ -153,19 +153,19 @@ static int na_cpu_directory_add(struct na_cpu_directory_tree *tree, const char *
     return 0;
 }
 
-/** Sort the fixed construction array in place; no kernel callback or extra allocation is required. */
+/** Sort in place with kernel-safe local names; no callback or extra allocation is required. */
 static void na_cpu_sort(struct na_cpu_directory_tree *tree)
 {
-    size_t gap, index, current;
+    size_t gap, index, cursor;
     for (gap = tree->count / 2U; gap; gap /= 2U) {
         for (index = gap; index < tree->count; ++index) {
             struct na_cpu_directory_entry entry = tree->entries[index];
-            current = index;
-            while (current >= gap && strcmp(tree->entries[current - gap].path, entry.path) > 0) {
-                tree->entries[current] = tree->entries[current - gap];
-                current -= gap;
+            cursor = index;
+            while (cursor >= gap && strcmp(tree->entries[cursor - gap].path, entry.path) > 0) {
+                tree->entries[cursor] = tree->entries[cursor - gap];
+                cursor -= gap;
             }
-            tree->entries[current] = entry;
+            tree->entries[cursor] = entry;
         }
     }
 }

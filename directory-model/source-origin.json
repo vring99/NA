@@ -15,8 +15,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/model.h"
     },
     "cpu-directory/model.c": {
-      "sha256": "a9ba3beb4317d2f2a506c684ab524cafe8b1525475641fa9caa61d503229ab22",
-      "bytes": 17047,
+      "sha256": "9233e284ff76b73bc6e98db68c1d72d3f7e57ab019c0a16dddaa4290f61bc689",
+      "bytes": 17032,
       "source": "moudule-lib/nativeprofile/cpu-directory/model.c"
     },
     "cpu-directory/transaction.h": {
@@ -139,5 +139,6 @@
     "huawei_bra_al00_mate60_android12": 174,
     "huawei_vyg_al00_meta80_android16_9030s": 174,
     "vivo_v2564a_iqoo15t_android17": 174
-  }
+  },
+  "kernel_compile_repair": "Rename the sort cursor to avoid the Linux current macro; no runtime behavior change"
 }
