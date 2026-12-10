@@ -77,18 +77,30 @@ static const struct super_operations na_cpu_fs_super_operations = {
     .put_super = na_cpu_fs_put_super,
 };
 
-/** Create an empty, honest filesystem identity; the caller populates its private mount before returning any FD. */
+/** Initialize a distinct read-only filesystem root before its private snapshot is populated and returned. */
 static int na_cpu_fs_fill_super(struct super_block *super, void *data, int silent)
 {
-    static const struct tree_descr empty[] = {{.name = ""}};
-    int result = simple_fill_super(super, NA_CPU_FS_MAGIC, empty);
-    if (result)
-        return result;
+    struct inode *root;
+    super->s_blocksize = PAGE_SIZE;
+    super->s_blocksize_bits = PAGE_SHIFT;
+    super->s_magic = NA_CPU_FS_MAGIC;
     super->s_op = &na_cpu_fs_super_operations;
     super->s_flags |= SB_RDONLY;
     super->s_maxbytes = MAX_LFS_FILESIZE;
-    d_inode(super->s_root)->i_mode = S_IFDIR | 0555;
-    d_inode(super->s_root)->i_op = &na_cpu_fs_directory_operations;
+    super->s_time_gran = 1;
+    root = new_inode(super);
+    if (!root)
+        return -ENOMEM;
+    root->i_ino = 1;
+    root->i_mode = S_IFDIR | 0555;
+    root->i_op = &na_cpu_fs_directory_operations;
+    root->i_fop = &simple_dir_operations;
+    root->i_private = (void *)"";
+    simple_inode_init_ts(root);
+    set_nlink(root, 2);
+    super->s_root = d_make_root(root);
+    if (!super->s_root)
+        return -ENOMEM;
     return 0;
 }
 

@@ -332,5 +332,6 @@ static void __exit na_cpu_model_exit(void)
 module_init(na_cpu_model_init);
 module_exit(na_cpu_model_exit);
 MODULE_LICENSE("GPL");
+MODULE_INFO(import_ns, "VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 MODULE_DESCRIPTION("Independent read-only CPU directory model transaction device");
 MODULE_VERSION("0.0.2");

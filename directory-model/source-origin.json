@@ -66,8 +66,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "5b13a2500171c13cc1eda893df94cbeec29b7466d2b077de496c900616995df1",
-      "bytes": 13287,
+      "sha256": "a61f997228fc147848b1c90d8627d046cc2073f80045997823a1bcae300653d8",
+      "bytes": 13372,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {
@@ -146,8 +146,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.h"
     },
     "cpu-directory/kernel/filesystem.c": {
-      "sha256": "b1b865cfe073f6c7832b070c93c594c71b769c5ebedfaea3b46665457ad16f35",
-      "bytes": 8492,
+      "sha256": "dad34f88c3c6c7e4ed9ca380fc09f02704b54391860f8400c72cc167597c362e",
+      "bytes": 8759,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/kernel-model-test.cpp": {
@@ -160,5 +160,6 @@
     "huawei_bra_al00_mate60_android12": 174,
     "huawei_vyg_al00_meta80_android16_9030s": 174,
     "vivo_v2564a_iqoo15t_android17": 174
-  }
+  },
+  "kernel_compile_repair": "Use exported root construction APIs and a normal VFS namespace import; preserve original modpost, CRC and CFI checks"
 }
