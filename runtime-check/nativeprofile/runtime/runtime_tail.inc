@@ -23,6 +23,30 @@ uint64_t observed_namespace() {
     return stat("/proc/self/ns/mnt", &value) ? 0 : static_cast<uint64_t>(value.st_ino);
 }
 
+/** Reuse an exact live property plan; optional reused reports only data reuse, never application authorization. */
+std::map<std::string, std::vector<Edit>> cached_profile_edits(const nativeprofile::Profile &profile, bool *reused = nullptr) {
+    using ReadSerial = uint32_t (*)();
+    static const auto serial = reinterpret_cast<ReadSerial>(dlsym(RTLD_DEFAULT, "__system_property_area_serial"));
+    static nativeprofile::property_plan::Cache<std::map<std::string, std::vector<Edit>>> cache;
+    /** Capture full routing bytes and the current namespace before the publishing property generation. */
+    const auto capture = [&] {
+        nativeprofile::property_plan::Generation generation;
+        if (!serial) return generation;
+        if (!profile.explicit_properties.empty()) {
+            generation.contexts = read_property_contexts();
+            if (generation.contexts.empty()) return generation;
+        }
+        struct stat space{};
+        if (stat("/proc/thread-self/ns/mnt", &space)) return generation;
+        generation.mount_namespace = space.st_ino;
+        generation.owner_pid = getpid();
+        generation.serial = serial();
+        generation.available = true;
+        return generation;
+    };
+    return cache.read(profile, capture, [&] { return profile_edits(profile); }, reused);
+}
+
 struct SharedStatus {
     int32_t property_result, property_verified, property_areas, cpu_result, cpu_verified;
     int32_t property_failure_stage;
@@ -725,7 +749,7 @@ void namespace_companion(int socket) {
     }
     // Compute current-request edits before fork; only bionic read mappings are retained.
     const auto observed_edits = observed_clock_us();
-    const auto edits = profile_edits(profile);
+    const auto edits = cached_profile_edits(profile);
     status->edits_us = observed_clock_us() - observed_edits;
     const auto observed_preparation = observed_clock_us();
     const auto prepared_key = prepared_properties_key(config,request,profile,edits);

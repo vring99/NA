@@ -5,6 +5,7 @@
 #include <cerrno>
 #include <cstring>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -41,6 +42,7 @@
 #include "proc_mount.hpp"
 #include "startup_wait.hpp"
 #include "initialization-channel.hpp"
+#include "property-edit-plan-cache.hpp"
 #include "file_copy.hpp"
 #include "initialization_session.hpp"
 #include "namespace_verifier.hpp"

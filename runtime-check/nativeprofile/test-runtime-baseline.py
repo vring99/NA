@@ -10,6 +10,18 @@ from runtime_baseline import ROOT, verify_baseline
 class RuntimeBaselineTests(unittest.TestCase):
     """Test actual source digests rather than matching implementation text."""
 
+    def test_missing_property_plan_cache(self):
+        """Reject omitted generation-cache code even if its companion caller is current."""
+        (self.root / 'runtime/property-edit-plan-cache.hpp').unlink()
+        with self.assertRaisesRegex(ValueError, 'property-edit-plan-cache.hpp'):
+            verify_baseline(self.root)
+
+    def test_stale_property_plan_cache(self):
+        """Reject stale cache code independently of caller hashes and optional fixture files."""
+        (self.root / 'runtime/property-edit-plan-cache.hpp').write_bytes(b'old unchecked property plan')
+        with self.assertRaisesRegex(ValueError, 'property-edit-plan-cache.hpp'):
+            verify_baseline(self.root)
+
     def setUp(self):
         """Build an isolated copy of the exact accepted GPU input set."""
         temporary = tempfile.TemporaryDirectory(prefix='na-gpu-baseline-')

@@ -74,6 +74,23 @@ jobs:
           test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
           "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version > artifacts/compiler.txt
+      - name: Check property-plan generations, contention and fork safety
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler g++ \
+            --output artifacts/property-plan-host 2>&1 | tee artifacts/property-plan-host.log
+          if python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler g++ \
+              --reference-control --output artifacts/property-plan-reference > artifacts/property-plan-reference.log 2>&1; then
+            echo 'Uncached control unexpectedly passed the repeated-work contract'
+            exit 1
+          fi
+          grep -Fx 'FAIL exact_repeated_plan_avoids_live_reenumeration' artifacts/property-plan-reference.log
+          grep -E '^RESULT checks=[0-9]+ failures=1$' artifacts/property-plan-reference.log
+          NA_PLAN_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
+            --target aarch64-linux-android26 --output artifacts/property-plan-arm64
+          python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
+            --target armv7a-linux-androideabi26 --output artifacts/property-plan-armv7
       - name: Compile actual initialization channel checks for both Android ABIs
         run: |
           NA_CHANNEL_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"

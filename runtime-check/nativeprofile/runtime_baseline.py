@@ -18,6 +18,7 @@ REQUIRED_INPUTS = {
     'runtime/cpu-filesystem.hpp', 'runtime/cpu-source-access.hpp', 'runtime/cpu-filesystem-view.hpp',
     'runtime/cache.hpp', 'runtime/cache_client.cpp', 'runtime/auth_protocol.hpp',
     'compact_json.hpp', 'runtime/cache_ipc.hpp',
+    'runtime/property-edit-plan-cache.hpp',
 }
 
 
