@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "SOURCE caller permissions and live sysfs forwarding candidate",
+  "scope": "K60 public exported VFS APIs and caller-checked SOURCE",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -59,8 +59,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.h"
     },
     "cpu-directory/kernel/filesystem.c": {
-      "sha256": "a801ea9d53b73732dacc18ab6cd81e7a09b7be075c7c6382244cae5eb5d31488",
-      "bytes": 26732,
+      "sha256": "01e17f20b76d29a6d11d6631fe58f7da28adffb2a0ed9e1d0dbf33019025c096",
+      "bytes": 33153,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/cloud/build-k60.sh": {
@@ -86,17 +86,17 @@
     "abi/kernel.config": {
       "sha256": "4dbc898a0f26407c7c4b0fc9ac7f8d4c65903387579157f60838ac648dd32bfd",
       "bytes": 181294,
-      "source": "moudule-lib/nativeprofile/module/file-view/source/builds/android12-5.10/kernel.config"
+      "source": "module/file-view/source/builds/android12-5.10/kernel.config"
     },
     "abi/Module.symvers": {
       "sha256": "26dccaf975765b70355d18d22e16f60148607137a51fa10c46f3df67cfbea049",
       "bytes": 881412,
-      "source": "moudule-lib/nativeprofile/module/file-view/source/builds/android12-5.10/Module.symvers"
+      "source": "module/file-view/source/builds/android12-5.10/Module.symvers"
     },
     "abi/modpost.c": {
       "sha256": "9d976d8e7c2b5a64d7cdf0c6e5dbc2e78b1ecebcb3b9fd1b1ad86e2d1595e7a1",
       "bytes": 71149,
-      "source": "moudule-lib/nativeprofile/module/file-view/source/builds/android12-5.10/modpost.c"
+      "source": "module/file-view/source/builds/android12-5.10/modpost.c"
     }
   }
 }

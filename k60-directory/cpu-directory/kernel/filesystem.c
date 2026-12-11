@@ -4,6 +4,8 @@
 #include <linux/capability.h>
 #include <linux/file.h>
 #include <linux/fs.h>
+#include <linux/fs_context.h>
+#include <linux/idr.h>
 #include <linux/mount.h>
 #include <linux/namei.h>
 #include <linux/slab.h>
@@ -11,6 +13,7 @@
 #include <linux/mm.h>
 #include <linux/sched.h>
 #include <linux/uaccess.h>
+#include <linux/uio.h>
 #include <linux/version.h>
 #include "filesystem.h"
 
@@ -18,12 +21,16 @@
 struct na_cpu_fs_snapshot {
     struct na_cpu_directory_tree *tree;
     struct path source;
+    struct file *source_reference;
 };
+static DEFINE_IDA(na_cpu_fs_devices);
+static dev_t na_cpu_fs_device_base;
 static const struct file_operations na_cpu_fs_directory_file_operations;
 static const struct inode_operations na_cpu_fs_directory_operations;
 static const struct inode_operations na_cpu_fs_source_operations;
 static const struct inode_operations na_cpu_fs_source_directory_operations;
 static const struct inode_operations na_cpu_fs_source_link_operations;
+static struct file *na_cpu_fs_source_open(struct inode *inode, const char *relative, int flags);
 
 /** Acquire only a fully published immutable generation; the source reference is initialized before publication. */
 static const struct na_cpu_directory_tree *na_cpu_fs_tree(struct super_block *super)
@@ -34,26 +41,42 @@ static const struct na_cpu_directory_tree *na_cpu_fs_tree(struct super_block *su
 
 /** Resolve a lower node in the current caller's real credentials; never override to the installing root credentials. */
 static int na_cpu_fs_source_path(struct inode *inode, const char *relative,
-                                unsigned int flags, struct path *output)
+                                unsigned int flags, struct path *output, struct file **reference)
 {
-    struct na_cpu_fs_snapshot *snapshot = inode->i_sb->s_fs_info;
-    if (!na_cpu_fs_tree(inode->i_sb) || !snapshot->source.dentry)
-        return -EOPNOTSUPP;
-    return vfs_path_lookup(snapshot->source.dentry, snapshot->source.mnt,
-                           *relative ? relative : ".", flags, output);
+    struct file *source = na_cpu_fs_source_open(inode, relative,
+        O_PATH | O_CLOEXEC | (flags & LOOKUP_FOLLOW ? 0 : O_NOFOLLOW));
+    if (IS_ERR(source))
+        return PTR_ERR(source);
+    *output = source->f_path;
+    *reference = source;
+    return 0;
 }
 
 /** Open the original path normally under the current caller, retaining both native DAC and SELinux open checks. */
 static struct file *na_cpu_fs_source_open(struct inode *inode, const char *relative, int flags)
 {
     struct na_cpu_fs_snapshot *snapshot = inode->i_sb->s_fs_info;
-    if (!snapshot->source.dentry)
+    if (!na_cpu_fs_tree(inode->i_sb) || !snapshot->source.dentry)
         return ERR_PTR(-EOPNOTSUPP);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
     return file_open_root(&snapshot->source, *relative ? relative : ".", flags, 0);
 #else
-    return file_open_root(snapshot->source.dentry, snapshot->source.mnt,
-                          *relative ? relative : ".", flags, 0);
+    {
+        char *buffer = kmalloc(PATH_MAX, GFP_KERNEL), *base, *name;
+        struct file *result;
+        if (!buffer)
+            return ERR_PTR(-ENOMEM);
+        base = d_path(&snapshot->source, buffer, PATH_MAX);
+        if (IS_ERR(base)) {
+            result = ERR_CAST(base);
+        } else {
+            name = kasprintf(GFP_KERNEL, "%s/%s", base, *relative ? relative : ".");
+            result = name ? filp_open(name, flags, 0) : ERR_PTR(-ENOMEM);
+            kfree(name);
+        }
+        kfree(buffer);
+        return result;
+    }
 #endif
 }
 
@@ -67,10 +90,11 @@ static int na_cpu_fs_source_permission(struct inode *inode, int mask)
 #endif
 {
     struct path source;
+    struct file *reference;
     int result;
     if (mask & MAY_NOT_BLOCK)
         return -ECHILD;
-    result = na_cpu_fs_source_path(inode, inode->i_private, 0, &source);
+    result = na_cpu_fs_source_path(inode, inode->i_private, 0, &source, &reference);
     if (result)
         return result;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
@@ -80,7 +104,7 @@ static int na_cpu_fs_source_permission(struct inode *inode, int mask)
 #else
     result = inode_permission(d_inode(source.dentry), mask);
 #endif
-    path_put(&source);
+    fput(reference);
     return result;
 }
 
@@ -98,11 +122,12 @@ static int na_cpu_fs_source_getattr(const struct path *path, struct kstat *stat,
 {
     struct inode *inode = d_inode(path->dentry);
     struct path source;
-    int result = na_cpu_fs_source_path(inode, inode->i_private, 0, &source);
+    struct file *reference;
+    int result = na_cpu_fs_source_path(inode, inode->i_private, 0, &source, &reference);
     if (result)
         return result;
     result = vfs_getattr(&source, stat, mask, flags);
-    path_put(&source);
+    fput(reference);
     if (!result) {
         stat->dev = inode->i_sb->s_dev;
         stat->ino = inode->i_ino;
@@ -133,6 +158,32 @@ static ssize_t na_cpu_fs_source_read(struct file *file, char __user *output,
                                    size_t capacity, loff_t *offset)
 {
     struct file *source = file->private_data;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)
+    struct iovec vector = { .iov_base = output, .iov_len = capacity };
+    struct iov_iter iterator;
+    struct kiocb request;
+    ssize_t result;
+    if (*offset < 0)
+        return -EINVAL;
+    result = inode_permission(file_inode(source), MAY_READ);
+    if (result)
+        return result;
+    if (source->f_op->read)
+        return source->f_op->read(source, output, capacity, offset);
+    if (!source->f_op->read_iter)
+        return -EINVAL;
+    init_sync_kiocb(&request, source);
+    request.ki_pos = *offset;
+    memset(&iterator, 0, sizeof(iterator));
+    iterator.type = ITER_IOVEC | READ;
+    iterator.iov = &vector;
+    iterator.nr_segs = 1;
+    iterator.count = capacity;
+    result = call_read_iter(source, &request, &iterator);
+    if (result >= 0)
+        *offset = request.ki_pos;
+    return result;
+#else
     void *bytes;
     ssize_t result;
     if (!capacity)
@@ -148,6 +199,7 @@ static ssize_t na_cpu_fs_source_read(struct file *file, char __user *output,
     }
     kfree(bytes);
     return result;
+#endif
 }
 
 /** Forward native seek restrictions while using the wrapper's file position for SEEK_CUR. */
@@ -170,35 +222,75 @@ static const struct file_operations na_cpu_fs_source_file_operations = {
     .llseek = na_cpu_fs_source_seek,
 };
 
+/** Release one copied symlink string through the VFS delayed-call ownership protocol. */
+static void na_cpu_fs_free_link(void *link)
+{
+    kfree(link);
+}
+
 /** Keep readlink text unchanged and let a real path walk follow the original source with its native checks. */
 static const char *na_cpu_fs_source_link(struct dentry *dentry, struct inode *inode,
                                        struct delayed_call *done)
 {
     struct path source;
+    struct file *reference;
     struct delayed_call lower_done = {};
     const char *target;
     char *copy;
     int result;
     if (!dentry)
         return ERR_PTR(-ECHILD);
-    if (current->nameidata) {
-        result = na_cpu_fs_source_path(inode, inode->i_private, LOOKUP_FOLLOW, &source);
-        if (result)
-            return ERR_PTR(result);
-        result = nd_jump_link(&source);
-        return result ? ERR_PTR(result) : NULL;
-    }
-    result = na_cpu_fs_source_path(inode, inode->i_private, 0, &source);
+    result = na_cpu_fs_source_path(inode, inode->i_private, 0, &source, &reference);
     if (result)
         return ERR_PTR(result);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
     target = vfs_get_link(source.dentry, &lower_done);
+#else
+    result = inode_permission(d_inode(source.dentry), MAY_READ);
+    target = result ? ERR_PTR(result) :
+        d_inode(source.dentry)->i_op->get_link(source.dentry, d_inode(source.dentry), &lower_done);
+#endif
     copy = IS_ERR(target) ? ERR_CAST(target) : kstrdup(target, GFP_KERNEL);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)
+    if (!IS_ERR_OR_NULL(copy) && current->nameidata && copy[0] != '/') {
+        const char *relative = inode->i_private, *part = relative, *cursor = copy;
+        int depth = 0;
+        bool escaped = false;
+        while ((part = strchr(part, '/'))) { ++depth; ++part; }
+        while (*cursor) {
+            const char *slash = strchr(cursor, '/');
+            size_t length = slash ? slash - cursor : strlen(cursor);
+            if (length == 2 && cursor[0] == '.' && cursor[1] == '.') {
+                if (!depth) { escaped = true; break; }
+                --depth;
+            } else if (length && !(length == 1 && cursor[0] == '.')) {
+                ++depth;
+            }
+            if (!slash) break;
+            cursor = slash + 1;
+        }
+        if (escaped) {
+            struct na_cpu_fs_snapshot *snapshot = inode->i_sb->s_fs_info;
+            char *buffer = kmalloc(PATH_MAX, GFP_KERNEL), *base;
+            char *absolute = NULL;
+            size_t parent = strrchr(relative, '/') ? strrchr(relative, '/') - relative : 0;
+            if (buffer) {
+                base = d_path(&snapshot->source, buffer, PATH_MAX);
+                if (!IS_ERR(base))
+                    absolute = kasprintf(GFP_KERNEL, "%s/%.*s/%s", base, (int)parent, relative, copy);
+            }
+            kfree(buffer);
+            kfree(copy);
+            copy = absolute ? absolute : ERR_PTR(-ENOMEM);
+        }
+    }
+#endif
     do_delayed_call(&lower_done);
-    path_put(&source);
+    fput(reference);
     if (!copy)
         return ERR_PTR(-ENOMEM);
     if (!IS_ERR(copy))
-        set_delayed_call(done, kfree_link, copy);
+        set_delayed_call(done, na_cpu_fs_free_link, copy);
     return copy;
 }
 
@@ -211,6 +303,19 @@ static int na_cpu_fs_source_revalidate(struct dentry *dentry, unsigned int flags
 static const struct dentry_operations na_cpu_fs_source_dentry_operations = {
     .d_revalidate = na_cpu_fs_source_revalidate,
 };
+
+/** Keep configured input bounds while allowing longer unconfigured native sysfs paths to remain delegated. */
+static int na_cpu_fs_classify(const struct na_cpu_directory_tree *tree, const char *path,
+                             struct na_cpu_directory_view *view)
+{
+    if (strnlen(path, NA_CPU_DIRECTORY_MAX_PATH + 1U) > NA_CPU_DIRECTORY_MAX_PATH) {
+        memset(view, 0, sizeof(*view));
+        view->path = path;
+        view->kind = NA_CPU_DIRECTORY_SOURCE;
+        return 0;
+    }
+    return na_cpu_directory_lookup(tree, path, view);
+}
 
 /** Initialize ordinary inode timestamps using the API supplied by the unchanged target kernel. */
 static void na_cpu_fs_init_times(struct inode *inode)
@@ -274,24 +379,25 @@ static struct inode *na_cpu_fs_source_inode(struct inode *directory, const char 
                                           struct dentry *dentry)
 {
     struct path source;
+    struct file *reference;
     struct inode *inode, *lower;
-    int result = na_cpu_fs_source_path(directory, relative, 0, &source);
+    int result = na_cpu_fs_source_path(directory, relative, 0, &source, &reference);
     if (result)
         return ERR_PTR(result);
     lower = d_inode(source.dentry);
     if (!S_ISDIR(lower->i_mode) && !S_ISREG(lower->i_mode) && !S_ISLNK(lower->i_mode)) {
-        path_put(&source);
+        fput(reference);
         return ERR_PTR(-EOPNOTSUPP);
     }
     inode = new_inode(directory->i_sb);
     if (!inode) {
-        path_put(&source);
+        fput(reference);
         return ERR_PTR(-ENOMEM);
     }
     inode->i_private = kstrdup(relative, GFP_KERNEL);
     if (!inode->i_private) {
         iput(inode);
-        path_put(&source);
+        fput(reference);
         return ERR_PTR(-ENOMEM);
     }
     inode->i_ino = lower->i_ino | 0x80000000UL;
@@ -310,8 +416,7 @@ static struct inode *na_cpu_fs_source_inode(struct inode *directory, const char 
         inode->i_op = &na_cpu_fs_source_operations;
         inode->i_fop = &na_cpu_fs_source_file_operations;
     }
-    path_put(&source);
-    d_set_d_op(dentry, &na_cpu_fs_source_dentry_operations);
+    fput(reference);
     return inode;
 }
 
@@ -321,21 +426,21 @@ static struct dentry *na_cpu_fs_lookup(struct inode *directory, struct dentry *d
     const struct na_cpu_directory_tree *tree = na_cpu_fs_tree(directory->i_sb);
     const char *parent = directory->i_private;
     struct na_cpu_directory_view view;
-    char relative[NA_CPU_DIRECTORY_MAX_PATH + 1U];
+    char relative[PATH_MAX];
     size_t prefix = strlen(parent);
     struct inode *inode;
     int result;
     if (!tree)
         return ERR_PTR(-ENODATA);
-    if (prefix >= NA_CPU_DIRECTORY_MAX_PATH ||
-        dentry->d_name.len > NA_CPU_DIRECTORY_MAX_PATH - prefix - (prefix ? 1U : 0U))
+    if (prefix >= PATH_MAX - 1U ||
+        dentry->d_name.len > PATH_MAX - 1U - prefix - (prefix ? 1U : 0U))
         return ERR_PTR(-ENAMETOOLONG);
     memcpy(relative, parent, prefix);
     if (prefix)
         relative[prefix++] = '/';
     memcpy(relative + prefix, dentry->d_name.name, dentry->d_name.len);
     relative[prefix + dentry->d_name.len] = 0;
-    result = na_cpu_directory_lookup(tree, relative, &view);
+    result = na_cpu_fs_classify(tree, relative, &view);
     if (result)
         return ERR_PTR(result);
     if (view.kind == NA_CPU_DIRECTORY_SOURCE) {
@@ -395,13 +500,13 @@ static int na_cpu_fs_source_emit(struct dir_context *context, const char *name, 
     struct na_cpu_fs_source_iterator *iterator =
         container_of(context, struct na_cpu_fs_source_iterator, context);
     struct na_cpu_directory_view view;
-    char relative[NA_CPU_DIRECTORY_MAX_PATH + 1U];
+    char relative[PATH_MAX];
     size_t prefix = strlen(iterator->parent);
     bool emitted;
     if ((length == 1 && name[0] == '.') ||
         (length == 2 && name[0] == '.' && name[1] == '.'))
         goto skipped;
-    if (prefix + (prefix ? 1U : 0U) + length > NA_CPU_DIRECTORY_MAX_PATH) {
+    if (prefix + (prefix ? 1U : 0U) + length >= PATH_MAX) {
         iterator->error = -ENAMETOOLONG;
         goto stopped;
     }
@@ -410,7 +515,7 @@ static int na_cpu_fs_source_emit(struct dir_context *context, const char *name, 
         relative[prefix++] = '/';
     memcpy(relative + prefix, name, length);
     relative[prefix + length] = 0;
-    iterator->error = na_cpu_directory_lookup(iterator->tree, relative, &view);
+    iterator->error = na_cpu_fs_classify(iterator->tree, relative, &view);
     if (iterator->error)
         goto stopped;
     if (view.kind != NA_CPU_DIRECTORY_SOURCE)
@@ -462,7 +567,8 @@ static int na_cpu_fs_iterate(struct file *file, struct dir_context *context)
         return -ENODATA;
     if (!dir_emit_dots(file, context))
         return 0;
-    result = na_cpu_directory_children(tree, path, NULL, 0, &needed);
+    result = strlen(path) > NA_CPU_DIRECTORY_MAX_PATH ? -EOPNOTSUPP :
+        na_cpu_directory_children(tree, path, NULL, 0, &needed);
     if (result && result != -EOPNOTSUPP)
         return result;
     if (needed) {
@@ -506,7 +612,22 @@ static int na_cpu_fs_iterate(struct file *file, struct dir_context *context)
             goto done;
         }
         iterator.context.pos = context->pos > iterator.base ? context->pos - iterator.base : 0;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)
+        result = inode_permission(file_inode(source), MAY_READ);
+        if (!result && source->f_op->iterate_shared) {
+            inode_lock_shared(file_inode(source));
+            result = source->f_op->iterate_shared(source, &iterator.context);
+            inode_unlock_shared(file_inode(source));
+        } else if (!result && source->f_op->iterate) {
+            inode_lock(file_inode(source));
+            result = source->f_op->iterate(source, &iterator.context);
+            inode_unlock(file_inode(source));
+        } else if (!result) {
+            result = -ENOTDIR;
+        }
+#else
         result = iterate_dir(source, &iterator.context);
+#endif
         fput(source);
         context->pos = iterator.base + iterator.context.pos;
         if (iterator.error)
@@ -532,8 +653,8 @@ static void na_cpu_fs_put_super(struct super_block *super)
     struct na_cpu_fs_snapshot *snapshot = super->s_fs_info;
     if (snapshot) {
         na_cpu_directory_free(snapshot->tree);
-        if (snapshot->source.dentry)
-            path_put(&snapshot->source);
+        if (snapshot->source_reference)
+            fput(snapshot->source_reference);
         kfree(snapshot);
     }
     super->s_fs_info = NULL;
@@ -563,6 +684,7 @@ static int na_cpu_fs_fill_super(struct super_block *super, void *data, int silen
     super->s_blocksize_bits = PAGE_SHIFT;
     super->s_magic = NA_CPU_FS_MAGIC;
     super->s_op = &na_cpu_fs_super_operations;
+    super->s_d_op = &na_cpu_fs_source_dentry_operations;
     super->s_flags |= SB_RDONLY;
     super->s_maxbytes = MAX_LFS_FILESIZE;
     super->s_time_gran = 1;
@@ -585,25 +707,67 @@ static int na_cpu_fs_fill_super(struct super_block *super, void *data, int silen
     return 0;
 }
 
-/** Let the normal privileged mount API establish real filesystem labels before the root control attaches any configured data. */
-static struct dentry *na_cpu_fs_mount(struct file_system_type *type, int flags,
-                                    const char *name, void *data)
+/** Allocate a distinct dev_t from this filesystem's reserved identifier range using public allocator APIs. */
+static int na_cpu_fs_set_super(struct super_block *super, struct fs_context *context)
+{
+    int identity = ida_alloc_range(&na_cpu_fs_devices, 0, 4095, GFP_KERNEL);
+    if (identity < 0)
+        return identity;
+    super->s_dev = MKDEV(MAJOR(na_cpu_fs_device_base), identity);
+    return 0;
+}
+
+/** Use the normal fs_context path, preserving LSM mount parsing and independent superblocks without mount_nodev. */
+static int na_cpu_fs_get_tree(struct fs_context *context)
+{
+    struct super_block *super = sget_fc(context, NULL, na_cpu_fs_set_super);
+    int result;
+    if (IS_ERR(super))
+        return PTR_ERR(super);
+    result = na_cpu_fs_fill_super(super, NULL, 0);
+    if (result) {
+        deactivate_locked_super(super);
+        return result;
+    }
+    super->s_flags |= SB_ACTIVE;
+    context->root = dget(super->s_root);
+    return 0;
+}
+
+static const struct fs_context_operations na_cpu_fs_context_operations = {
+    .get_tree = na_cpu_fs_get_tree,
+};
+
+/** Require normal administrative mount authorization before exposing the honest custom filesystem. */
+static int na_cpu_fs_init_context(struct fs_context *context)
 {
     if (!capable(CAP_SYS_ADMIN))
-        return ERR_PTR(-EPERM);
-    return mount_nodev(type, flags, data, na_cpu_fs_fill_super);
+        return -EPERM;
+    context->ops = &na_cpu_fs_context_operations;
+    return 0;
+}
+
+/** Pair only this filesystem's dev_t allocator with ordinary superblock teardown. */
+static void na_cpu_fs_kill_super(struct super_block *super)
+{
+    unsigned int identity = MINOR(super->s_dev);
+    generic_shutdown_super(super);
+    ida_free(&na_cpu_fs_devices, identity);
 }
 
 static struct file_system_type na_cpu_fs_type = {
     .owner = THIS_MODULE,
     .name = "na_cpu_directory",
-    .mount = na_cpu_fs_mount,
-    .kill_sb = kill_anon_super,
+    .init_fs_context = na_cpu_fs_init_context,
+    .kill_sb = na_cpu_fs_kill_super,
 };
 
 /** Copy the committed image, construct a private read-only tree and install only its ordinary directory descriptor. */
 int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree)
 {
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)
+    return tree ? -EOPNOTSUPP : -ENODATA;
+#else
     struct na_cpu_directory_tree *copy = NULL;
     struct na_cpu_directory_view root;
     struct vfsmount *mount;
@@ -644,6 +808,7 @@ failed:
     put_unused_fd(descriptor);
     kern_unmount(mount);
     return result;
+#endif
 }
 
 /** Publish one copied generation and an optional sysfs reference; credentials are never captured from the root installer. */
@@ -685,7 +850,7 @@ int na_cpu_filesystem_attach_source(const struct na_cpu_directory_tree *tree, in
     } else {
         if (source) {
             snapshot->source = source->f_path;
-            path_get(&snapshot->source);
+            snapshot->source_reference = get_file(source);
         }
         smp_store_release(&snapshot->tree, copy);
     }
@@ -706,11 +871,19 @@ int na_cpu_filesystem_attach(const struct na_cpu_directory_tree *tree, int root_
 /** Expose the filesystem's actual name while retaining the existing control's separate root-only authorization. */
 int na_cpu_filesystem_init(void)
 {
-    return register_filesystem(&na_cpu_fs_type);
+    int result = alloc_chrdev_region(&na_cpu_fs_device_base, 0, 4096, "na_cpu_directory");
+    if (result)
+        return result;
+    result = register_filesystem(&na_cpu_fs_type);
+    if (result)
+        unregister_chrdev_region(na_cpu_fs_device_base, 4096);
+    return result;
 }
 
 /** Normal filesystem references prevent this call from running while an issued snapshot FD remains open. */
 void na_cpu_filesystem_exit(void)
 {
     unregister_filesystem(&na_cpu_fs_type);
+    unregister_chrdev_region(na_cpu_fs_device_base, 4096);
+    ida_destroy(&na_cpu_fs_devices);
 }
