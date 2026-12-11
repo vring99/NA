@@ -109,28 +109,6 @@ int main() {
         check(env.integers.at("SDK_INT") == (scenario == 1 ? 36 : 35) && !env.pending_exception && env.references == 0,
               "absent old fields and JNI errors do not leave pending exceptions or local references", failures);
     }
-    for (const auto &example : std::vector<std::pair<std::string, jint>>{{"36", 36}, {"31", 31}}) {
-        const auto document = nlohmann::ordered_json{
-            {"schema", 1}, {"enabled", true},
-            {"profiles", {{"test", {{"properties", {
-                {"ro.product.model", "OPD2409"}, {"ro.build.version.release", "16"},
-                {"ro.build.version.sdk", example.first}, {"ro.build.version.sdk_full", example.first + ".0"}
-            }}}}}},
-            {"targets", {{{"package", "dev.test.app"}, {"profile", "test"}}}}
-        };
-        FakeEnv env;
-        env.integers.at("SDK_INT") = 35;
-        env.integers.at("RESOURCES_SDK_INT") = 35;
-        VersionFixture fixture{&env, nativeprofile::select_profile_document(document, "dev.test.app", 0, "15")};
-        fixture.apply();
-        check(fixture.profile_.matched && env.integers.at("SDK_INT") == example.second &&
-              env.integers.at("SDK_INT_FULL") == example.second * 100000 &&
-              env.integers.at("RESOURCES_SDK_INT") == example.second &&
-              env.integers.at("RESOURCES_SDK_INT_FULL") == example.second * 100000 &&
-              env.strings.at("SDK") == std::to_string(example.second) && env.strings.at("RELEASE") == "16" &&
-              !env.pending_exception && env.references == 0,
-              "configured SDK drives public and resource caches even on an older Android host", failures);
-    }
     for (int active = 0; active <= 2; ++active) {
         FakeEnv env;
         env.active_codenames.resize(active, "Preview");

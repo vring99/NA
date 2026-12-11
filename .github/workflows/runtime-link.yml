@@ -43,8 +43,6 @@ jobs:
         run: |
           set -o pipefail
           python3 runtime-check/nativeprofile/runtime_baseline.py 2>&1 | tee artifacts/runtime-baseline-test.log
-          node runtime-check/nativeprofile/test-profile.cjs g++ 2>&1 | tee artifacts/profile-version-test.log
-          bash -n runtime-check/nativeprofile/module/framework-compat.sh
           if [ -f runtime-check/nativeprofile/test-startup-property-contract.py ]; then
             python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
             python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log

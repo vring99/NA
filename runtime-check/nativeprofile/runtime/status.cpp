@@ -28,6 +28,7 @@
 #include "auth.hpp"
 #include "cache.hpp"
 #include "installation-status.hpp"
+#include "file-view.hpp"
 
 namespace {
 using Json = nlohmann::ordered_json;
@@ -36,6 +37,20 @@ constexpr size_t kMaxConfig = 65536;
 
 nativeprofile::cache::Snapshot cache_snapshot;
 std::string cache_error;
+
+struct CpuReadiness {
+    bool available = false, content_view = false;
+    std::string version;
+};
+
+/** Give all status entries the same live original-inode capability and legacy backend readiness. */
+CpuReadiness cpu_readiness() {
+    const auto backend = nativeprofile::cpu_backend();
+    const bool content_view = nativeprofile::file_view::proc_stream_available(
+        nativeprofile::install_names::device_path(nativeprofile::install_names::DeviceFileView));
+    return {backend.available || content_view, content_view,
+        content_view ? "original-inode-view-v1" : backend.version};
+}
 
 /** Read SO-decrypted local configuration once per status operation, including settings while disabled. */
 std::string cache_config() {
@@ -504,7 +519,8 @@ std::string system_property(const char *key) {
 Json health_status(const std::string &text, const Json &document) {
     const bool valid = nativeprofile::valid_document(document);
     Json state = valid ? config_summary(document) : Json{{"enabled", false}, {"profiles", 0}, {"packages", 0}, {"cpu_enabled", false}, {"sys_enabled", false}, {"gpu_enabled", false}, {"cpu_targets", 0}};
-    const auto backend = nativeprofile::cpu_backend();
+    const auto backend = cpu_readiness();
+    const bool backend_available = backend.available;
     utsname machine{};
     uname(&machine);
     const std::string abi = std::string(machine.machine) == "aarch64" ? "arm64-v8a" : "armeabi-v7a";
@@ -521,9 +537,10 @@ Json health_status(const std::string &text, const Json &document) {
     state["authorization"]["mode"]="local_install";
     state["config_source"]="encrypted_local";
     state["cache_ready"]=valid;
-    state["cpu_backend"] = {{"available", backend.available}, {"version", backend.version}};
+    state["cpu_backend"] = {{"available", backend_available},
+        {"version", backend.version}, {"content_view", backend.content_view}};
     state["cpu_files_valid"] = valid && cpu_files_valid(document);
-    const bool cpu_condition = module_enabled && authorization.authorized && valid && document["enabled"].get<bool>() && state["cpu_files_valid"].get<bool>() && backend.available;
+    const bool cpu_condition = module_enabled && authorization.authorized && valid && document["enabled"].get<bool>() && state["cpu_files_valid"].get<bool>() && backend_available;
     state["cpu_configured_targets"] = state["cpu_targets"];
     state["cpu_condition_met"] = cpu_condition;
     if (!cpu_condition) state["cpu_targets"] = 0;
@@ -532,7 +549,7 @@ Json health_status(const std::string &text, const Json &document) {
     else if (!valid) state["cpu_block_reason"] = "配置无效";
     else if (!authorization.authorized) state["cpu_block_reason"] = "本地配置校验未通过：" + authorization.code;
     else if (!state["cpu_files_valid"].get<bool>()) state["cpu_block_reason"] = "CPU 数据缺失或不完整";
-    else if (!backend.available) state["cpu_block_reason"] = "SUSFS open_redirect 后端不可用";
+    else if (!backend_available) state["cpu_block_reason"] = "CPU 读取后端不可用";
     else state["cpu_block_reason"] = "";
     state["environment"] = {{"root", geteuid() == 0}, {"module_version", version}, {"android", system_property("ro.build.version.release")},
         {"sdk", system_property("ro.build.version.sdk")}, {"model", system_property("ro.product.model")}, {"architecture", machine.machine},
@@ -611,6 +628,12 @@ int web_save() {
 
 /** Provide Action coverage, package resolution, WebUI read/save, and actual kernel readiness commands. */
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--cpu-content-view")) {
+        const bool available = geteuid() == 0 && nativeprofile::file_view::proc_stream_available(
+            nativeprofile::install_names::device_path(nativeprofile::install_names::DeviceFileView));
+        puts(available ? "cpu_content_view=ready" : "cpu_content_view=unavailable");
+        return available ? 0 : 1;
+    }
     if ((argc == 2 || argc == 3) && !strcmp(argv[1], "--install-names"))
         return nativeprofile::installation_status::names(argc == 3 ? argv[2] : kModule);
     if (argc == 2 && !strcmp(argv[1], "--install-identity")) return nativeprofile::installation_status::identity();
@@ -653,7 +676,8 @@ int main(int argc, char **argv) {
             start_cache_for_config();
             if (!nativeprofile::backend_plan(Json::parse(cache_config(), nullptr, false), plan)) return 1;
         }
-        printf("backend_plan=1\ncpu=%d\ngpu=%d\nfile_view=%d\n", plan.cpu, plan.gpu, plan.file_view);
+        printf("backend_plan=2\ncpu=%d\ngpu=%d\nfile_view=%d\ncpu_directory=%d\n",
+            plan.cpu, plan.gpu, plan.file_view, plan.cpu_directory);
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--boot-omk-version")) {
@@ -685,7 +709,7 @@ int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--diagnostic-health")) { start_cache_for_config(); return web_health(true); }
     if (argc == 2 && !strcmp(argv[1], "--web-save")) return web_save();
     if (argc == 2 && !strcmp(argv[1], "--backend")) {
-        const auto backend = nativeprofile::cpu_backend();
+        const auto backend = cpu_readiness();
         printf("cpu_backend=%s version=%s\n", backend.available ? "available" : "unavailable", backend.version.c_str());
         return backend.available ? 0 : 1;
     }
@@ -696,7 +720,7 @@ int main(int argc, char **argv) {
     const auto summary = config_summary(document);
     printf("config=valid enabled=%d profiles=%zu packages=%zu cpu_enabled=%d cpu_targets=%zu\n", summary["enabled"].get<bool>(),
         summary["profiles"].get<size_t>(), summary["packages"].get<size_t>(), summary["cpu_enabled"].get<bool>(), summary["cpu_targets"].get<size_t>());
-    const auto backend = nativeprofile::cpu_backend();
+    const auto backend = cpu_readiness();
     const bool cpu_condition = access((std::string(kModule) + "/disable").c_str(), F_OK) != 0 &&
         nativeprofile::auth::check(kModule, text).authorized && nativeprofile::valid_document(document) && document["enabled"].get<bool>() && cpu_files_valid(document) && backend.available;
     printf("cpu_condition=%s backend=%s\n", cpu_condition ? "met" : "blocked", backend.available ? backend.version.c_str() : "unavailable");

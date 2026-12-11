@@ -4,6 +4,9 @@
 #include <pthread.h>
 #include <sys/mount.h>
 #include <sys/xattr.h>
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
 
 namespace nativeprofile {
 /** Own a single app-namespace CPU snapshot and detach every unpublished or rejected mount. */
@@ -128,6 +131,21 @@ public:
     }
 };
 
+/** Record a failed ordinary read without changing its verdict, credentials or original errno. */
+inline bool cpu_sysfs_readback_failure(const std::string &path, const char *stage, int error,
+                                      size_t expected_bytes, size_t actual_bytes) {
+    const int saved = errno;
+#if defined(__ANDROID__)
+    __android_log_print(ANDROID_LOG_WARN, "NATIVEPROFILE",
+        "cpu_sysfs_readback_failed pid=%d path=%s stage=%s errno=%d expected_bytes=%zu actual_bytes=%zu",
+        getpid(), path.c_str(), stage, error, expected_bytes, actual_bytes);
+#else
+    (void)path; (void)stage; (void)error; (void)expected_bytes; (void)actual_bytes;
+#endif
+    errno = saved;
+    return false;
+}
+
 /** Verify the application's actual read and denial semantics, including empty files and genuinely absent nodes. */
 struct CpuSysfsReadback {
     const Profile &profile;
@@ -140,21 +158,23 @@ struct CpuSysfsReadback {
         const auto path = root + node.path;
         const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
         if (!node.readable) {
-            if (fd >= 0) { close(fd); return false; }
-            return errno == EACCES || errno == EPERM;
+            if (fd >= 0) { close(fd); return cpu_sysfs_readback_failure(path, "expected_denied", 0, 0, 0); }
+            return errno == EACCES || errno == EPERM ? true :
+                cpu_sysfs_readback_failure(path, "expected_denied", errno, 0, 0);
         }
-        if (fd < 0) return false;
-        std::string bytes; char buffer[1024]; bool ok = true;
+        if (fd < 0) return cpu_sysfs_readback_failure(path, "open", errno, node.value.size(), 0);
+        std::string bytes; char buffer[1024]; bool ok = true; int read_error = 0;
         for (;;) {
             const auto size = read(fd, buffer, sizeof(buffer));
             if (size < 0 && errno == EINTR) continue;
-            if (size < 0) { ok = false; break; }
+            if (size < 0) { ok = false; read_error = errno; break; }
             if (!size) break;
             bytes.append(buffer, static_cast<size_t>(size));
-            if (bytes.size() > 8192) { ok = false; break; }
+            if (bytes.size() > 8192) { ok = false; read_error = EFBIG; break; }
         }
         close(fd);
-        return ok && bytes == node.value;
+        if (!ok) return cpu_sysfs_readback_failure(path, "read", read_error, node.value.size(), bytes.size());
+        return bytes == node.value ? true : cpu_sysfs_readback_failure(path, "bytes", 0, node.value.size(), bytes.size());
     }
 
     /** Consume distinct immutable records and report any failure before the owning call joins every worker. */
@@ -185,7 +205,9 @@ inline bool verify_cpu_sysfs(const Profile &profile, const std::string &root = "
     if (!work.valid.load(std::memory_order_relaxed)) return false;
     for (const auto &relative : profile.cpu_sysfs_missing) {
         struct stat info{};
-        if (lstat((root + relative).c_str(), &info) == 0 || errno != ENOENT) return false;
+        const int result = lstat((root + relative).c_str(), &info);
+        const int error = result ? errno : 0;
+        if (result == 0 || error != ENOENT) return cpu_sysfs_readback_failure(root + relative, "expected_missing", error, 0, 0);
     }
     return true;
 }

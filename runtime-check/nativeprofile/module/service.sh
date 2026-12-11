@@ -15,6 +15,9 @@ case "$(uname -m)" in
   *) exit 1 ;;
 esac
 "$BOOT" >/dev/null 2>&1 &
+# PackageManager owns independent optional callbacks; retry at this normal service boundary.
+(sh "$MODDIR/gpu-redaction.sh" --install "$MODDIR" &&
+ sh "$MODDIR/gpu-redaction.sh" --prune) >/dev/null 2>&1 &
 # One bounded reaper retires redirect rules whose owner process exited. It never chooses a
 # target app, never widens credentials, and stops while the module is disabled or removed.
 case "$(uname -m)" in

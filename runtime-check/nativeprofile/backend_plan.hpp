@@ -3,7 +3,7 @@
 
 namespace nativeprofile {
 struct BackendPlan {
-    bool cpu = false, gpu = false, file_view = false;
+    bool cpu = false, gpu = false, file_view = false, cpu_directory = false;
 };
 
 /** Load cleanup only for the actual source brand's group; assignment and CPU boot dependencies remain unchanged. */
@@ -16,6 +16,8 @@ inline bool backend_plan(const nlohmann::ordered_json &config, BackendPlan &plan
         if (target.contains("enabled") && !target["enabled"].get<bool>()) continue;
         const auto &profile = config["profiles"][target["profile"].get<std::string>()];
         plan.cpu |= profile_cpu_requested(config, profile, target);
+        plan.cpu_directory |= profile_cpu_requested(config, profile, target) &&
+            profile.contains("cpu_sysfs") && !profile["cpu_sysfs"].empty();
         if (!model_requested(config)) continue;
         // GPU-only legacy aliases are not Android properties; all other configured identity keys need file-view.
         if (profile.contains("properties") && !profile["properties"].empty()) plan.file_view = true;

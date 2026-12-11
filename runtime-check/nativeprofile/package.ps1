@@ -28,9 +28,13 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'susfs-control/artifacts.jso
     & $Python (Join-Path $PSScriptRoot 'install_control_artifacts.py') @nativeScopeArguments
     if ($LASTEXITCODE -ne 0) { throw 'Kernel build scope or provenance verification failed' }
 } elseif ($AcceptanceKmi) { throw 'Acceptance packages require installation-control compiler evidence' }
+$nativeDirectoryArguments = @()
+if ($AcceptanceKmi) { $nativeDirectoryArguments += @('--acceptance-kmi', $AcceptanceKmi) }
+& $Python (Join-Path $PSScriptRoot 'cpu_directory_artifacts.py') @nativeDirectoryArguments
+if ($LASTEXITCODE -ne 0) { throw 'CPU directory build scope or provenance verification failed' }
 & $Python (Join-Path $PSScriptRoot 'policy_artifacts.py')
 if ($LASTEXITCODE -ne 0) { throw 'Policy tool or corresponding source verification failed; run policy_artifacts.py --fetch if missing.' }
-& $Python (Join-Path $PSScriptRoot 'file_view_artifacts.py')
+& $Python (Join-Path $PSScriptRoot 'file_view_artifacts.py') @nativeDirectoryArguments
 if ($LASTEXITCODE -ne 0) { throw 'File-view backend provenance verification failed' }
 $nativePackageDirectory = if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { Join-Path $PSScriptRoot 'build' } else { $OutputDirectory }
 New-Item -ItemType Directory -Force -Path $nativePackageDirectory | Out-Null
@@ -42,7 +46,7 @@ if (!$nativeVersionCode) { throw 'Invalid module versionCode' }
 # Rebuild the app catalog and ownership scanner together; cleanup must never ship an older DEX.
 & (Join-Path $PSScriptRoot 'build-apps.ps1') -Python $Python
 if ($LASTEXITCODE -ne 0) { throw 'Installed-app catalog and legacy retirement helper build failed' }
-foreach ($nativeRequired in @('bin/nativeprofile-status-arm64', 'bin/nativeprofile-status-armv7', 'bin/nativeprofile-apps.dex','bin/na_insmod-arm64','bin/magiskpolicy-arm64','bin/na-policy-guard-arm64')) {
+foreach ($nativeRequired in @('bin/nativeprofile-status-arm64', 'bin/nativeprofile-status-armv7', 'bin/nativeprofile-apps.dex','bin/na_insmod-arm64','bin/magiskpolicy-arm64','bin/na-policy-guard-arm64','framework-compat.sh','bin/nativeprofile-framework-compiler.jar')) {
     if (!(Test-Path -LiteralPath (Join-Path $nativeModule $nativeRequired))) { throw "Missing $nativeRequired; run build.ps1 first." }
 }
 # Reject an incomplete CPU matrix before spending time compiling or signing any package.
@@ -58,12 +62,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Prebuilt SUSFS LKM import failed' }
 $nativeLkmDirectory = if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'susfs-control/artifacts.json')) { Join-Path $PSScriptRoot 'build/susfs-lkm/install-control-package/susfs-lkm' } else { Join-Path $PSScriptRoot 'build/susfs-lkm/package/susfs-lkm' }
 # Keep every backend KO together and executable helpers in the existing shared bin directory.
 $nativeRuntimeLayout = Join-Path $PSScriptRoot ('build/runtime-layout-' + [guid]::NewGuid().ToString('N'))
-& $Python (Join-Path $PSScriptRoot 'runtime_layout.py') --output $nativeRuntimeLayout
+& $Python (Join-Path $PSScriptRoot 'runtime_layout.py') --output $nativeRuntimeLayout @nativeDirectoryArguments
 if ($LASTEXITCODE -ne 0) { throw 'Unified backend runtime staging failed' }
 # Build tools and their provenance before collecting the matching source companion.
 if (!$SigningKey) { $SigningKey = Join-Path $PSScriptRoot '../../res/nativeprofile/auth-signing-key.json' }
 $nativeRuntimeSourceRoot = if ($RuntimeSourceDirectory) { (Resolve-Path -LiteralPath $RuntimeSourceDirectory).Path } else { Join-Path $PSScriptRoot 'runtime' }
-$nativeRuntimePublicInputs = @('build_identity.hpp','property_area.hpp','cpu_data.hpp','cpu_sysfs_config.hpp','cpu_sysfs_tree.hpp','runtime/cpu-sysfs-view.hpp','runtime/cpu-filesystem.hpp','runtime/cpu-source-access.hpp','runtime/cpu-filesystem-view.hpp','runtime/mount-isolation.hpp','runtime/file-view.hpp','runtime/sysfs-identity.hpp','runtime/runtime.cpp','runtime/runtime_tail.inc','runtime/status.cpp','runtime/initialization-channel.hpp','runtime/cache.hpp','runtime/cache_client.cpp','runtime/cache_daemon.cpp','runtime/auth_protocol.hpp','runtime/prepared-properties.hpp','runtime/RUNTIME_BASELINE.json','startup_wait.hpp','profile.hpp','vendor_identity.hpp','backend_plan.hpp','process_route.hpp','android_version_sync.hpp','auth_exports.map','build-runtime.ps1','runtime_baseline.py','build-apps.ps1','apps/src/io/nativeprofile/apps/AppCatalog.java','apps/src/io/nativeprofile/apps/RetiredRuntimePackages.java','module/retire-gpu.sh','tools/cloud-runtime-build.py','tools/cloud-runtime-link.yml','compact_json.hpp','runtime/cache_ipc.hpp','test-compact-json.py','probe/compact-json-host.cpp','test-initialization-channel.py','probe/initialization-channel.cpp','runtime/property-edit-plan-cache.hpp','test-property-edit-plan-cache.py','probe/property-edit-plan-cache-host.cpp','runtime/framework-compat.hpp','runtime/auth.cpp','third_party/jvmti/jvmti.h','third_party/jvmti/LICENSE','build-framework-compat.py','framework-compat/GenerateNotificationCompat.java','framework-compat/agent.c','framework-compat/dependencies.json','module/framework-compat.sh','module/post-fs-data.sh','module/service.sh','module/customize.sh','module/sepolicy.rule','module/uninstall.sh')
+$nativeRuntimePublicInputs = @('build_identity.hpp','property_area.hpp','cpu_sysfs_config.hpp','cpu_sysfs_tree.hpp','runtime/cpu-sysfs-view.hpp','runtime/cpu-filesystem.hpp','runtime/cpu-source-access.hpp','runtime/cpu-filesystem-view.hpp','runtime/mount-isolation.hpp','runtime/file-view.hpp','runtime/sysfs-identity.hpp','runtime/runtime.cpp','runtime/runtime_tail.inc','runtime/status.cpp','runtime/initialization-channel.hpp','runtime/cache.hpp','runtime/cache_client.cpp','runtime/cache_daemon.cpp','runtime/auth_protocol.hpp','runtime/prepared-properties.hpp','runtime/RUNTIME_BASELINE.json','startup_wait.hpp','profile.hpp','vendor_identity.hpp','backend_plan.hpp','process_route.hpp','android_version_sync.hpp','auth_exports.map','build-runtime.ps1','runtime_baseline.py','build-apps.ps1','apps/src/io/nativeprofile/apps/AppCatalog.java','apps/src/io/nativeprofile/apps/RetiredRuntimePackages.java','module/retire-gpu.sh','tools/cloud-runtime-build.py','tools/cloud-runtime-link.yml','compact_json.hpp','runtime/cache_ipc.hpp','test-compact-json.py','probe/compact-json-host.cpp','test-initialization-channel.py','probe/initialization-channel.cpp','runtime/property-edit-plan-cache.hpp','module/sepolicy.rule','test-property-edit-plan-cache.py','probe/property-edit-plan-cache-host.cpp','runtime/cpu-directory-view.hpp','cpu-directory/client.hpp','cpu-directory/channel.hpp','runtime/install_names.hpp','runtime/install_names_schema.hpp','runtime/installation-status.hpp','module/cpu-directory.sh','module/kernel-modules.sh','module/identity.sh','module/post-fs-data.sh','cpu_directory_artifacts.py','runtime_layout.py','runtime/auth.cpp','tools/package-k60.py','file-view/na_file_view_protocol.h','file-view/cpu-path.h')
+$nativeRuntimePublicInputs += @('runtime/framework-compat.hpp','third_party/jvmti/jvmti.h','third_party/jvmti/LICENSE','build-framework-compat.py','framework-compat/GenerateNotificationCompat.java','framework-compat/dependencies.json','framework-compat/agent.c','module/framework-compat.sh','module/service.sh','module/customize.sh')
+$nativeRuntimePublicInputs += @('runtime/gpu-redaction.hpp','runtime/gpu-redaction-hooks.hpp','runtime/gpu-redaction-api.hpp','runtime/gpu-redaction-runtime.cpp','runtime/gpu-redaction-container.hpp','tools/gpu_redaction_package.py','tools/build-gpu-redaction.py','module/gpu-redaction.sh')
 $nativeRuntimeSourceHashes = [ordered]@{}
 $nativeRuntimeSourcePaths = @{}
 foreach ($nativeRuntimeInput in $nativeRuntimePublicInputs) {
@@ -100,7 +106,8 @@ try {
     $nativeRuntimeReceiptEntry = $nativeSources.CreateEntry('runtime/main-sources.json', [IO.Compression.CompressionLevel]::Optimal)
     $nativeRuntimeReceiptWriter = [IO.StreamWriter]::new($nativeRuntimeReceiptEntry.Open(), [Text.UTF8Encoding]::new($false))
     try { $nativeRuntimeReceiptWriter.Write(($nativeRuntimeSourceHashes | ConvertTo-Json -Depth 4 -Compress)) } finally { $nativeRuntimeReceiptWriter.Dispose() }
-    foreach ($nativeSourceRoot in @(@('cpu-provider', (Join-Path $nativeModule 'cpu-provider')), @('susfs-lkm', $nativeLkmDirectory), @('namespace-verifier', (Join-Path $nativeModule 'namespace-verifier')), @('file-view', (Join-Path $nativeModule 'file-view')))) {
+    $nativeFileViewSource = if ($AcceptanceKmi) { Join-Path $nativeModule 'file-view-k60' } else { Join-Path $nativeModule 'file-view' }
+    foreach ($nativeSourceRoot in @(@('cpu-provider', (Join-Path $nativeModule 'cpu-provider')), @('susfs-lkm', $nativeLkmDirectory), @('namespace-verifier', (Join-Path $nativeModule 'namespace-verifier')), @('file-view', $nativeFileViewSource), @('cpu-directory', (Join-Path $nativeModule 'cpu-directory')))) {
         foreach ($nativeFile in (Get-ChildItem -LiteralPath $nativeSourceRoot[1] -Recurse -File)) {
             $nativeRelative = $nativeFile.FullName.Substring($nativeSourceRoot[1].Length + 1).Replace('\', '/')
             if ($nativeRelative -notmatch '^source/' -and $nativeRelative -notin @('README.md', 'provenance.json', 'LICENSE', 'SHA256SUMS')) { continue }
@@ -137,7 +144,8 @@ foreach ($nativeVariant in $nativeVariants) {
     # The main module removes module.prop and webroot. Neither belongs in the mandatory signed set.
     $nativeManifestFiles = [ordered]@{}
     # Module installers may remove customize.sh after installation; it is not a runtime file.
-    $nativeSignedFiles = @('.version','service.sh','action.sh','webui.sh','post-fs-data.sh','file-view.sh','kernel-modules.sh','identity.sh','uninstall.sh','kernel-diagnostics.sh','omk-sync.sh','retire-gpu.sh','sepolicy.rule','bin/nativeprofile-apps.dex','bin/na_insmod-arm64','bin/magiskpolicy-arm64','bin/na-policy-guard-arm64','framework-compat.sh','bin/nativeprofile-framework-compiler.jar')
+    $nativeSignedFiles = @('.version','service.sh','action.sh','webui.sh','post-fs-data.sh','file-view.sh','cpu-directory.sh','kernel-modules.sh','identity.sh','uninstall.sh','kernel-diagnostics.sh','omk-sync.sh','retire-gpu.sh','sepolicy.rule','bin/nativeprofile-apps.dex','bin/na_insmod-arm64','bin/magiskpolicy-arm64','bin/na-policy-guard-arm64','gpu-redaction.sh','bin/nativeprofile-gpu-redaction.apk','bin/nativeprofile-gpu-redaction.conf')
+    $nativeSignedFiles += @('framework-compat.sh','bin/nativeprofile-framework-compiler.jar')
     foreach ($nativeSigned in $nativeSignedFiles) {
         $nativeSignedPath = if ($nativeSigned -eq '.version') { Join-Path $nativeStage $nativeSigned } else { Join-Path $nativeModule $nativeSigned }
         if ($nativeSigned -match '\.(sh|rule)$') {
@@ -157,7 +165,7 @@ foreach ($nativeVariant in $nativeVariants) {
     }
     $nativePayloadPath = Join-Path $nativeStage 'manifest-payload.json'
     $nativeManifest = [ordered]@{protocol='nativeprofile.manifest.v1';module='native_profile';build="$nativeVersion-$nativeVariant";files=$nativeManifestFiles;
-        features=[ordered]@{model=$true;cpu=$true;gpu=$false};kernel_sources=[ordered]@{name=$nativeSourceName;sha256=$nativeSourceDigest}}
+        features=[ordered]@{model=$true;cpu=$true;gpu=$false;gpu_metadata_redaction=$true};kernel_sources=[ordered]@{name=$nativeSourceName;sha256=$nativeSourceDigest}}
     if ($AcceptanceKmi) { $nativeManifest['acceptance_kmi'] = $AcceptanceKmi }
     [IO.File]::WriteAllText($nativePayloadPath, ($nativeManifest | ConvertTo-Json -Depth 5 -Compress), [Text.UTF8Encoding]::new($false))
     & $Php -d extension=sodium (Join-Path $PSScriptRoot '../../tools/nativeprofile/nativeprofile_auth_key.php') sign $SigningKey $nativePayloadPath (Join-Path $nativeStage '.manifest.json')
@@ -172,12 +180,12 @@ foreach ($nativeVariant in $nativeVariants) {
         foreach ($nativeFile in (Get-ChildItem -LiteralPath $nativeModule -Recurse -File)) {
             $nativeEntry = $nativeFile.FullName.Substring($nativeModule.Length + 1).Replace('\', '/')
             if ($nativeEntry -eq '.install-names.json') { continue }
-            if ($nativeEntry -match '^bin/\.gpu-runtime-.*\.path$') { continue }
+            if ($nativeEntry -match '^bin/\.(gpu-runtime|gpu-redaction)-.*\.path$') { continue }
             # Refuse stale generated GPU payloads left in the build/module cache.
             if ($nativeEntry -in @('gpu-runtime.sh','bin/nativeprofile-gpu-runtime.apk','bin/nativeprofile-gpu-runtime.conf')) { continue }
             if ($nativeEntry -match '/source/' -or $nativeFile.Extension -in @('.c','.h','.cpp','.hpp','.md','.gz') -or
                 $nativeFile.Name -in @('Makefile','provenance.json')) { continue }
-            if ($nativeEntry -match '^zygisk/|^logs/|^cpu/|^(cpu-provider|file-view|namespace-verifier|susfs-lkm|ko)/|^bin/nativeprofile-(status|boot|framework-agent)-' -or $nativeEntry -in @('profiles.json', 'module.prop', '.version', '.manifest.json', '.auth_boot.json', '.auth_status.json', '.auth_worker.lock', '.config_integrity.json', 'profiles.lock', 'profiles.previous.json', 'disable', 'remove', 'update_desc.sh', 'collect-diagnostics.sh')) { continue }
+            if ($nativeEntry -match '^zygisk/|^logs/|^cpu/|^(cpu-provider|file-view|file-view-k60|namespace-verifier|susfs-lkm|cpu-directory|ko)/|^bin/nativeprofile-(status|boot|framework-agent)-' -or $nativeEntry -in @('profiles.json', 'module.prop', '.version', '.manifest.json', '.auth_boot.json', '.auth_status.json', '.auth_worker.lock', '.config_integrity.json', 'profiles.lock', 'profiles.previous.json', 'disable', 'remove', 'update_desc.sh', 'collect-diagnostics.sh')) { continue }
             if ($nativeWebUi -eq 'no-webui' -and $nativeEntry -match '^webroot/') { continue }
             if ($nativeVariant -eq 'release' -and $nativeEntry -match '^webroot/') { continue }
             if ($nativeFile.Extension -in @('.sh', '.prop', '.rule')) {

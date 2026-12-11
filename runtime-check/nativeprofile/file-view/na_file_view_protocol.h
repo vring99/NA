@@ -64,12 +64,28 @@ struct na_file_view_path_alias {
     __u32 reserved;
 };
 struct na_file_view_features { __u32 version, flags, reserved[2]; };
+/* Existing CPU files may share a resolved inode through symlinked cpufreq directories.
+ * This additive rule selects the requested CPU-relative path before the normal open.
+ * It preserves original access checks and supports an explicitly empty replacement.
+ * The capability does not provide missing nodes or a complete CPU directory backend. */
+#define NA_FILE_VIEW_CPU_PATH_MAX 128U
+#define NA_FILE_VIEW_CPU_PATH_DENY_READ 1U
+struct na_file_view_cpu_path {
+    __u32 version;
+    __s32 original_fd, replacement_fd;
+    __u32 flags;
+    char relative[NA_FILE_VIEW_CPU_PATH_MAX + 1U];
+    __u8 reserved[3];
+};
 struct na_file_view_path_status {
     __u32 version, active, aliases, reserved;
     __u64 substitutions, missed;
 };
 #define NA_FILE_VIEW_FEATURE_PATH_ALIAS 1U
+#define NA_FILE_VIEW_FEATURE_CPU_PATH_READ 2U
+#define NA_FILE_VIEW_FEATURE_PROC_STREAM 4U
 #define NA_FILE_VIEW_FEATURES _IOR(0xB8, 0x18, struct na_file_view_features)
 #define NA_FILE_VIEW_ADD_PATH_ALIAS _IOW(0xB8, 0x19, struct na_file_view_path_alias)
 #define NA_FILE_VIEW_PATH_STATUS _IOR(0xB8, 0x1a, struct na_file_view_path_status)
+#define NA_FILE_VIEW_ADD_CPU_PATH _IOW(0xB8, 0x1b, struct na_file_view_cpu_path)
 #endif

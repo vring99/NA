@@ -64,8 +64,9 @@ class Reconnect {
         return !error;
     }
 
-    /** Label the listener independently of the root manager domain and restore thread state before publishing it. */
+    /** Prefer the NA label; a missing type may use root's unchanged native IPC policy after restoring the default label. */
     static int create_listener_socket() {
+        if (geteuid() != 0) { errno = EPERM; return -1; }
         char previous[4096]{};
         const int attribute = open("/proc/thread-self/attr/sockcreate", O_RDONLY | O_CLOEXEC);
         if (attribute < 0) return -1;
@@ -78,8 +79,12 @@ class Reconnect {
         constexpr char label[] = "u:object_r:nativeprofile_init_socket:s0";
         if (!write_socket_context(label, sizeof(label))) {
             const int error = errno;
-            (void)write_socket_context(previous_size ? previous : nullptr, previous_size);
-            errno = error; return -1;
+            if (!write_socket_context(previous_size ? previous : nullptr, previous_size)) return -1;
+            // Some enabled-after-boot installations lack the optional NA type. The existing root-manager
+            // endpoint policy still applies at connect; exact peer identities and the one-use secret remain mandatory.
+            // Never fall back after an access denial, with an explicit socket label, or by adding a policy grant.
+            if (error != EINVAL || previous_size) { errno = error; return -1; }
+            return socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
         }
         const int socket_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
         const int socket_error = errno;
@@ -105,7 +110,7 @@ class Reconnect {
             const auto count = sending ? send(socket, cursor, size, MSG_NOSIGNAL | MSG_DONTWAIT) :
                 recv(socket, cursor, size, MSG_DONTWAIT);
             if (count < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) continue;
-            if (count <= 0) return false;
+            if (count <= 0) { if (!count) errno = ECONNRESET; return false; }
             cursor += count; size -= static_cast<size_t>(count);
         }
         return true;
@@ -237,7 +242,7 @@ class Channel {
                 send(socket_, cursor, size, MSG_NOSIGNAL | MSG_DONTWAIT) :
                 recv(socket_, cursor, size, MSG_DONTWAIT);
             if (count < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) continue;
-            if (count <= 0) { failed_ = true; return false; }
+            if (count <= 0) { if (!count) errno = ECONNRESET; failed_ = true; return false; }
             cursor += count;
             size -= static_cast<size_t>(count);
         }

@@ -11,7 +11,7 @@ inline int names(const std::string &module) {
     std::string error;
     if (!install_names::load(module, state, error)) return 1;
     printf("install_id=%s\n", state.install_id.c_str());
-    for (size_t role = 0; role < install_names::RoleCount; ++role)
+    for (size_t role = 0; role < state.role_count(); ++role)
         printf("%s=%s\n", install_names::kRoles[role], state.values[role].c_str());
     return 0;
 }
@@ -53,6 +53,15 @@ inline int identity() {
         struct stat info{};
         const bool present = !lstat(path.c_str(), &info) && S_ISCHR(info.st_mode);
         printf("%s=%s present=%d\n", install_names::kRoles[role], state->value(role).c_str(), present);
+    }
+    if (state->directory_roles) {
+        const auto module = "/sys/module/" + state->value(install_names::ModuleCpuDirectory);
+        const auto device = state->device(install_names::DeviceCpuDirectory);
+        struct stat info{};
+        printf("module_cpu_directory=%s present=%d\n", state->value(install_names::ModuleCpuDirectory).c_str(),
+            access(module.c_str(), F_OK) == 0);
+        printf("device_cpu_directory=%s present=%d\n", state->value(install_names::DeviceCpuDirectory).c_str(),
+            !lstat(device.c_str(), &info) && S_ISCHR(info.st_mode));
     }
     return 0;
 }

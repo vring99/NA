@@ -10,10 +10,34 @@ from runtime_baseline import ROOT, verify_baseline
 class RuntimeBaselineTests(unittest.TestCase):
     """Test actual source digests rather than matching implementation text."""
 
+    def test_missing_worker_policy(self):
+        """Reject a source companion missing the policy required by the mount worker."""
+        (self.root / 'module/sepolicy.rule').unlink()
+        with self.assertRaisesRegex(ValueError, 'module/sepolicy.rule'):
+            verify_baseline(self.root)
+
+    def test_stale_worker_policy(self):
+        """Reject an old policy independently of the current worker implementation."""
+        (self.root / 'module/sepolicy.rule').write_bytes(b'old worker policy without owner/context permissions')
+        with self.assertRaisesRegex(ValueError, 'module/sepolicy.rule'):
+            verify_baseline(self.root)
+
     def test_missing_property_plan_cache(self):
         """Reject omitted generation-cache code even if its companion caller is current."""
         (self.root / 'runtime/property-edit-plan-cache.hpp').unlink()
         with self.assertRaisesRegex(ValueError, 'property-edit-plan-cache.hpp'):
+            verify_baseline(self.root)
+
+    def test_missing_gpu_metadata_policy(self):
+        """Reject omitted metadata policy code before compiling a target that requests it."""
+        (self.root / 'runtime/gpu-redaction.hpp').unlink()
+        with self.assertRaisesRegex(ValueError, 'gpu-redaction.hpp'):
+            verify_baseline(self.root)
+
+    def test_stale_gpu_metadata_hooks(self):
+        """Reject a stale loader callback even when the policy and runtime caller remain current."""
+        (self.root / 'runtime/gpu-redaction-hooks.hpp').write_bytes(b'old unreviewed GPU callback')
+        with self.assertRaisesRegex(ValueError, 'gpu-redaction-hooks.hpp'):
             verify_baseline(self.root)
 
     def test_stale_property_plan_cache(self):

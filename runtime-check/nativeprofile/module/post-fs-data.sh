@@ -24,6 +24,7 @@ np_load_backend_plan || exit 0
 np_diagnostics_begin
 trap 'np_diagnostics_finish' EXIT
 NP_DIAG_DEFER=1 sh "$MODDIR/file-view.sh"
+NP_DIAG_DEFER=1 sh "$MODDIR/cpu-directory.sh"
 
 # This optional read-only verifier accelerates fresh namespace ownership checks; all failures keep the userspace path.
 np_namespace_verifier() (
@@ -48,6 +49,9 @@ np_namespace_verifier
 np_cpu_provider_ready() (
   NP_CONTROL_NAME=$(cat /sys/module/$NP_MODULE_CPU/parameters/control_name 2>/dev/null) || return 1
   case "$NP_CONTROL_NAME" in ''|*[!0-9a-f]*) return 1 ;; esac
+  if "$NP_ID_STATUS" --cpu-content-view >/dev/null 2>&1; then
+    [ "$(cat /sys/module/$NP_MODULE_CPU/parameters/managed_lifetime 2>/dev/null)" = Y ] || return 1
+  fi
   [ "$NP_CONTROL_NAME" = "$NP_CPU_CONTROL" ] && [ -f "/proc/$NP_CONTROL_NAME" ]
 )
 
@@ -87,11 +91,15 @@ np_cpu_provider_policy() (
 # Preserve a live provider; prepare its installation label before loading any new data publisher.
 np_cpu_provider() (
   cd "$MODDIR" || return 1
-  np_cpu_provider_policy || {
-    echo cpu_provider_policy_failed
-    np_diagnostics_failure cpu-provider installation_label_unavailable
-    return 1
-  }
+  if "$NP_ID_STATUS" --cpu-content-view; then
+    echo cpu_provider_original_inode_view
+  else
+    np_cpu_provider_policy || {
+      echo cpu_provider_policy_failed
+      np_diagnostics_failure cpu-provider installation_label_unavailable
+      return 1
+    }
+  fi
   if [ -d /sys/module/$NP_MODULE_CPU ]; then
     np_cpu_provider_ready || { echo cpu_provider_not_ready; np_diagnostics_failure cpu-provider control_not_ready; return 1; }
     echo cpu_provider_present
@@ -110,6 +118,7 @@ NP_LKM="$MODDIR"
 
 # SUSFS serves only the CPU compatibility transport; never load or alter it for properties or GPU alone.
 [ "$NP_NEED_CPU" = 1 ] || { echo susfs_skipped_cpu_disabled_or_unused; exit 0; }
+"$NP_ID_STATUS" --cpu-content-view && { echo susfs_skipped_original_inode_view; exit 0; }
 
 # A loaded installation backend is identified through its authenticated ioctl, including ioctl-only builds.
 if [ -d "/sys/module/$NP_MODULE_SUSFS" ] && "$NP_ID_STATUS" --install-control; then

@@ -2,6 +2,8 @@
 #include "../file-view/na_file_view_protocol.h"
 #include <cerrno>
 #include <cstdint>
+#include <cstring>
+#include "../file-view/cpu-path.h"
 #include <fcntl.h>
 #include <string>
 #include <mutex>
@@ -14,8 +16,24 @@
 #include <vector>
 
 namespace nativeprofile::file_view {
-/** Acquire an exact namespace FD through pidfs when supported; only absent APIs use the legacy proc path.
- *  Permission, identity and descriptor failures stay failures rather than switching acquisition methods. */
+/** Query a verified root-only installation device for the original-inode CPU stream capability, without creating a rule. */
+inline bool proc_stream_available(const std::string &device) {
+    if (device.empty() || device.find('\0') != std::string::npos) return false;
+    const int control = open(device.c_str(), O_RDWR | O_CLOEXEC | O_NOFOLLOW);
+    if (control < 0) return false;
+    struct stat info{};
+    na_file_view_features features{};
+    const bool available = !fstat(control, &info) && S_ISCHR(info.st_mode) && !info.st_uid &&
+        !info.st_gid && !(info.st_mode & 0077) && !ioctl(control, NA_FILE_VIEW_FEATURES, &features) &&
+        features.version == NA_FILE_VIEW_VERSION && !features.reserved[0] && !features.reserved[1] &&
+        (features.flags & NA_FILE_VIEW_FEATURE_PROC_STREAM);
+    const int error = errno;
+    close(control); errno = error;
+    return available;
+}
+
+/** Acquire the exact leader task's namespace FD through pidfs or its canonical task path.
+ *  Keep permission failures intact and avoid eagerly instantiating unrelated process-level proc observation nodes. */
 inline int open_mount_namespace(int pid) {
     if (pid <= 0) { errno = EINVAL; return -1; }
 #if defined(SYS_pidfd_open)
@@ -33,7 +51,8 @@ inline int open_mount_namespace(int pid) {
         if (error != ENOTTY && error != EOPNOTSUPP && error != ENOSYS) { errno = error; return -1; }
     } else if (errno != ENOSYS) return -1;
 #endif
-    const std::string path = "/proc/" + std::to_string(pid) + "/ns/mnt";
+    const std::string leader = std::to_string(pid);
+    const std::string path = "/proc/" + leader + "/task/" + leader + "/ns/mnt";
     return open(path.c_str(), O_RDONLY | O_CLOEXEC);
 }
 
@@ -163,6 +182,44 @@ public:
         const int error = errno;
         close(replacement);
         errno = error;
+        return ok;
+    }
+    /** Query only existing CPU path-read support; missing nodes and directory replacement require separate capabilities. */
+    bool supports_cpu_path_reads() const {
+        na_file_view_features features{};
+        return control_ >= 0 && ioctl(control_, NA_FILE_VIEW_FEATURES, &features) == 0 &&
+            features.version == NA_FILE_VIEW_VERSION && (features.flags & NA_FILE_VIEW_FEATURE_CPU_PATH_READ);
+    }
+    /** Stage a canonical existing CPU path without collapsing different spellings of one underlying sysfs inode. */
+    bool add_cpu_path(int original, int replacement, const std::string &relative, bool deny = false) {
+        if (relative.size() > NA_FILE_VIEW_CPU_PATH_MAX || relative.find('\0') != std::string::npos ||
+            !na_cpu_path_record(relative.c_str())) { errno = EINVAL; return false; }
+        na_file_view_cpu_path request{};
+        request.version = NA_FILE_VIEW_VERSION;
+        request.original_fd = original;
+        request.replacement_fd = replacement;
+        request.flags = deny ? NA_FILE_VIEW_CPU_PATH_DENY_READ : 0;
+        std::memcpy(request.relative, relative.c_str(), relative.size() + 1U);
+        if (control_ < 0 || ioctl(control_, NA_FILE_VIEW_ADD_CPU_PATH, &request)) return false;
+        ++rules_;
+        return true;
+    }
+    /** Seal the exact CPU literal, including zero bytes, before registering an existing path through the additive ABI. */
+    bool add_cpu_bytes(int original, const std::string &relative, const std::string &bytes) {
+        const int replacement = static_cast<int>(syscall(SYS_memfd_create, "na-cpu-path", MFD_CLOEXEC | MFD_ALLOW_SEALING));
+        if (replacement < 0) return false;
+        size_t done = 0;
+        while (done < bytes.size()) {
+            const auto count = write(replacement, bytes.data() + done, bytes.size() - done);
+            if (count < 0 && errno == EINTR) continue;
+            if (count <= 0) break;
+            done += static_cast<size_t>(count);
+        }
+        const bool ok = done == bytes.size() &&
+            fcntl(replacement, F_ADD_SEALS, F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL) == 0 &&
+            add_cpu_path(original, replacement, relative);
+        const int error = errno;
+        close(replacement); errno = error;
         return ok;
     }
     /** Publish the entire exact-scope view with another kernel identity and exclusivity check. */

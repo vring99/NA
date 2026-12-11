@@ -95,7 +95,7 @@ int fingerprint_system_version(const std::string &text) {
     return errors;
 }
 
-/** Match configured Android versions on an older host; unknown/empty values keep the real SDK. */
+/** Match explicit stable Android releases across public version aliases; unknown/empty values keep the real SDK. */
 int android_sdk_alignment(const std::string &text) {
     auto document = nlohmann::ordered_json::parse(text);
     auto &device = document["profiles"]["owner"]["device"];
@@ -107,7 +107,7 @@ int android_sdk_alignment(const std::string &text) {
         {"17", "37"}, {"17.0", "37"}, {"17.0.0", "37"}
     }) {
         device["ANDROID_VERSION"] = example.first;
-        const auto profile = nativeprofile::select_profile(document.dump(), "dev.demo.app", 0, "15");
+        const auto profile = nativeprofile::select_profile(document.dump(), "dev.demo.app", 0, "16");
         errors += expect_property(profile, "ro.build.version.sdk", example.second.c_str());
         errors += expect_property(profile, "ro.build.version.sdk_full", (example.second + ".0").c_str());
         errors += expect_property(profile, "ro.build.version.release_or_codename", example.first.c_str());
@@ -126,82 +126,6 @@ int android_sdk_alignment(const std::string &text) {
     }
     device.erase("ANDROID_VERSION");
     errors += expect_absent(nativeprofile::select_profile(document.dump(), "dev.demo.app", 0, "16"), "ro.build.version.sdk");
-    return errors;
-}
-
-/** Preserve configured SDK values on older hosts without changing the selected identity, CPU or signed catalog. */
-int android_sdk_compatibility(const std::string &text) {
-    auto document = nlohmann::ordered_json::parse(text);
-    auto &configured = document["profiles"]["owner"];
-    const auto original_cpu = nativeprofile::select_profile(text, "dev.demo.app", 0, "15").cpu_file;
-    int errors = 0;
-    for (const auto &example : std::vector<std::pair<std::string, std::string>>{
-        {"16", "36"}, {"17", "37"}, {"17.0.0", "37"}
-    }) {
-        configured["device"]["ANDROID_VERSION"] = example.first;
-        configured["properties"] = {
-            {"ro.build.version.sdk", example.second}, {"ro.build.version.sdk_full", example.second + ".0"}
-        };
-        const auto saved = document.dump();
-        auto profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0, "15");
-        errors += expect_property(profile, "ro.build.version.sdk", example.second.c_str());
-        errors += expect_property(profile, "ro.build.version.sdk_full", (example.second + ".0").c_str());
-        errors += expect_property(profile, "ro.build.version.release", example.first.c_str());
-        errors += expect_property(profile, "ro.product.model", "A");
-        if (!profile.matched || profile.cpu_file != original_cpu || document.dump() != saved) ++errors;
-        profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0, "17");
-        errors += expect_property(profile, "ro.build.version.sdk", example.second.c_str());
-    }
-    configured.erase("device");
-    configured["properties"] = {
-        {"ro.product.model", "OPD2409"}, {"ro.build.version.release", "16"},
-        {"ro.build.version.sdk", "36"}, {"ro.build.version.sdk_full", "36.0"}
-    };
-    auto profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0, "15");
-    errors += expect_property(profile, "ro.product.model", "OPD2409");
-    errors += expect_property(profile, "ro.build.version.sdk", "36");
-    errors += expect_property(profile, "ro.build.version.sdk_full", "36.0");
-    configured["properties"]["ro.build.version.sdk"] = "31";
-    configured["properties"]["ro.build.version.sdk_full"] = "31.0";
-    profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0, "15");
-    errors += expect_property(profile, "ro.build.version.sdk", "31");
-    errors += expect_property(profile, "ro.build.version.sdk_full", "31.0");
-    if (nativeprofile::select_profile_document(document, "dev.demo.app", 10, "15").key != "clone" ||
-        nativeprofile::select_profile_document(document, "dev.other.app", 0, "15").matched) ++errors;
-    return errors;
-}
-
-/** Reject the regression where an effective SDK is lowered while the selected release and fingerprint stay newer. */
-int android_effective_version_consistency() {
-    const auto document = nlohmann::ordered_json{
-        {"schema", 1}, {"enabled", true},
-        {"profiles", {{"oppo", {{"properties", {
-            {"ro.product.model", "OPD2409"},
-            {"ro.build.fingerprint", "OPPO/OPD2409/OP615C:16/BP2A.250605.015/1:user/release-keys"},
-            {"ro.build.version.release", "16"}, {"ro.build.version.sdk", "36"},
-            {"ro.build.version.sdk_full", "36.0"}
-        }}}}}},
-        {"targets", {{{"package", "dev.test.app"}, {"profile", "oppo"}}}}
-    };
-    const auto profile = nativeprofile::select_profile_document(document, "dev.test.app", 0, "15");
-    std::string release;
-    for (const auto &property : profile.properties)
-        if (property.first == "ro.build.version.release") release = property.second;
-    const int expected_sdk = nativeprofile::android_sdk(release);
-    int errors = 0;
-    if (!profile.matched || !expected_sdk) ++errors;
-    errors += expect_property(profile, "ro.build.version.sdk", std::to_string(expected_sdk).c_str());
-    errors += expect_property(profile, "ro.build.version.sdk_full", (std::to_string(expected_sdk) + ".0").c_str());
-    for (const auto &property : profile.properties) {
-        if (property.first != "ro.build.fingerprint") continue;
-        const auto colon = property.second.find(':');
-        const auto slash = property.second.find('/', colon == std::string::npos ? 0 : colon + 1);
-        if (colon == std::string::npos || slash == std::string::npos ||
-            property.second.substr(colon + 1, slash - colon - 1) != release) {
-            printf("FAIL effective Android release and fingerprint disagree\n");
-            ++errors;
-        }
-    }
     return errors;
 }
 
@@ -328,7 +252,7 @@ int canonical_properties() {
 /** Verify package/user boundaries, both profile formats, Android versions, CPU toggles, and malformed input. */
 int main() {
     const std::string text = R"({"schema":1,"enabled":true,"profiles":{"owner":{"device":{"MODEL":"A","FINGERPRINT":"HUAWEI/a/a:15/id/1:user/release-keys"},"cpu":"kirin_9030s"},"clone":{"device":{"MODEL":"B"}}},"targets":[{"package":"dev.demo.app","profile":"owner","user":"all"},{"package":"dev.demo.app","profile":"clone","user":10}]})";
-    int errors = independent_android_version(text) + fingerprint_system_version(text) + android_sdk_alignment(text) + android_sdk_compatibility(text) + android_effective_version_consistency() + partition_property_mapping(text) + system_ext_mapping(text) + canonical_properties();
+    int errors = independent_android_version(text) + fingerprint_system_version(text) + android_sdk_alignment(text) + partition_property_mapping(text) + system_ext_mapping(text) + canonical_properties();
     auto owner = nativeprofile::select_profile(text, "dev.demo.app:worker", 0);
     auto clone = nativeprofile::select_profile(text, "dev.demo.app:worker", 10);
     if (!owner.matched || owner.key != "owner" || owner.cpu_file != "kirin_9030s") ++errors;

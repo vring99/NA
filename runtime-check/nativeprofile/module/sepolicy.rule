@@ -1,12 +1,12 @@
-# Only the authenticated, short-lived root mount worker enters this domain.
-# The target app keeps its own SELinux domain; enforcing and SUSFS settings stay intact.
-
 # Before specialization, zygote may read only the root-owned generated notification definitions.
 type nativeprofile_framework_file
 typeattribute nativeprofile_framework_file file_type
 typeattribute nativeprofile_framework_file data_file_type
 allow zygote nativeprofile_framework_file dir { search getattr read open }
 allow zygote nativeprofile_framework_file file { open read getattr }
+
+# Only the authenticated, short-lived root mount worker enters this domain.
+# The target app keeps its own SELinux domain; enforcing and SUSFS settings stay intact.
 
 # One-use authenticated initialization endpoints have an NA-only object label, including su companions.
 type nativeprofile_init_socket
@@ -25,7 +25,8 @@ allow ksu nativeprofile_mount process dyntransition
 allow nativeprofile_mount ksu process sigchld
 allow nativeprofile_mount nativeprofile_mount capability { chown dac_override dac_read_search fowner fsetid sys_admin sys_ptrace sys_boot }
 allow nativeprofile_mount nativeprofile_mount process { getattr ptrace }
-allow nativeprofile_mount appdomain process ptrace
+# Owner validation reads the target's full SELinux context as well as its Unix identity.
+allow nativeprofile_mount appdomain process { ptrace getattr }
 allow nativeprofile_mount * dir { search read open getattr }
 allow nativeprofile_mount { shell_data_file tmpfs system_file device } dir { write add_name remove_name create rmdir setattr }
 allow nativeprofile_mount { shell_data_file tmpfs system_file proc } dir { mounton relabelto relabelfrom }
@@ -83,9 +84,12 @@ allow nativeprofile_mount system_file lnk_file { create setattr }
 # A normal, visible read-only CPU filesystem replaces per-leaf bind mounts.
 # Only the existing privileged worker owns /dev/fuse and queries source access; app permissions stay unchanged.
 allow nativeprofile_mount nativeprofile_mount process { fork sigchld }
+# The FUSE helper sends its initialization result over a pipe created by this same worker domain.
+allow nativeprofile_mount nativeprofile_mount fifo_file { read write }
 allow nativeprofile_mount nativeprofile_mount unix_stream_socket { create connect connectto read write getattr getopt shutdown }
 allow nativeprofile_mount fuse_device chr_file { open read write getattr ioctl }
-allow nativeprofile_mount fuse filesystem { mount unmount getattr }
+# Explicit fscontext=fuse requires both sides of the superblock context check, even when unchanged.
+allow nativeprofile_mount fuse filesystem { mount unmount getattr relabelfrom relabelto }
 allow system_file fuse filesystem associate
 allow nativeprofile_mount kernel security compute_av
 allow nativeprofile_mount selinuxfs file { open read write getattr }

@@ -51,6 +51,9 @@ foreach ($nativeVariant in $nativeVariants) {
     $nativeOutput = Join-Path $PSScriptRoot "build/runtime/$nativeVariant/zygisk"
     New-Item -ItemType Directory -Force -Path $nativeOutput | Out-Null
     $nativeRootOutput = Split-Path -Parent $nativeOutput
+    # Publish callbacks only from a separate authenticated PackageManager library.
+    & $Python (Join-Path $PSScriptRoot 'tools/build-gpu-redaction.py') --root $PSScriptRoot --ndk $NdkRoot --binding (Join-Path $nativeRootOutput 'gpu-redaction-binding.hpp')
+    if ($LASTEXITCODE -ne 0) { throw 'Independent GPU redaction runtime build failed' }
     $nativeDisplayVersion = if ($nativeVariant -eq 'debug') { "$nativeVersion-debug" } else { $nativeVersion }
     $nativeBuildHeader = "#pragma once`n#define NATIVEPROFILE_AUTH_PUBLIC `"$($nativeTrust.public)`"`n#define NATIVEPROFILE_AUTH_BUILD `"$nativeVersion-$nativeVariant`"`n#define NATIVEPROFILE_AUTH_VERSION `"$nativeDisplayVersion`"`n#define NATIVEPROFILE_AUTH_VARIANT `"$nativeVariant`"`n#define NATIVEPROFILE_AUTH_VERSION_CODE `"$nativeVersionCode`"`n"
     [IO.File]::WriteAllText((Join-Path $nativeRootOutput 'auth_build.hpp'), $nativeBuildHeader, [Text.UTF8Encoding]::new($false))

@@ -50,9 +50,11 @@
 #include "susfs-control.hpp"
 #include "sysfs-identity.hpp"
 #include "cpu-sysfs-view.hpp"
-#include "cpu-filesystem-view.hpp"
+#include "cpu-directory-view.hpp"
+#include "../cpu-directory/channel.hpp"
 #include "mount-isolation.hpp"
 #ifndef NATIVEPROFILE_STANDALONE
+#include "gpu-redaction-container.hpp"
 #include "zygisk.hpp"
 #include "framework-compat.hpp"
 #endif

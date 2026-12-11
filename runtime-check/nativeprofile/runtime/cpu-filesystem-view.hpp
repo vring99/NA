@@ -28,7 +28,11 @@ class CpuFilesystemView {
     /** Confirm the same original task and full Unix UID before opening its pidfd or source tree. */
     bool owner_matches() {
         const auto root = "/proc/" + std::to_string(pid_);
-        std::ifstream stat_file(root + "/stat"); std::string stat_line; std::getline(stat_file, stat_line);
+        errno = 0;
+        std::ifstream stat_file(root + "/stat");
+        if (!stat_file.is_open()) { if (!errno) errno = EIO; return false; }
+        std::string stat_line; std::getline(stat_file, stat_line);
+        if (stat_file.bad()) { if (!errno) errno = EIO; return false; }
         const auto name_end = stat_line.rfind(')');
         if (name_end == std::string::npos) { errno = ESTALE; return false; }
         std::istringstream fields(stat_line.substr(name_end + 2)); std::string word;
@@ -36,15 +40,21 @@ class CpuFilesystemView {
         char *end = nullptr; errno = 0; const auto observed_ticks = std::strtoull(word.c_str(), &end, 10);
         if (errno || !end || *end || observed_ticks != ticks_) { errno = ESTALE; return false; }
         bool found_uid = false;
+        errno = 0;
         std::ifstream status(root + "/status");
+        if (!status.is_open()) { if (!errno) errno = EIO; return false; }
         while (std::getline(status, word)) if (word.rfind("Uid:", 0) == 0) {
             std::istringstream ids(word.substr(4)); uint32_t value;
             for (int index = 0; index < 4; ++index) if (!(ids >> value) || value != uid_) { errno = ESTALE; return false; }
             found_uid = true; break;
         }
+        if (status.bad()) { if (!errno) errno = EIO; return false; }
         if (!found_uid) { errno = ESTALE; return false; }
+        errno = 0;
         std::ifstream context(root + "/attr/current"); std::string observed;
+        if (!context.is_open()) { if (!errno) errno = EIO; return false; }
         std::getline(context, observed, '\0');
+        if (context.bad()) { if (!errno) errno = EIO; return false; }
         while (!observed.empty() && observed.back() == '\n') observed.pop_back();
         if (observed.rfind("u:r:", 0) != 0 || observed.size() > 255 || observed.find('\n') != std::string::npos ||
             (!context_.empty() && context_ != observed)) { errno = ESTALE; return false; }
@@ -136,7 +146,7 @@ public:
         directory_ = true;
         if (!label(staging_)) return false;
         const auto options = "fd=" + std::to_string(connection_) + ",rootmode=40700,user_id=" + std::to_string(uid_) +
-            ",group_id=" + std::to_string(uid_) + ",allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0";
+            ",group_id=" + std::to_string(uid_) + ",allow_other,default_permissions,max_read=8192,context=u:object_r:system_file:s0,fscontext=u:object_r:fuse:s0";
         if (mount("cpuview", staging_.c_str(), "fuse", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, options.c_str())) return false;
         mounted_ = true;
         // Wake the helper after attachment instead of waiting for its pre-mount polling interval.
@@ -147,13 +157,15 @@ public:
     }
     /** Move the genuine read-only filesystem to its final app-private target without extra bind mounts. */
     bool publish() {
-        if (!mounted_ || published_ || !owner_matches()) { errno = ESTALE; return false; }
+        if (!mounted_ || published_) { errno = ESTALE; return false; }
+        if (!owner_matches()) return false;
         if (mount(staging_.c_str(), target_.c_str(), nullptr, MS_MOVE, nullptr)) return false;
         published_ = true; mounted_ = false; return true;
     }
     /** Release the worker-failure guard only after the application's complete CPU readback succeeds. */
     bool accept() {
-        if (!published_ || accepted_ || !owner_matches()) { errno = ESTALE; return false; }
+        if (!published_ || accepted_) { errno = ESTALE; return false; }
+        if (!owner_matches()) return false;
         pollfd alive{owner_, POLLIN, 0};
         if (poll(&alive, 1, 0) != 0) { errno = ESTALE; return false; }
         const char token = 'A';

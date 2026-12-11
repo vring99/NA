@@ -40,11 +40,12 @@ inline const DeviceIdentity &system_device_identity() {
 struct Profile {
     bool matched = false;
     bool sys_enabled = false;
+    bool hide_gpu_info = false;
     std::string key;
     std::string cpu_file;
     std::vector<CpuSysfsNode> cpu_sysfs;
     std::set<std::string> cpu_sysfs_missing;
-    // Deprecated compatibility slots stay empty; the runtime has no GPU feature.
+    // Retired replacement-identity slots stay empty; metadata redaction uses hide_gpu_info.
     std::string gpu_model;
     std::string gpu_vendor;
     std::vector<std::pair<std::string, std::string>> properties;
@@ -477,6 +478,8 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
             !(user->is_number_integer() && *user >= 0 && *user <= 21474)) return false;
         if (on != target.end() && !on->is_boolean()) return false;
         if (cpu_on != target.end() && !cpu_on->is_boolean()) return false;
+        const auto hide_gpu = target.find("hide_gpu_info");
+        if (hide_gpu != target.end() && !hide_gpu->is_boolean()) return false;
         const std::string scope = package->get<std::string>() + "|" + (user == target.end() ? "\"all\"" : user->dump());
         if (!scopes.insert(scope).second) return false;
         const auto device = found->find("device"), file = found->find("cpu");
@@ -524,7 +527,7 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Resolve replacement identity, then select only the original device's cleanup group while retaining configured SDK values. */
+/** Resolve replacement identity, then select only the original device's cleanup group while retaining all existing gates. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
     const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     Profile result;
@@ -548,6 +551,7 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
     result.key = (*selected)["profile"].get<std::string>();
     const auto &configured = document["profiles"][result.key];
     if (!model_requested(document)) return result;
+    result.hide_gpu_info = selected->value("hide_gpu_info", false);
     const std::pair<const char *, const char *> fields[] = {
         {"MODEL", "ro.product.model"}, {"BRAND", "ro.product.brand"}, {"MANUFACTURER", "ro.product.manufacturer"},
         {"DEVICE", "ro.product.device"}, {"BOARD", "ro.product.board"}, {"HARDWARE", "ro.hardware"}, {"PLATFORM", "ro.board.platform"},

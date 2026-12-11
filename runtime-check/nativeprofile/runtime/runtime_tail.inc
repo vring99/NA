@@ -20,7 +20,7 @@ uint64_t observed_thread_us() {
 /** Identify the calling thread's actual mount namespace without changing it. */
 uint64_t observed_namespace() {
     struct stat value{};
-    return stat("/proc/self/ns/mnt", &value) ? 0 : static_cast<uint64_t>(value.st_ino);
+    return stat("/proc/thread-self/ns/mnt", &value) ? 0 : static_cast<uint64_t>(value.st_ino);
 }
 
 /** Reuse an exact live property plan; optional reused reports only data reuse, never application authorization. */
@@ -111,25 +111,41 @@ bool cpu_proc_readable() {
     return true;
 }
 
-/** Give only the forked KSU mount worker its own domain so SUSFS does not hide its app-private mounts. */
+/** Confine the authenticated root worker from its observed source domain and verify the actual transition. */
 int prepare_mount_worker() {
-    auto context = read_stream("/proc/self/attr/current", 512);
-    while (!context.empty() && (context.back() == '\0' || context.back() == '\n')) context.pop_back();
-    if (context.empty()) return -14;
-    if (context != "u:r:ksu:s0") return 1;
-    constexpr char worker[] = "u:r:nativeprofile_mount:s0";
-    const int fd = open("/proc/self/attr/current", O_WRONLY | O_CLOEXEC);
-    const bool changed = fd >= 0 && write(fd, worker, sizeof(worker) - 1) == sizeof(worker) - 1;
-    const int error = errno;
-    if (fd >= 0) close(fd);
-    if (!changed) {
-        __android_log_print(ANDROID_LOG_INFO, kTag, "mount_worker transition_failed errno=%d", error);
+    if (getuid() != 0 || geteuid() != 0) {
+        errno = EPERM;
+        __android_log_print(ANDROID_LOG_INFO, kTag, "mount_worker root_required uid=%u euid=%u", getuid(), geteuid());
         return -15;
     }
+    errno = 0;
+    auto context = read_stream("/proc/self/attr/current", 512);
+    while (!context.empty() && (context.back() == '\0' || context.back() == '\n')) context.pop_back();
+    if (context.empty()) { if (!errno) errno = ENODATA; return -14; }
+    constexpr char worker[] = "u:r:nativeprofile_mount:s0";
+    if (context == worker) return 1;
+    const int fd = open("/proc/self/attr/current", O_WRONLY | O_CLOEXEC);
+    ssize_t written = -1;
+    if (fd >= 0) do { written = write(fd, worker, sizeof(worker) - 1); } while (written < 0 && errno == EINTR);
+    const bool changed = written == static_cast<ssize_t>(sizeof(worker) - 1);
+    const int error = changed ? 0 : written >= 0 ? EIO : errno;
+    if (fd >= 0) close(fd);
+    if (!changed) {
+        __android_log_print(ANDROID_LOG_INFO, kTag, "mount_worker source=%s transition_failed errno=%d", context.c_str(), error);
+        errno = error;
+        return -15;
+    }
+    errno = 0;
     auto actual = read_stream("/proc/self/attr/current", 512);
     while (!actual.empty() && (actual.back() == '\0' || actual.back() == '\n')) actual.pop_back();
-    if (actual != worker) return -16;
-    NP_DEBUG_LOG("debug_mount_worker domain=%s", actual.c_str());
+    if (actual != worker) {
+        const int error = actual.empty() && errno ? errno : EPROTO;
+        __android_log_print(ANDROID_LOG_INFO, kTag, "mount_worker source=%s verification_failed actual=%s errno=%d",
+                            context.c_str(), actual.c_str(), error);
+        errno = error;
+        return -16;
+    }
+    __android_log_print(ANDROID_LOG_INFO, kTag, "mount_worker source=%s domain=%s", context.c_str(), actual.c_str());
     return 1;
 }
 
@@ -208,7 +224,8 @@ bool cpu_condition_met_document(const nlohmann::ordered_json &document, const na
     if (access((std::string(kModule) + "/disable").c_str(), F_OK) == 0) return false;
     if (!nativeprofile::valid_document(document)) return false;
     if (!document["enabled"].get<bool>()) return false;
-    if (check_backend && !supports_redirect()) return false;
+    if (check_backend && !nativeprofile::file_view::proc_stream_available(nativeprofile::install_names::device_path(
+            nativeprofile::install_names::DeviceFileView)) && !supports_redirect()) return false;
     for (const auto &entry : document["profiles"]) {
         const auto file = entry.find("cpu");
         if (file == entry.end() || !file->is_string() || file->get<std::string>().empty()) continue;
@@ -227,7 +244,7 @@ bool cpu_condition_met(const std::string &text, const nativeprofile::cache::Snap
 int enter_app_namespace(const NamespaceRequest &request, const std::string &package) {
     if (request.uid < 10000 || process_uid(request.pid) != request.uid || !request.start_time || process_start_time(request.pid) != request.start_time) return -10;
     int target_ns = nativeprofile::file_view::open_mount_namespace(request.pid);
-    int worker_ns = open("/proc/self/ns/mnt", O_RDONLY | O_CLOEXEC);
+    int worker_ns = open("/proc/thread-self/ns/mnt", O_RDONLY | O_CLOEXEC);
     struct stat target{}, worker{};
     const bool isolated = target_ns >= 0 && worker_ns >= 0 && fstat(target_ns, &target) == 0 &&
         fstat(worker_ns, &worker) == 0 && target.st_ino != worker.st_ino;
@@ -254,7 +271,7 @@ int enter_file_view_namespace(const NamespaceRequest &request, const nativeprofi
     const int target_ns = view.verified_namespace(request.pid, request.uid, request.start_time);
     struct stat target{}, worker{};
     const bool isolated = target_ns >= 0 && !fstat(target_ns, &target) &&
-        !stat("/proc/self/ns/mnt", &worker) && target.st_ino != worker.st_ino;
+        !stat("/proc/thread-self/ns/mnt", &worker) && target.st_ino != worker.st_ino;
     if (!isolated) { if (target_ns >= 0) close(target_ns); return -11; }
     // Content views are already bound to this exact namespace in the kernel; no mount operation is needed.
     if (!mount_required) { close(target_ns); return 3; }
@@ -480,8 +497,8 @@ bool release_meminfo_source(std::string &source) {
     return true;
 }
 
-/** Publish one unique real CPU source and require its existing proc label before either transport uses it. */
-std::string prepare_cpu_source(const NamespaceRequest &request, const std::string &bytes) {
+/** Publish authenticated CPU bytes; only a bound original-inode content view can consume a native proc-labeled provider FD. */
+std::string prepare_cpu_source(const NamespaceRequest &request, const std::string &bytes, bool original_inode_view = false) {
     if (!valid_cpu(bytes)) { errno = EINVAL; return {}; }
     const auto *installation = nativeprofile::install_names::current();
     if (!installation) {
@@ -494,10 +511,13 @@ std::string prepare_cpu_source(const NamespaceRequest &request, const std::strin
         __android_log_print(ANDROID_LOG_WARN, kTag, "cpu_provider_publish_failed pid=%d errno=%d", request.pid, errno);
         return {};
     }
-    // ksud versions can return success after a rejected policy update; verify the actual node before using it.
+    // Path redirects require an app-readable label. Original-inode streams retain cpuinfo's own VFS/LSM checks
+    // and consume only this exact-owner immutable provider, without opening its pathname as the app.
     char cpu_label[128]{};
     const auto label_size = getxattr(cpu.c_str(), "security.selinux", cpu_label, sizeof(cpu_label) - 1);
-    if (label_size <= 0 || strcmp(cpu_label, "u:object_r:proc_meminfo:s0")) {
+    const bool label_allowed = label_size > 0 && (!strcmp(cpu_label, "u:object_r:proc_meminfo:s0") ||
+        (original_inode_view && !strcmp(cpu_label, "u:object_r:proc:s0")));
+    if (!label_allowed) {
         __android_log_print(ANDROID_LOG_WARN, kTag, "cpu_installation_label_invalid pid=%d errno=%d", request.pid, errno);
         return {};
     }
@@ -516,6 +536,35 @@ int initialize_cpu_view(nativeprofile::file_view::Session &view, SharedStatus *s
         if (own >= 0) close(own);
     } else view.reset();
     return result;
+}
+
+/** Transfer the ordinary tree after specialization, then bind only the exact file already held by the authenticated target. */
+bool bind_cpu_directory(nativeprofile::cpu_directory::Snapshot &tree, const NamespaceRequest &request,
+                        SharedStatus *status, int app_socket) {
+    nativeprofile::startup::publish(&status->cpu_result, 3);
+    int32_t received = -1;
+    if (!nativeprofile::cpu_directory::Wire::send_fd(app_socket, tree.descriptor()) ||
+        !nativeprofile::cpu_directory::Wire::word(app_socket, received, false) || received < 0) return false;
+    const int space = nativeprofile::file_view::open_mount_namespace(request.pid);
+    const bool bound = space >= 0 && tree.bind(request.pid, request.uid, request.start_time, received, space);
+    const int error = errno;
+    if (space >= 0) close(space);
+    errno = error;
+    return bound;
+}
+
+/** Retain the verified directory control in the companion before publishing final CPU success; failure revokes routing. */
+bool retain_cpu_directory(nativeprofile::cpu_directory::Snapshot &tree, int lease_socket) {
+    int32_t accepted = 0;
+    const bool retained = nativeprofile::cpu_directory::Wire::send_fd(lease_socket, tree.control_descriptor()) &&
+        nativeprofile::cpu_directory::Wire::word(lease_socket, accepted, false) && accepted == 1;
+    if (retained) {
+        const int descriptor = tree.release_control();
+        if (descriptor >= 0) close(descriptor);
+    } else {
+        (void)tree.unbind();
+    }
+    return retained;
 }
 
 /** Retain the previous private-proc redirect transport only when the content-view extension is unavailable. */
@@ -575,8 +624,10 @@ void namespace_companion(int socket) {
     (void)nativeprofile::install_names::current();
     static nativeprofile::TargetFilter target_filter;
     static nativeprofile::CpuLeases cpu_leases;
+    static nativeprofile::CpuLeases cpu_directory_leases;
     static nativeprofile::file_view::Registry file_views;
     cpu_leases.prune();
+    cpu_directory_leases.prune();
     file_views.prune();
     struct timeval timeout{8, 0};
     setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
@@ -633,8 +684,22 @@ void namespace_companion(int socket) {
                 config_hash(authenticated_config),process},snapshot.state_revision,nativeprofile::initialization::now_milliseconds());
             if (!ready) error = "continuation_invalid";
         }
-        const bool sent = ready ? nativeprofile::cache::send_snapshot_response(socket,snapshot.envelope,binding.device_hash,500) :
-            nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",false},{"code",error}},500);
+        std::string gpu_redaction_path;
+        if (ready && operation == 4 && selected_profile.hide_gpu_info && !request.child_zygote) {
+            // Root reads only its private location note. The real app later authenticates and opens the immutable APK image.
+            const int directory = open(kModule, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+            if (directory >= 0) {
+                nativeprofile::gpu_redaction::container::read_location(directory, gpu_redaction_path);
+                close(directory);
+            }
+        }
+        const bool sent = !ready ?
+            nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",false},{"code",error}},500) :
+            gpu_redaction_path.empty() ?
+                nativeprofile::cache::send_snapshot_response(socket,snapshot.envelope,binding.device_hash,500) :
+                nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",true},
+                    {"envelope",snapshot.envelope},{"device_hash",binding.device_hash},
+                    {"gpu_redaction_path",gpu_redaction_path}},500);
         if (operation!=4 || !ready || !sent) return;
         // A successful snapshot can continue only on this same, bounded connection.
         timeout = {2,0};
@@ -728,6 +793,10 @@ void namespace_companion(int socket) {
     auto cpu_lease = profile.cpu_file.empty() ? nativeprofile::CpuLeases::Reservation{} :
         cpu_leases.reserve(request.pid, request.start_time, process_start_time);
     const bool reserve_cpu = static_cast<bool>(cpu_lease);
+    const bool directory_requested = reserve_cpu && !request.child_zygote &&
+        (!profile.cpu_sysfs.empty() || !profile.cpu_sysfs_missing.empty());
+    auto directory_lease = !directory_requested ? nativeprofile::CpuLeases::Reservation{} :
+        cpu_directory_leases.reserve(request.pid, request.start_time, process_start_time);
     if (!profile.cpu_file.empty() && !reserve_cpu) {
         __android_log_print(ANDROID_LOG_WARN, kTag, "cpu_owner_reserve_failed pid=%d errno=%d", request.pid, errno);
         nativeprofile::startup::publish(&status->cpu_result, -45);
@@ -747,6 +816,17 @@ void namespace_companion(int socket) {
         munmap(status, stat.st_size);
         return;
     }
+    int directory_sockets[2]{-1, -1};
+    if (directory_requested && directory_lease &&
+        socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, directory_sockets)) {
+        close(pin_sockets[0]); close(pin_sockets[1]);
+        close(view_sockets[0]); close(view_sockets[1]);
+        nativeprofile::startup::publish(&status->property_result, -44);
+        nativeprofile::startup::publish(&status->cpu_result, -44);
+        munmap(status, stat.st_size);
+        return;
+    }
+    const int app_socket = reconnected_socket.value >= 0 ? reconnected_socket.value : socket;
     // Compute current-request edits before fork; only bionic read mappings are retained.
     const auto observed_edits = observed_clock_us();
     const auto edits = cached_profile_edits(profile);
@@ -763,6 +843,7 @@ void namespace_companion(int socket) {
     if (worker == 0) {
         close(pin_sockets[0]);
         close(view_sockets[0]);
+        if (directory_sockets[0] >= 0) close(directory_sockets[0]);
         status->fork_us = observed_clock_us() - observed_fork;
         (void)apply_startup_worker_affinity();
         std::string prepared_difference;
@@ -783,7 +864,7 @@ void namespace_companion(int socket) {
         if (active && reserve_cpu && !profile.cpu_file.empty()) {
             const auto cpu_device = nativeprofile::install_names::device_path(nativeprofile::install_names::DeviceFileView);
             if (cpu_view.bind(request.pid, request.uid, request.start_time, cpu_device)) {
-                cpu_source = prepare_cpu_source(request, cpu_bytes);
+                cpu_source = prepare_cpu_source(request, cpu_bytes, true);
                 const int original = cpu_source.empty() ? -1 : open("/proc/cpuinfo", O_RDONLY | O_CLOEXEC);
                 const int source = cpu_source.empty() ? -1 : open(cpu_source.c_str(), O_RDONLY | O_CLOEXEC);
                 // Commit before this root worker enters the app namespace, preserving its exclusivity check.
@@ -848,12 +929,10 @@ void namespace_companion(int socket) {
         const int cpu_control = active && reserve_cpu && !profile.cpu_file.empty() && !cpu_view_ready ?
             nativeprofile::susfs_control::open_channel() : -ENOENT;
         int entered = -46, namespace_check = -46;
-        const bool cpu_sysfs_requested = !profile.cpu_sysfs.empty() && reserve_cpu && !request.child_zygote;
         const bool legacy_namespace_mounts = (property_edits_requested && !status->file_view_properties) ||
             (reserve_cpu && !profile.cpu_file.empty() && !cpu_view_ready);
-        const bool namespace_mounts_required = cpu_sysfs_requested || legacy_namespace_mounts;
-        const auto namespace_mount_mode = cpu_sysfs_requested && !legacy_namespace_mounts ?
-            nativeprofile::mount_isolation::Mode::cpu_sysfs : nativeprofile::mount_isolation::Mode::legacy;
+        const bool namespace_mounts_required = legacy_namespace_mounts;
+        const auto namespace_mount_mode = nativeprofile::mount_isolation::Mode::legacy;
         /** Validate committed content views without changing propagation; retain isolation for real mount fallbacks. */
         const auto enter = [&] {
             const auto observed_ns = observed_clock_us();
@@ -900,7 +979,8 @@ void namespace_companion(int socket) {
 #if NATIVEPROFILE_DEBUG
         // This proc observation serves debug output only; production ownership checks use pinned descriptors.
         struct stat observed_live_app{};
-        const auto observed_live_path = "/proc/"+std::to_string(request.pid)+"/ns/mnt";
+        const auto observed_leader = std::to_string(request.pid);
+        const auto observed_live_path = "/proc/"+observed_leader+"/task/"+observed_leader+"/ns/mnt";
         status->live_app_namespace_inode = ::stat(observed_live_path.c_str(),&observed_live_app) ? 0 : observed_live_app.st_ino;
 #endif
         status->properties_us = observed_clock_us() - observed_properties - status->namespace_us - status->domain_us;
@@ -916,10 +996,21 @@ void namespace_companion(int socket) {
             // The provider owns the payload, so only the live app identity still has to be rechecked here.
             const bool same_process = process_uid(request.pid) == request.uid &&
                 process_start_time(request.pid) == request.start_time;
-            nativeprofile::CpuFilesystemView topology(profile, request.pid, request.uid, request.start_time);
-            const bool topology_requested = !request.child_zygote && !profile.cpu_sysfs.empty();
-            const bool topology_ready = !topology_requested || (entered > 0 && same_process && topology.begin() &&
-                topology.publish());
+            nativeprofile::cpu_directory::Snapshot topology;
+            const bool topology_requested = directory_requested;
+            bool topology_ready = !topology_requested;
+            const char *topology_stage = entered <= 0 ? "namespace" : !same_process ? "owner" :
+                !directory_lease ? "lease" : "prepare";
+            if (topology_requested && entered > 0 && same_process && directory_lease) {
+                topology_ready = nativeprofile::prepare_cpu_directory(topology, profile,
+                    nativeprofile::install_names::device_path(nativeprofile::install_names::DeviceCpuDirectory));
+                if (topology_ready) {
+                    topology_stage = "bind";
+                    topology_ready = bind_cpu_directory(topology, request, status, app_socket);
+                }
+            }
+            // Preserve the failure before timing, transport logging or cleanup can overwrite errno.
+            const int topology_error = topology_ready ? 0 : errno;
             int cpu = entered <= 0 ? entered : !same_process ? -37 : !topology_ready ? -91 : cpu_view_ready ?
                 initialize_cpu_view(cpu_view, status, pin_sockets[1]) :
                 initialize_cpu(request, cpu_bytes, status, pin_sockets[1], cpu_control, cpu_source);
@@ -927,8 +1018,14 @@ void namespace_companion(int socket) {
                 __android_log_print(cpu == 2 ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, kTag,
                     "cpu_transport pid=%d mode=original_inode_view result=%d", request.pid, cpu);
             status->cpu_us = observed_clock_us() - observed_cpu;
-            if (topology_requested && cpu > 0 && !topology.accept()) cpu = -92;
-            if (!topology_ready) __android_log_print(ANDROID_LOG_WARN, kTag, "cpu_sysfs_failed pid=%d errno=%d", request.pid, errno);
+            if (topology_requested) {
+                if (cpu > 0 && !retain_cpu_directory(topology, directory_sockets[1])) cpu = -92;
+                if (cpu <= 0) (void)topology.unbind();
+                topology.reset();
+                if (directory_sockets[1] >= 0) close(directory_sockets[1]);
+            }
+            if (!topology_ready) __android_log_print(ANDROID_LOG_WARN, kTag,
+                "cpu_sysfs_failed pid=%d errno=%d stage=%s", request.pid, topology_error, topology_stage);
             nativeprofile::startup::publish(&status->cpu_result, cpu);
         }
         if (cpu_control >= 0) close(cpu_control);
@@ -936,11 +1033,19 @@ void namespace_companion(int socket) {
     }
     close(pin_sockets[1]);
     close(view_sockets[1]);
+    if (directory_sockets[1] >= 0) close(directory_sockets[1]);
     if (worker < 0) {
         nativeprofile::startup::publish(&status->property_result, -24);
         nativeprofile::startup::publish(&status->cpu_result, -24);
     }
-    else while (waitpid(worker, nullptr, 0) < 0 && errno == EINTR) {}
+    if (directory_sockets[0] >= 0) {
+        const int control = worker < 0 ? -1 :
+            nativeprofile::cpu_directory::Wire::receive_fd(directory_sockets[0], 16000);
+        int32_t accepted = directory_lease.retain(control, true) ? 1 : 0;
+        if (control >= 0) (void)nativeprofile::cpu_directory::Wire::word(directory_sockets[0], accepted, true);
+        close(directory_sockets[0]);
+    }
+    if (worker >= 0) while (waitpid(worker, nullptr, 0) < 0 && errno == EINTR) {}
     const int view_control = worker >= 0 ? receive_descriptor(view_sockets[0]) : -1;
     close(view_sockets[0]);
     if (view_control >= 0 && !file_views.retain(view_control)) status->file_view_result = -73;
@@ -948,6 +1053,8 @@ void namespace_companion(int socket) {
     unsigned char cpu_lease_flags = 0;
     int pin = worker >= 0 && reserve_cpu ? receive_descriptor(pin_sockets[0], &cpu_lease_flags) : -1;
     close(pin_sockets[0]);
+    // Managed controls can be revoked on a rejected combined transaction; legacy inode-only pins must keep their old lifetime.
+    if (status->cpu_result != 2 && cpu_lease_flags == 1 && pin >= 0) { close(pin); pin = -1; }
     // A worker can send a pin and subsequently roll back; retain it only until this exact owner exits.
     (void)cpu_lease.retain(pin, cpu_lease_flags == 1);
     munmap(status, stat.st_size);
@@ -976,13 +1083,15 @@ class NativeProfile final : public zygisk::ModuleBase {
     zygisk::Api *api_ = nullptr;
     JNIEnv *env_ = nullptr;
     nativeprofile::Profile profile_;
-    nativeprofile::Profile original_;
     nativeprofile::framework_compat::Definitions framework_definitions_;
+    nativeprofile::Profile original_;
     std::string cpu_bytes_;
     SharedStatus *status_ = nullptr;
     SharedStatus local_status_{};
     nativeprofile::initialization::Channel<SharedStatus> initialization_channel_;
     int initialization_socket_ = -1;
+    // Received after specialization; successful routing keeps this ordinary FD until process exit, including library dlclose.
+    int cpu_directory_fd_ = -1;
     nativeprofile::initialization::ReconnectTicket reconnect_ticket_;
     int initialization_mode_ = 0, initialization_error_ = 0;
     bool reconnect_pending_ = false;
@@ -992,11 +1101,13 @@ class NativeProfile final : public zygisk::ModuleBase {
     uint64_t config_hash_ = 0;
     int snapshot_socket_ = -1;
     bool child_zygote_ = false;
+    std::string gpu_redaction_path_;
     uint64_t observed_start_ = 0, observed_snapshot_ = 0, observed_pre_ = 0;
     uint64_t observed_snapshot_connect_ = 0, observed_snapshot_rpc_ = 0, observed_snapshot_verify_ = 0;
     int (*property_reload_)() = nullptr;
     /** Ask the trusted companion to select first; unmatched apps never receive or verify the full snapshot. */
     bool cache_snapshot(nativeprofile::cache::Snapshot &snapshot,std::string &error,const char *process,int uid) {
+        gpu_redaction_path_.clear();
         error="cache_unavailable";
         if (!process || !*process || strlen(process)>255 || uid<10000) return false;
         const auto connect_started = observed_clock_us();
@@ -1031,17 +1142,21 @@ class NativeProfile final : public zygisk::ModuleBase {
         observed_snapshot_verify_ = observed_clock_us() - verify_started;
         if (!verified) return false;
         if (!snapshot.allow) { error="unauthorized"; return false; }
+        if (response.contains("gpu_redaction_path") && response["gpu_redaction_path"].is_string()) {
+            const auto &path = response["gpu_redaction_path"].get_ref<const std::string &>();
+            if (path.size() < 4096) gpu_redaction_path_ = path;
+        }
         return true;
     }
 public:
-    /** Cache physical identity and API before application views, and retain module initialization callbacks. */
+    /** Cache physical identity and API before application views, retaining initialization callbacks. */
     void onLoad(zygisk::Api *api, JNIEnv *env) override {
         (void)nativeprofile::system_device_identity();
         (void)nativeprofile::framework_compat::original_sdk();
         api_ = api;
         env_ = env;
     }
-    /** Select authorized targets, prepare required notification compatibility and probe requested CPU data. */
+    /** Prepare authorized properties, CPU views and required notification compatibility before specialization. */
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
         const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
         if (!name) { api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY); return; }
@@ -1062,6 +1177,7 @@ public:
             return;
         }
         config_hash_=config_hash(config);
+        nativeprofile::gpu_redaction::container::prepare_location(profile_.hide_gpu_info && !child_zygote_, gpu_redaction_path_);
         omit_unavailable_version_aliases(profile_);
         vendor_mask_ = vendor_identity_mask(profile_);
         vivo_mask_ = vivo_identity_mask(profile_);
@@ -1128,7 +1244,7 @@ public:
         env_->ReleaseStringUTFChars(args->nice_name, name);
         observed_pre_ = observed_clock_us() - observed_start_;
     }
-    /** Verify assignments and removals, commit model/CPU results and release initialization callbacks. */
+    /** Verify model/CPU results and install optional target-local GPU metadata redaction after specialization. */
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
         if (!profile_.matched) return;
         if (reconnect_pending_) {
@@ -1187,10 +1303,30 @@ public:
         int result = profile_.cpu_file.empty() ? 0 : -101;
         if (status_) {
             result = nativeprofile::startup::await_change(&status_->cpu_result, -100, 5000);
+            if (result == 3) {
+                cpu_directory_fd_ = nativeprofile::cpu_directory::Wire::receive_fd(initialization_socket_);
+                int32_t received = cpu_directory_fd_;
+                const bool sent = nativeprofile::cpu_directory::Wire::word(initialization_socket_, received, true);
+                result = sent ? nativeprofile::startup::await_change(&status_->cpu_result, 3, 5000) : -93;
+            }
         }
         const auto actual_cpu = read_stream("/proc/cpuinfo");
-        const bool verified = result == 1 && !profile_.cpu_file.empty() && valid_cpu(cpu_bytes_) &&
-            actual_cpu == cpu_bytes_ && cpu_proc_readable() && nativeprofile::verify_cpu_sysfs(profile_);
+        const bool cpu_data_valid = result == 1 && !profile_.cpu_file.empty() && valid_cpu(cpu_bytes_);
+        const bool cpu_data_matches = cpu_data_valid && actual_cpu == cpu_bytes_;
+        const bool cpu_proc_valid = cpu_data_matches && cpu_proc_readable();
+        const bool verified = cpu_proc_valid && nativeprofile::verify_cpu_sysfs(profile_);
+        if (result == 1 && !verified) {
+            struct statfs cpu_filesystem{};
+            const int filesystem_result = statfs("/sys/devices/system/cpu", &cpu_filesystem);
+            const int filesystem_error = filesystem_result ? errno : 0;
+            __android_log_print(ANDROID_LOG_WARN, kTag,
+                "cpu_verify_failed pid=%d stage=%s expected_bytes=%zu actual_bytes=%zu expected_hash=%016llx actual_hash=%016llx sysfs_type=%lx sysfs_errno=%d app_ns=%llu worker_ns=%llu",
+                getpid(), !cpu_data_valid ? "payload" : !cpu_data_matches ? "cpuinfo" : !cpu_proc_valid ? "proc" : "sysfs",
+                cpu_bytes_.size(), actual_cpu.size(), static_cast<unsigned long long>(config_hash(cpu_bytes_)),
+                static_cast<unsigned long long>(config_hash(actual_cpu)), static_cast<unsigned long>(cpu_filesystem.f_type),
+                filesystem_error, static_cast<unsigned long long>(observed_namespace()),
+                static_cast<unsigned long long>(status_ ? status_->namespace_inode : 0));
+        }
         if (status_) {
             NP_DEBUG_LOG(
                 "startup_work pid=%d post_thread_us=%llu remap_us=%llu remap_thread_us=%llu register_us=%llu commit_us=%llu view_stage=%d view_error=%d",
@@ -1226,6 +1362,10 @@ public:
             close(initialization_socket_);
             initialization_socket_ = -1;
         }
+        if (cpu_directory_fd_ >= 0 && result != 2) {
+            close(cpu_directory_fd_);
+            cpu_directory_fd_ = -1;
+        }
         const std::pair<const char *, const char *> build[] = {
             {"ro.product.model", "MODEL"}, {"ro.product.brand", "BRAND"}, {"ro.product.manufacturer", "MANUFACTURER"},
             {"ro.product.device", "DEVICE"}, {"ro.product.board", "BOARD"}, {"ro.hardware", "HARDWARE"},
@@ -1250,6 +1390,12 @@ public:
             const auto metadata = nativeprofile::build_identity::apply(env_, profile_);
             NP_DEBUG_LOG("build_metadata pid=%d applied=%u unavailable=%u failed=%u", getpid(), metadata.applied, metadata.unavailable, metadata.failed);
         }
+        const auto gpu_redaction = nativeprofile::gpu_redaction::container::install(profile_.hide_gpu_info && !child_zygote_);
+        if (profile_.hide_gpu_info && !child_zygote_)
+            __android_log_print(ANDROID_LOG_INFO, kTag,
+                "gpu_redaction pid=%d status=%d imports=%u observers=%u protection_errors=%u helper_resident=%u",
+                getpid(), gpu_redaction.status, gpu_redaction.imports, gpu_redaction.observers,
+                gpu_redaction.protection_errors, gpu_redaction.resident);
         __android_log_print(ANDROID_LOG_INFO, kTag, "ready pid=%d properties=%d property_setup=%d property_verified=%d cpu_setup=%d cpu_verified=%d bytes=%zu vendor_policy=%d vendor_mask=%u vivo_policy=%d vivo_mask=%u config_revision=%016llx initialization_transport=%s transport_failed=%d unload=%d", getpid(), updated_, property_result, property_verified, result, verified, actual_cpu.size(),
             static_cast<int>(nativeprofile::vendor_policy(profile_)), vendor_mask_, static_cast<int>(nativeprofile::vivo_policy(profile_)), vivo_mask_, static_cast<unsigned long long>(config_hash_),
             initialization_mode_ == 1 ? "socket" : initialization_mode_ == 2 ? "reconnect" : "none",
@@ -1275,7 +1421,7 @@ public:
         }
         env_->DeleteLocalRef(cls);
     }
-    /** Apply the effective native API level to Java/resource gates; retain preview offsets and optional-field handling. */
+    /** Align public and derived resource SDK caches; preserve Android's active-codename offset and skip absent optional fields. */
     void set_build_sdk() {
         const int sdk = nativeprofile::profile_android_sdk(profile_);
         if (!sdk) return;

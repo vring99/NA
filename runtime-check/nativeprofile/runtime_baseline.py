@@ -7,24 +7,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 BASELINE = ROOT / 'runtime/RUNTIME_BASELINE.json'
 REQUIRED_INPUTS = {
+    'runtime/framework-compat.hpp', 'third_party/jvmti/jvmti.h', 'third_party/jvmti/LICENSE',
+    'build-framework-compat.py', 'framework-compat/GenerateNotificationCompat.java',
+    'framework-compat/dependencies.json', 'framework-compat/agent.c', 'module/framework-compat.sh',
     'runtime/runtime.cpp', 'runtime/runtime_tail.inc', 'runtime/file-view.hpp',
     'runtime/sysfs-identity.hpp', 'runtime/status.cpp', 'profile.hpp',
     'backend_plan.hpp', 'build-runtime.ps1', 'build-apps.ps1',
     'runtime/initialization-channel.hpp', 'startup_wait.hpp',
     'runtime/cache_daemon.cpp', 'process_route.hpp', 'android_version_sync.hpp',
     'vendor_identity.hpp', 'runtime/prepared-properties.hpp',
-    'build_identity.hpp', 'property_area.hpp', 'cpu_data.hpp', 'cpu_sysfs_config.hpp',
+    'build_identity.hpp', 'property_area.hpp', 'cpu_sysfs_config.hpp',
     'cpu_sysfs_tree.hpp', 'runtime/cpu-sysfs-view.hpp', 'runtime/mount-isolation.hpp',
     'runtime/cpu-filesystem.hpp', 'runtime/cpu-source-access.hpp', 'runtime/cpu-filesystem-view.hpp',
     'runtime/cache.hpp', 'runtime/cache_client.cpp', 'runtime/auth_protocol.hpp',
     'compact_json.hpp', 'runtime/cache_ipc.hpp',
     'runtime/property-edit-plan-cache.hpp',
-    'runtime/framework-compat.hpp', 'runtime/auth.cpp',
-    'third_party/jvmti/jvmti.h', 'third_party/jvmti/LICENSE',
-    'build-framework-compat.py', 'framework-compat/GenerateNotificationCompat.java', 'framework-compat/agent.c',
-    'framework-compat/dependencies.json', 'module/framework-compat.sh',
-    'module/post-fs-data.sh', 'module/service.sh', 'module/customize.sh', 'module/sepolicy.rule', 'module/uninstall.sh',
-    'tools/cloud-runtime-link.yml', 'tools/cloud-runtime-build.py',
+    'module/sepolicy.rule',
+    'runtime/cpu-directory-view.hpp', 'cpu-directory/client.hpp', 'cpu-directory/channel.hpp',
+    'runtime/install_names.hpp', 'runtime/install_names_schema.hpp', 'runtime/installation-status.hpp',
+    'module/cpu-directory.sh', 'module/kernel-modules.sh', 'module/identity.sh', 'module/post-fs-data.sh',
+    'runtime/auth.cpp', 'tools/cloud-runtime-build.py',
+    'file-view/na_file_view_protocol.h', 'file-view/cpu-path.h',
+    'runtime/gpu-redaction.hpp', 'runtime/gpu-redaction-hooks.hpp',
+    'runtime/gpu-redaction-api.hpp', 'runtime/gpu-redaction-runtime.cpp', 'runtime/gpu-redaction-container.hpp',
+    'tools/gpu_redaction_package.py', 'tools/build-gpu-redaction.py', 'module/gpu-redaction.sh',
+    'module/service.sh', 'module/customize.sh', 'module/uninstall.sh',
 }
 
 
@@ -53,7 +60,7 @@ def main():
     args = parser.parse_args()
     record = verify_baseline(runtime=args.runtime_source_directory)
     print('PASS runtime source gate: base ' + record['release'] + ', ' +
-          str(len(record['files'])) + ' pinned inputs, GPU retired')
+          str(len(record['files'])) + ' pinned inputs, legacy GPU replacement retired')
 
 
 if __name__ == '__main__':

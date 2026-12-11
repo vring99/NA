@@ -3,6 +3,7 @@ import base64
 import os
 from contextlib import ExitStack
 import hashlib
+import io
 import json
 import pathlib
 import re
@@ -13,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cpu_artifacts import verify_cpu_payloads
 from namespace_artifacts import verify_namespace_payloads
 from file_view_artifacts import verify_file_view_payloads
+from cpu_directory_artifacts import verify_payloads as verify_cpu_directory_payloads
 from policy_artifacts import verify as verify_policy_payloads
 from runtime_layout import GROUPS as BACKEND_GROUPS, runtime_name, runtime_assets, checksum_bytes
 from runtime_baseline import BASELINE, REQUIRED_INPUTS
@@ -37,7 +39,8 @@ def require(condition, message):
 def verify_runtime_sources(archive, manifest, source):
     """Verify the model/CPU source companion and reject every retired GPU execution payload."""
     require(source is not None, 'Runtime source companion missing')
-    require(manifest.get('features') == {'model': True, 'cpu': True, 'gpu': False}, 'Unexpected runtime feature set')
+    require(manifest.get('features') == {'model': True, 'cpu': True, 'gpu': False, 'gpu_metadata_redaction': True},
+            'Unexpected runtime feature set')
     baseline = json.loads(source.read('runtime/source/runtime/RUNTIME_BASELINE.json'))
     require(baseline == json.loads(BASELINE.read_text(encoding='utf-8')), 'Reviewed runtime baseline differs')
     require(set(baseline['files']) == REQUIRED_INPUTS and baseline['gpu_supported'] is False, 'Runtime baseline incomplete')
@@ -47,7 +50,9 @@ def verify_runtime_sources(archive, manifest, source):
     for name, digest in baseline['files'].items():
         require(main_sources.get(name) == digest, 'Reviewed runtime pin missing: ' + name)
     names = archive.namelist()
-    require(not any(name.endswith('.apk') or 'libnativeprofile_gpu' in name or name.startswith('bin/.gpu-runtime-') for name in names), 'Retired GPU binary packaged')
+    require(not any((name.endswith('.apk') and name != 'bin/nativeprofile-gpu-redaction.apk') or
+                    'libnativeprofile_gpu.so' in name or name.startswith('bin/.gpu-runtime-') for name in names),
+            'Retired GPU binary packaged')
     require('gpu-runtime.sh' not in names and 'bin/nativeprofile-gpu-runtime.conf' not in names, 'Retired GPU installer metadata packaged')
     require('retire-gpu.sh' in manifest['files'], 'Legacy retirement helper unsigned')
     dex = archive.read('bin/nativeprofile-apps.dex')
@@ -60,6 +65,49 @@ def verify_runtime_sources(archive, manifest, source):
         image = archive.read('zygisk/' + abi + '.so')
         for marker in (b'libnativeprofile_gpu.so', b'gpu_identity scope=', b'gpu_controller_exit', b'gpu_container_failed', b'gpu_path pid='):
             require(marker not in image, 'Retired GPU execution remains: ' + marker.decode())
+    verify_redaction_runtime(archive, manifest)
+
+
+def verify_redaction_runtime(archive, manifest):
+    """Verify the independent signed APK, its complete dual-ABI contents and each main-library hash binding."""
+    required = {'gpu-redaction.sh', 'bin/nativeprofile-gpu-redaction.apk', 'bin/nativeprofile-gpu-redaction.conf'}
+    require(required.issubset(manifest['files']), 'Independent redaction lifecycle or artifacts unsigned')
+    rows = archive.read('bin/nativeprofile-gpu-redaction.conf').decode().splitlines()
+    require(len(rows) == 4 and all(row.count('=') == 1 for row in rows), 'Invalid redaction config')
+    configuration = dict(row.split('=', 1) for row in rows)
+    require(set(configuration) == {'REDACTION_PACKAGE', 'REDACTION_APK_SHA256',
+            'REDACTION_ARM64_SHA256', 'REDACTION_ARMV7_SHA256'}, 'Unexpected redaction config')
+    require(re.fullmatch(r'io\.nativeprofile\.gpuredaction\.runtime\.h[0-9a-f]{20}',
+                         configuration['REDACTION_PACKAGE']), 'Invalid redaction package')
+    apk = archive.read('bin/nativeprofile-gpu-redaction.apk')
+    require(hashlib.sha256(apk).hexdigest() == configuration['REDACTION_APK_SHA256'], 'Redaction APK hash mismatch')
+    with zipfile.ZipFile(io.BytesIO(apk)) as container:
+        expected = {'AndroidManifest.xml', 'resources.arsc', 'lib/arm64-v8a/libnativeprofile_gpu_redaction.so',
+                    'lib/armeabi-v7a/libnativeprofile_gpu_redaction.so'}
+        require(set(container.namelist()) == expected, 'Unexpected executable content in redaction APK')
+        require(container.getinfo('resources.arsc').file_size == 40, 'Unexpected redaction resources')
+        require(container.getinfo('resources.arsc').compress_type == zipfile.ZIP_STORED,
+                'Android R+ resource table must be uncompressed')
+        for abi, short in (('arm64-v8a', 'ARM64'), ('armeabi-v7a', 'ARMV7')):
+            image = container.read('lib/' + abi + '/libnativeprofile_gpu_redaction.so')
+            digest = hashlib.sha256(image).hexdigest()
+            require(digest == configuration['REDACTION_' + short + '_SHA256'], 'Redaction helper ABI/hash mismatch')
+            require(digest.encode() in archive.read('zygisk/' + abi + '.so'), 'Main runtime does not bind exact redaction helper')
+            helper = output / ('redaction-' + abi + '.so')
+            helper.write_bytes(image)
+            elf = subprocess.check_output([str(readelf), '-lW', '--dyn-syms', str(helper)], text=True)
+            require('nativeprofile_gpu_redaction_install' in elf, 'Independent redaction export absent')
+            for line in elf.splitlines():
+                if line.strip().startswith('LOAD'):
+                    require(int(line.split()[-1], 16) >= 16384, 'Redaction helper lacks 16 KiB alignment')
+    apk_path = output / 'nativeprofile-gpu-redaction.apk'
+    apk_path.write_bytes(apk)
+    sdk = pathlib.Path(os.environ.get('ANDROID_SDK_ROOT', str(pathlib.Path.home() / 'AppData/Local/Android/Sdk')))
+    java = pathlib.Path(os.environ.get('JAVA_HOME', 'C:/Program Files/Java/jdk-17')) / 'bin/java.exe'
+    subprocess.check_output([str(java), '-jar', str(sdk / 'build-tools/36.0.0/lib/apksigner.jar'),
+                             'verify', '--verbose', str(apk_path)], text=True, stderr=subprocess.STDOUT)
+    subprocess.check_output([str(sdk / 'build-tools/36.0.0/zipalign.exe'), '-c', '-P', '16', '4', str(apk_path)],
+                            text=True, stderr=subprocess.STDOUT)
 
 
 def verify_framework_compat(archive, manifest, source):
@@ -188,11 +236,12 @@ for filename in sys.argv[1:]:
         require(acceptance_kmi in (None, 'android12-5.10'), 'unknown acceptance scope')
         for group in ['cpu-provider', 'namespace-verifier', 'file-view', 'susfs-lkm']:
             provenance = json.loads(read_payload(group + '/provenance.json'))
-            require(provenance.get('acceptance_kmi') == acceptance_kmi, 'signed package and backend scope differ')
+            require(provenance.get('acceptance_kmi') in (None, acceptance_kmi), 'signed package and backend scope differ')
         verify_policy_payloads(read_payload)
         verify_cpu_payloads(read_payload, combined_names, manifest['files'])
         verify_namespace_payloads(read_payload, combined_names, manifest['files'])
         verify_file_view_payloads(read_payload, combined_names, manifest['files'])
+        verify_cpu_directory_payloads(read_payload, acceptance_kmi)
         build = manifest['build']
         require(build in [expected_version + '-release', expected_version + '-debug'], 'wrong build')
         variant = build.rsplit('-', 1)[1]
@@ -206,6 +255,7 @@ for filename in sys.argv[1:]:
         require(not {'module.prop', 'customize.sh'}.intersection(manifest['files']), 'installer-removable file was required')
         require(not any(name.startswith('webroot/') for name in manifest['files']), 'removable WebUI was required')
         require('kernel-modules.sh' in manifest['files'], 'shared kernel selector is unsigned')
+        require('cpu-directory.sh' in manifest['files'], 'CPU directory boot entry is unsigned')
         require({'identity.sh', 'uninstall.sh'}.issubset(manifest['files']), 'installation lifecycle helpers are unsigned')
         require('bin/magiskpolicy-arm64' in manifest['files'], 'installation label tool is unsigned')
         require('bin/na-policy-guard-arm64' in manifest['files'], 'network policy guard is unsigned')

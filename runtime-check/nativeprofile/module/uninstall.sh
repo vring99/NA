@@ -3,6 +3,8 @@
 MODDIR=${0%/*}
 # Retire only authenticated legacy containers; mapped images are deferred safely.
 sh "$MODDIR/retire-gpu.sh" --uninstall "$MODDIR" || echo legacy_gpu_cleanup_deferred
+# Live independent callbacks retain their genuine package until the last reader exits.
+sh "$MODDIR/gpu-redaction.sh" --uninstall "$MODDIR" || echo gpu_redaction_cleanup_deferred
 # Remove only the version block owned by NA, without needing its config service during uninstall.
 sh "$MODDIR/omk-sync.sh" --clear-rs || echo rs_version_cleanup_unavailable
 # Remove only this component's public agent code; installed credentials remain in their existing lifecycle.

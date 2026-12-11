@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 
@@ -61,13 +62,56 @@ def execute(command, log, headers):
         raise RuntimeError('Build step failed: ' + log.name)
 
 
-def build(root, ndk, output, variant, headers):
-    """Link both actual runtime ABIs using original flags and temporary private-header storage."""
+def public_source_hashes(root):
+    """Bind runtime outputs to public sources and reviewed pins while excluding generated private headers."""
+    sys.path.insert(0, str(root))
+    from runtime_baseline import REQUIRED_INPUTS
     runtime, crypto = source_inputs(root)
-    toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
-    cc, cxx, ar = (toolchain / name for name in ('clang', 'clang++', 'llvm-ar'))
+    sources = {root / name for name in REQUIRED_INPUTS}
+    sources.update(runtime + crypto + [root / 'auth_exports.map', root / 'auth_loader.cpp'])
+    sources.update(path for path in root.glob('*.hpp') if path.name not in ('auth_build.hpp', 'config_key.hpp'))
+    sources.update(root.glob('*.h'))
+    for directory in ('runtime', 'cpu-directory', 'third_party/zygisk',
+                      'third_party/mbedtls/include', 'third_party/mbedtls/library', 'third_party/monocypher'):
+        sources.update(path for path in (root / directory).rglob('*')
+                       if path.is_file() and path.suffix in ('.h', '.hpp', '.inc'))
+    return {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(sources)}
+
+
+def build_redaction(root, toolchain, output, headers):
+    """Build callbacks independently and bind the main module to the exact two immutable helper images."""
+    suffix = '.exe' if sys.platform == 'win32' else ''
+    compiler = toolchain / ('clang++' + suffix)
+    records = []
+    for abi, target in (('arm64', 'aarch64-linux-android26'), ('armv7', 'armv7a-linux-androideabi26')):
+        image = output / ('nativeprofile-gpu-redaction-' + abi + '.so')
+        execute([compiler, '--target=' + target, '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
+                 '-fPIC', '-shared', '-static-libstdc++', '-fno-exceptions', '-fvisibility=hidden',
+                 '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-Wl,--exclude-libs,ALL',
+                 '-Wl,--no-undefined', '-Wl,-z,relro,-z,now', '-Wl,-z,max-page-size=16384',
+                 root / 'runtime/gpu-redaction-runtime.cpp', '-o', image, '-ldl'],
+                output / ('gpu-redaction-' + abi + '.log'), headers)
+        execute([toolchain / ('llvm-strip' + suffix), '--strip-unneeded', image],
+                output / ('gpu-redaction-strip-' + abi + '.log'), headers)
+        records.append({'abi': abi, 'file': image.name, 'bytes': image.stat().st_size,
+                        'sha256': hashlib.sha256(image.read_bytes()).hexdigest()})
+    return records
+
+
+def build(root, ndk, output, variant, headers):
+    """Link both real ABIs and helpers with original flags, retaining matching public-source and output digests."""
+    sys.path.insert(0, str(root))
+    from runtime_baseline import verify_baseline
+    verify_baseline(root)
+    public_sources = public_source_hashes(root)
+    runtime, crypto = source_inputs(root)
+    suffix = '.exe' if sys.platform == 'win32' else ''
+    host = 'windows-x86_64' if suffix else 'linux-x86_64'
+    toolchain = ndk / 'toolchains/llvm/prebuilt' / host / 'bin'
+    cc, cxx, ar = (toolchain / (name + suffix) for name in ('clang', 'clang++', 'llvm-ar'))
     if not all(tool.is_file() for tool in (cc, cxx, ar)):
-        raise ValueError('The pinned Linux NDK toolchain is unavailable')
+        raise ValueError('The configured native-host NDK toolchain is unavailable')
     output.mkdir(parents=True, exist_ok=True)
     records, tools, framework_agents = [], [], []
     with tempfile.TemporaryDirectory(prefix='na-runtime-build-') as temporary:
@@ -76,6 +120,11 @@ def build(root, ndk, output, variant, headers):
             destination = private / name
             destination.write_text(value, encoding='utf-8')
             destination.chmod(0o600)
+        redaction = build_redaction(root, toolchain, output, headers)
+        binding = '#pragma once\n' + ''.join(
+            '#define NATIVEPROFILE_GPU_REDACTION_' + row['abi'].upper() + '_SHA256 "' + row['sha256'] + '"\n'
+            for row in redaction)
+        (private / 'gpu-redaction-binding.hpp').write_text(binding, encoding='utf-8')
         for abi, target, basename in (('arm64', 'aarch64-linux-android26', 'arm64-v8a.so'),
                                       ('armv7', 'armv7a-linux-androideabi26', 'armeabi-v7a.so')):
             objects = []
@@ -102,26 +151,27 @@ def build(root, ndk, output, variant, headers):
             execute([cxx, *common, *flags, '-o', library, *runtime, archive, '-llog', '-ldl'],
                     output / ('runtime-' + abi + '-' + variant + '.log'), headers)
             if variant == 'release':
-                execute([toolchain / 'llvm-strip', '--strip-unneeded', library],
+                execute([toolchain / ('llvm-strip' + suffix), '--strip-unneeded', library],
                         output / ('strip-' + abi + '.log'), headers)
-                # Release changes the local socket/build identity, so its two paired entry points must match.
-                helper_flags = ['-std=c++17', '-static-libstdc++', '-fno-exceptions', '-DJSON_NOEXCEPTION',
-                    '-I', private, '-I', root / 'runtime', '-Wl,--gc-sections', '-Wl,-z,relro,-z,now',
-                    '-Wl,--exclude-libs,ALL', '-flto=thin']
-                if abi == 'arm64':
-                    helper_flags.append('-Wl,-z,max-page-size=16384')
-                status_sources = [root / 'runtime' / name for name in (
-                    'status.cpp', 'auth.cpp', 'auth_device.cpp', 'cache_client.cpp')]
-                for role, sources, libraries in (
-                        ('status', status_sources, [archive]),
-                        ('boot', [root / 'auth_loader.cpp'], ['-ldl'])):
-                    destination = output / ('nativeprofile-' + role + '-' + abi)
-                    execute([cxx, *common, *helper_flags, '-o', destination, *sources, *libraries],
-                            output / (role + '-' + abi + '-' + variant + '.log'), headers)
-                    execute([toolchain / 'llvm-strip', '--strip-unneeded', destination],
+            # Every package variant needs helpers with the exact same local build identity as its libraries.
+            helper_flags = ['-std=c++17', '-static-libstdc++', '-fno-exceptions', '-DJSON_NOEXCEPTION',
+                '-I', private, '-I', root / 'runtime', '-Wl,--gc-sections', '-Wl,-z,relro,-z,now',
+                '-Wl,--exclude-libs,ALL', *(['-g1'] if variant == 'debug' else ['-flto=thin'])]
+            if abi == 'arm64':
+                helper_flags.append('-Wl,-z,max-page-size=16384')
+            status_sources = [root / 'runtime' / name for name in (
+                'status.cpp', 'auth.cpp', 'auth_device.cpp', 'cache_client.cpp')]
+            for role, sources, libraries in (
+                    ('status', status_sources, [archive]),
+                    ('boot', [root / 'auth_loader.cpp'], ['-ldl'])):
+                destination = output / ('nativeprofile-' + role + '-' + abi)
+                execute([cxx, *common, *helper_flags, '-o', destination, *sources, *libraries],
+                        output / (role + '-' + abi + '-' + variant + '.log'), headers)
+                if variant == 'release':
+                    execute([toolchain / ('llvm-strip' + suffix), '--strip-unneeded', destination],
                             output / ('strip-' + role + '-' + abi + '.log'), headers)
-                    tools.append({'abi': abi, 'variant': variant, 'role': role, 'file': destination.name,
-                        'bytes': destination.stat().st_size, 'sha256': hashlib.sha256(destination.read_bytes()).hexdigest()})
+                tools.append({'abi': abi, 'variant': variant, 'role': role, 'file': destination.name,
+                    'bytes': destination.stat().st_size, 'sha256': hashlib.sha256(destination.read_bytes()).hexdigest()})
             records.append({'abi': abi, 'variant': variant, 'file': basename,
                             'bytes': library.stat().st_size,
                             'sha256': hashlib.sha256(library.read_bytes()).hexdigest()})
@@ -137,10 +187,12 @@ def build(root, ndk, output, variant, headers):
             framework_agents.append({'abi': abi, 'file': agent.name, 'bytes': agent.stat().st_size,
                                      'sha256': hashlib.sha256(agent.read_bytes()).hexdigest()})
             print('PASS linked runtime ABI=' + abi + ' variant=' + variant, flush=True)
+    verify_baseline(root)
+    if public_source_hashes(root) != public_sources:
+        raise ValueError('Public runtime sources changed during compilation')
     (output / 'runtime-build.json').write_text(json.dumps(
-        {'libraries': records, 'tools': tools, 'framework_agents': framework_agents}, indent=2) + '\n', encoding='utf-8')
-    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n'
-        for row in [*records, *tools, *framework_agents]), encoding='utf-8')
+        {'libraries': records, 'tools': tools, 'redaction': redaction, 'public_sources': public_sources, 'framework_agents': framework_agents}, indent=2) + '\n', encoding='utf-8')
+    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in [*records, *tools, *redaction, *framework_agents]), encoding='utf-8')
 
 
 def main():
