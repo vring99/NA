@@ -16,4 +16,7 @@ int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree);
 /** Initialize an empty, normally mounted instance exactly once; the mount API remains responsible for its real LSM labels. */
 int na_cpu_filesystem_attach(const struct na_cpu_directory_tree *tree, int root_fd);
 
+/** Pin a sysfs directory reference, then delegate original nodes under each actual caller's credentials. */
+int na_cpu_filesystem_attach_source(const struct na_cpu_directory_tree *tree, int root_fd, int source_fd);
+
 #endif

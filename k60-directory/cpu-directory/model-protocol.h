@@ -51,6 +51,11 @@ struct na_cpu_model_attach_tree {
     __s32 root_fd;
     __u32 reserved[2];
 };
+struct na_cpu_model_source_tree {
+    __u32 version;
+    __s32 root_fd, source_fd;
+    __u32 reserved;
+};
 
 /* This independent device does not bind a PID or route a system path. */
 #define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
@@ -66,4 +71,6 @@ struct na_cpu_model_attach_tree {
 #define NA_CPU_MODEL_OPEN_TREE _IO(0xBD, 0x0A)
 /* Initialize one empty filesystem created by the normal mount API with its real mount labels. */
 #define NA_CPU_MODEL_ATTACH_TREE _IOW(0xBD, 0x0B, struct na_cpu_model_attach_tree)
+/* Attach a live sysfs source directory; file access uses the actual caller, never the control's root credentials. */
+#define NA_CPU_MODEL_ATTACH_SOURCE_TREE _IOW(0xBD, 0x0C, struct na_cpu_model_source_tree)
 #endif

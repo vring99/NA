@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "5.10 baseline with required allocation headers",
+  "scope": "SOURCE caller permissions and live sysfs forwarding candidate",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -29,8 +29,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/transaction.c"
     },
     "cpu-directory/model-protocol.h": {
-      "sha256": "76496657b589f9872736ba1f4742756b105e88db5e2087fa7ba68c587c5df40b",
-      "bytes": 2490,
+      "sha256": "b6f927257848788ea0003ed57e5e0d5ccf973a653b2db2e039d363c7fc35e3b4",
+      "bytes": 2811,
       "source": "moudule-lib/nativeprofile/cpu-directory/model-protocol.h"
     },
     "cpu-directory/kernel/Makefile": {
@@ -39,8 +39,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "5c5b33df9fce7d115cdb00be7c023a469bd07de48a3d87b08cb853b8289eb420",
-      "bytes": 14258,
+      "sha256": "8839fb84890b9321e5ec87cb7d1979fb156354399116f5214f872a94c67469f9",
+      "bytes": 14908,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {
@@ -54,13 +54,13 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/transaction-core.c"
     },
     "cpu-directory/kernel/filesystem.h": {
-      "sha256": "709b5270c1dc95935e76255aea58cce2c299ce3b39392b9462242ffea928071e",
-      "bytes": 863,
+      "sha256": "fe38a9492d8cdd14ea698dc598dc9901e1918fbecd6893daad3eecf7392dd287",
+      "bytes": 1083,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.h"
     },
     "cpu-directory/kernel/filesystem.c": {
-      "sha256": "9fb1b7db0d7e43520a23236de6b6aa60307c08c65ec766f8fcc2ad3ede028111",
-      "bytes": 11027,
+      "sha256": "a801ea9d53b73732dacc18ab6cd81e7a09b7be075c7c6382244cae5eb5d31488",
+      "bytes": 26732,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/cloud/build-k60.sh": {
@@ -74,8 +74,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/k60-workflow.yml"
     },
     "cpu-directory/cloud/verify-kernel.py": {
-      "sha256": "e7edf1f4056fe38c604e50f57f3172bdc0429b946ac5a59e8e0f841607fe38c7",
-      "bytes": 3404,
+      "sha256": "1f9b3be33a3966f8e9875dd8a407884f3d61f3e647331f347ffad509cc47a521",
+      "bytes": 3548,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/verify-kernel.py"
     },
     "cpu_artifacts.py": {
