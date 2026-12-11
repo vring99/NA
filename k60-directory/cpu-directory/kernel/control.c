@@ -282,7 +282,12 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
         break;
     case NA_CPU_MODEL_CLEAR:
         if (value) result = -EINVAL;
-        else { na_cpu_directory_transaction_clear(session->transaction); result = 0; }
+        else {
+            na_cpu_router_free(session->route);
+            session->route = NULL;
+            na_cpu_directory_transaction_clear(session->transaction);
+            result = 0;
+        }
         break;
     case NA_CPU_MODEL_QUERY:
         result = na_cpu_model_query(session, argument);

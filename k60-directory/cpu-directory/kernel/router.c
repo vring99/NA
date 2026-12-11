@@ -4,14 +4,17 @@
 #include <linux/fdtable.h>
 #include <linux/file.h>
 #include <linux/fs.h>
+#include <linux/fs_struct.h>
 #include <linux/hashtable.h>
 #include <linux/kprobes.h>
 #include <linux/magic.h>
 #include <linux/math64.h>
 #include <linux/mutex.h>
+#include <linux/namei.h>
 #include <linux/ns_common.h>
 #include <linux/nsproxy.h>
 #include <linux/pid.h>
+#include <linux/percpu.h>
 #include <linux/proc_ns.h>
 #include <linux/rculist.h>
 #include <linux/sched.h>
@@ -33,6 +36,65 @@ static DEFINE_HASHTABLE(na_cpu_routes, 8);
 static DEFINE_MUTEX(na_cpu_routes_lock);
 static unsigned int na_cpu_route_count;
 static bool na_cpu_router_ready;
+struct na_cpu_route_scratch {
+    char base[PATH_MAX];
+    char joined[PATH_MAX];
+};
+static DEFINE_PER_CPU(struct na_cpu_route_scratch, na_cpu_route_scratch);
+
+/** Resolve a relative open's existing directory under its owner's lock without allocating or dropping references in a probe. */
+static const char *na_cpu_route_base(int descriptor, char *buffer)
+{
+    struct files_struct *files;
+    struct fdtable *table;
+    struct file *file;
+    char *result = ERR_PTR(-EBADF);
+    if (descriptor == AT_FDCWD) {
+        struct fs_struct *fs = current->fs;
+        if (!fs)
+            return result;
+        spin_lock(&fs->lock);
+        result = d_path(&fs->pwd, buffer, PATH_MAX);
+        spin_unlock(&fs->lock);
+        return result;
+    }
+    if (descriptor < 0 || !(files = current->files))
+        return result;
+    spin_lock(&files->file_lock);
+    table = files_fdtable(files);
+    if ((unsigned int)descriptor < table->max_fds) {
+        file = rcu_dereference_raw(table->fd[descriptor]);
+        if (file && S_ISDIR(file_inode(file)->i_mode))
+            result = d_path(&file->f_path, buffer, PATH_MAX);
+    }
+    spin_unlock(&files->file_lock);
+    return result;
+}
+
+/** Leave parent traversal outside the CPU subtree to the native filesystem instead of trapping it at a detached root. */
+static bool na_cpu_route_inside(const char *relative)
+{
+    unsigned int depth = 0;
+    while (*relative) {
+        const char *end;
+        size_t length;
+        while (*relative == '/')
+            ++relative;
+        if (!*relative)
+            break;
+        end = strchr(relative, '/');
+        length = end ? end - relative : strlen(relative);
+        if (length == 2U && relative[0] == '.' && relative[1] == '.') {
+            if (!depth)
+                return false;
+            --depth;
+        } else if (!(length == 1U && relative[0] == '.')) {
+            ++depth;
+        }
+        relative += length;
+    }
+    return true;
+}
 
 /** Pin an already installed descriptor while its owner's files pointer and fdtable are both stable. */
 static struct file *na_cpu_route_descriptor(struct task_struct *task, int descriptor)
@@ -90,29 +152,50 @@ static bool na_cpu_route_matches(const struct na_cpu_route *route)
     return matches;
 }
 
-/** Rebase only copied userspace CPU pathnames onto a caller-owned real directory FD before normal VFS permission checks. */
+/** Rebase copied absolute or native-directory-relative CPU names onto the caller's tree before normal VFS checks. */
 static int na_cpu_route_path(struct kprobe *probe, struct pt_regs *registers)
 {
     static const char prefix[] = "/sys/devices/system/cpu";
     struct filename *name = (void *)registers->regs[1];
+    struct na_cpu_route_scratch *scratch;
     struct na_cpu_route *route;
-    const char *relative;
-    size_t length;
-    if (!READ_ONCE(na_cpu_route_count) || !name || !name->name || !name->uptr)
-        return 0;
-    if (strncmp(name->name, prefix, sizeof(prefix) - 1U) ||
-        (name->name[sizeof(prefix) - 1U] && name->name[sizeof(prefix) - 1U] != '/'))
-        return 0;
-    relative = name->name + sizeof(prefix) - 1U;
-    while (*relative == '/')
-        ++relative;
-    length = strnlen(relative, PATH_MAX);
-    if (length == PATH_MAX)
+    const char *relative, *base;
+    size_t length, base_length, capacity;
+    if (!READ_ONCE(na_cpu_route_count) || !name || !name->name || !name->uptr || !name->name[0])
         return 0;
     rcu_read_lock();
     hash_for_each_possible_rcu(na_cpu_routes, route, active, (unsigned long)current->group_leader) {
         if (!na_cpu_route_matches(route))
             continue;
+        scratch = this_cpu_ptr(&na_cpu_route_scratch);
+        if (name->name[0] == '/') {
+            base = name->name;
+        } else {
+            base = na_cpu_route_base((int)registers->regs[0], scratch->base);
+            if (IS_ERR(base))
+                break;
+        }
+        if (strncmp(base, prefix, sizeof(prefix) - 1U) ||
+            (base[sizeof(prefix) - 1U] && base[sizeof(prefix) - 1U] != '/'))
+            break;
+        relative = base + sizeof(prefix) - 1U;
+        while (*relative == '/')
+            ++relative;
+        if (name->name[0] != '/') {
+            base_length = strlen(relative);
+            length = strnlen(name->name, PATH_MAX);
+            if (base_length + length + 2U > PATH_MAX)
+                break;
+            memcpy(scratch->joined, relative, base_length);
+            if (base_length)
+                scratch->joined[base_length++] = '/';
+            memcpy(scratch->joined + base_length, name->name, length + 1U);
+            relative = scratch->joined;
+        }
+        length = strnlen(relative, PATH_MAX);
+        capacity = name->name == name->iname ? PATH_MAX - offsetof(struct filename, iname) : PATH_MAX;
+        if (length >= capacity || !na_cpu_route_inside(relative))
+            break;
         /* Keep the original allocation pointer for putname; the replacement always fits its existing buffer. */
         if (length)
             memmove((char *)name->name, relative, length + 1U);
@@ -135,6 +218,7 @@ int na_cpu_router_bind(const struct na_cpu_model_route *request, struct na_cpu_r
     struct na_cpu_route *route, *other;
     struct file *target_tree = NULL;
     struct ns_common *actual;
+    const struct cred *cred;
     struct pid *pid;
     int result = -EINVAL;
     if (!na_cpu_router_ready)
@@ -159,6 +243,14 @@ int na_cpu_router_bind(const struct na_cpu_model_route *request, struct na_cpu_r
         result = -ESTALE;
         goto failed;
     }
+    rcu_read_lock();
+    cred = __task_cred(route->task);
+    result = __kuid_val(cred->uid) == route->uid && __kuid_val(cred->euid) == route->uid &&
+        __kuid_val(cred->fsuid) == route->uid ? 0 : -ESTALE;
+    rcu_read_unlock();
+    if (result)
+        goto failed;
+    result = -EINVAL;
     route->tree = na_cpu_route_descriptor(current, request->root_fd);
     if (!route->tree || !na_cpu_filesystem_is_root(route->tree))
         goto failed;
