@@ -395,8 +395,7 @@ static struct inode *na_cpu_fs_inode(struct super_block *super, const struct na_
 }
 
 /** Construct only a caller-resolved source inode; native source ownership and access bits stay intact. */
-static struct inode *na_cpu_fs_source_inode(struct inode *directory, const char *relative,
-                                          struct dentry *dentry)
+static struct inode *na_cpu_fs_source_inode(struct inode *directory, const char *relative)
 {
     struct path source;
     struct file *reference;
@@ -464,7 +463,7 @@ static struct dentry *na_cpu_fs_lookup(struct inode *directory, struct dentry *d
     if (result)
         return ERR_PTR(result);
     if (view.kind == NA_CPU_DIRECTORY_SOURCE) {
-        inode = na_cpu_fs_source_inode(directory, relative, dentry);
+        inode = na_cpu_fs_source_inode(directory, relative);
         if (IS_ERR(inode))
             return ERR_CAST(inode);
         d_add(dentry, inode);
@@ -574,7 +573,7 @@ static int na_cpu_fs_directory_open(struct inode *inode, struct file *file)
     return 0;
 }
 
-/** Enumerate the immutable immediate-child sequence independently of which dentries have already been looked up. */
+/** Merge immutable configured children with live caller-opened source entries, preserving each directory's native cookies. */
 static int na_cpu_fs_iterate(struct file *file, struct dir_context *context)
 {
     struct inode *inode = file_inode(file);
@@ -782,7 +781,7 @@ static struct file_system_type na_cpu_fs_type = {
     .kill_sb = na_cpu_fs_kill_super,
 };
 
-/** Copy the committed image, construct a private read-only tree and install only its ordinary directory descriptor. */
+/** Return a detached tree FD only where normal dentry_open is exported; 5.10 requires the supported mount/attach path. */
 int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree)
 {
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)
@@ -886,6 +885,14 @@ done:
 int na_cpu_filesystem_attach(const struct na_cpu_directory_tree *tree, int root_fd)
 {
     return na_cpu_filesystem_attach_source(tree, root_fd, -1);
+}
+
+/** Validate a route's already-owned directory descriptor without changing any filesystem identity. */
+bool na_cpu_filesystem_is_root(struct file *file)
+{
+    struct super_block *super = file_inode(file)->i_sb;
+    return super->s_type == &na_cpu_fs_type && file->f_path.dentry == super->s_root &&
+        S_ISDIR(file_inode(file)->i_mode) && na_cpu_fs_tree(super);
 }
 
 /** Expose the filesystem's actual name while retaining the existing control's separate root-only authorization. */

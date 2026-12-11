@@ -59,8 +59,15 @@ struct na_cpu_model_source_tree {
 struct na_cpu_model_features {
     __u32 version, flags, reserved[2];
 };
+struct na_cpu_model_route {
+    __u32 version, pid, uid;
+    __s32 target_root_fd, namespace_fd, root_fd;
+    __u64 start_ticks;
+    __u32 reserved[2];
+};
 #define NA_CPU_MODEL_FEATURE_OPEN_TREE 1U
 #define NA_CPU_MODEL_FEATURE_SOURCE_TREE 2U
+#define NA_CPU_MODEL_FEATURE_PATH_ROUTE 4U
 
 /* This independent device does not bind a PID or route a system path. */
 #define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
@@ -80,4 +87,7 @@ struct na_cpu_model_features {
 #define NA_CPU_MODEL_ATTACH_SOURCE_TREE _IOW(0xBD, 0x0C, struct na_cpu_model_source_tree)
 /* Report real available APIs, including kernels that support only normally mounted snapshot attachment. */
 #define NA_CPU_MODEL_FEATURES _IOR(0xBD, 0x0D, struct na_cpu_model_features)
+/* Root binds only an existing target-owned tree FD; closing this control retires new-open routing. */
+#define NA_CPU_MODEL_ROUTE _IOW(0xBD, 0x0E, struct na_cpu_model_route)
+#define NA_CPU_MODEL_UNROUTE _IO(0xBD, 0x0F)
 #endif

@@ -15,10 +15,12 @@
 #include "../model-protocol.h"
 #include "../transaction.h"
 #include "filesystem.h"
+#include "router.h"
 
 struct na_cpu_model_session {
     struct mutex lock;
     struct na_cpu_directory_transaction *transaction;
+    struct na_cpu_route *route;
 };
 
 /** Require the caller's current full root identity and administrative capability for every model operation. */
@@ -217,6 +219,7 @@ static int na_cpu_model_open(struct inode *inode, struct file *file)
 static int na_cpu_model_release(struct inode *inode, struct file *file)
 {
     struct na_cpu_model_session *session = file->private_data;
+    na_cpu_router_free(session->route);
     na_cpu_directory_transaction_free(session->transaction);
     kfree(session);
     return 0;
@@ -232,6 +235,7 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
     struct na_cpu_model_attach_tree attach;
     struct na_cpu_model_source_tree source_tree;
     struct na_cpu_model_features features;
+    struct na_cpu_model_route route;
     long result = -ENOTTY;
     if (!na_cpu_model_admin())
         return -EPERM;
@@ -240,11 +244,28 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
     case NA_CPU_MODEL_FEATURES:
         memset(&features, 0, sizeof(features));
         features.version = NA_CPU_MODEL_VERSION;
-        features.flags = NA_CPU_MODEL_FEATURE_SOURCE_TREE;
+        features.flags = NA_CPU_MODEL_FEATURE_SOURCE_TREE | NA_CPU_MODEL_FEATURE_PATH_ROUTE;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
         features.flags |= NA_CPU_MODEL_FEATURE_OPEN_TREE;
 #endif
         result = copy_to_user(argument, &features, sizeof(features)) ? -EFAULT : 0;
+        break;
+    case NA_CPU_MODEL_ROUTE:
+        if (copy_from_user(&route, argument, sizeof(route)))
+            result = -EFAULT;
+        else if (route.version != NA_CPU_MODEL_VERSION || route.reserved[0] || route.reserved[1])
+            result = -EINVAL;
+        else
+            result = na_cpu_router_bind(&route, &session->route);
+        break;
+    case NA_CPU_MODEL_UNROUTE:
+        if (value)
+            result = -EINVAL;
+        else {
+            na_cpu_router_free(session->route);
+            session->route = NULL;
+            result = 0;
+        }
         break;
     case NA_CPU_MODEL_BEGIN:
         result = value ? -EINVAL : na_cpu_directory_transaction_begin(session->transaction);
@@ -349,12 +370,20 @@ static int __init na_cpu_model_init(void)
     BUILD_BUG_ON(sizeof(struct na_cpu_model_attach_tree) != 16);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_source_tree) != 16);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_features) != 16);
+    BUILD_BUG_ON(sizeof(struct na_cpu_model_route) != 40);
     result = na_cpu_filesystem_init();
     if (result)
         return result;
-    result = misc_register(&na_cpu_model_device);
-    if (result)
+    result = na_cpu_router_init();
+    if (result) {
         na_cpu_filesystem_exit();
+        return result;
+    }
+    result = misc_register(&na_cpu_model_device);
+    if (result) {
+        na_cpu_router_exit();
+        na_cpu_filesystem_exit();
+    }
     return result;
 }
 
@@ -362,6 +391,7 @@ static int __init na_cpu_model_init(void)
 static void __exit na_cpu_model_exit(void)
 {
     misc_deregister(&na_cpu_model_device);
+    na_cpu_router_exit();
     na_cpu_filesystem_exit();
 }
 

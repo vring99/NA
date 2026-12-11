@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "Report honest 5.10 mounted-tree capabilities",
+  "scope": "K60 caller-owned FD system-path router candidate",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -29,18 +29,18 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/transaction.c"
     },
     "cpu-directory/model-protocol.h": {
-      "sha256": "6e4be2249b3cf77675bd67bae9b9d0157ae16021df0d21d92c46c666099faec3",
-      "bytes": 3162,
+      "sha256": "53d9593237e85eccd2641ea95923a85b77901ff378e85e81f1d25d9bd96b6685",
+      "bytes": 3589,
       "source": "moudule-lib/nativeprofile/cpu-directory/model-protocol.h"
     },
     "cpu-directory/kernel/Makefile": {
-      "sha256": "1b2536b3991b845664720345fb73c2f004a1bc8efd97c341ed04687886585ddd",
-      "bytes": 119,
+      "sha256": "4cdae43924cc547df6c2b09730a5a37ab1d5eb8122029fea28aef43619819fe8",
+      "bytes": 128,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "f9be260a0fb01a6c813af4bd407204b59432c81ca1bee78e797f788e653392d6",
-      "bytes": 15455,
+      "sha256": "fb5ee24e9322aa98512082168213d5d82a1b6217142f9e531c62ac3aee66fe1c",
+      "bytes": 16456,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {
@@ -54,18 +54,28 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/transaction-core.c"
     },
     "cpu-directory/kernel/filesystem.h": {
-      "sha256": "fe38a9492d8cdd14ea698dc598dc9901e1918fbecd6893daad3eecf7392dd287",
-      "bytes": 1083,
+      "sha256": "04d48a3a2d036327436a4a4ef1bbcdfe8ae8e45779dafa6fcf27619cb230bdf6",
+      "bytes": 1234,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.h"
     },
     "cpu-directory/kernel/filesystem.c": {
-      "sha256": "90f366c75c0a626c177cebb65d44f75bf1717f8f7e856fdc522536ae02ae7178",
-      "bytes": 33830,
+      "sha256": "03905de6a924e92b877408e4fcfabfc96f08bcaaa48d63ca4d25425301d7e3a0",
+      "bytes": 34146,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
+    "cpu-directory/kernel/router.c": {
+      "sha256": "9b4bad94f3401fc7817a960c562935989c296ec7996df5d08ffe6426d8837333",
+      "bytes": 8782,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/router.c"
+    },
+    "cpu-directory/kernel/router.h": {
+      "sha256": "653e26537a180e4435dd909120e43bd1cdc56bdbf8288885f9f2b08d3e9751e9",
+      "bytes": 780,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/router.h"
+    },
     "cpu-directory/cloud/build-k60.sh": {
-      "sha256": "b697ce13d3db3b56df3e10027b018569289cc799f9e3575bb7e5b853d4bb51a3",
-      "bytes": 2610,
+      "sha256": "f800663718c74fbc56481299db69de19c8e24d54be6b4c3c378b9f2724223a26",
+      "bytes": 2635,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-k60.sh"
     },
     "cpu-directory/cloud/k60-workflow.yml": {

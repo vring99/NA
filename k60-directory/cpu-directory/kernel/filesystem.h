@@ -10,7 +10,7 @@ int na_cpu_filesystem_init(void);
 /** Unregister after all filesystem and control descriptors have released their normal module references. */
 void na_cpu_filesystem_exit(void);
 
-/** Return a CLOEXEC directory FD to an independent committed snapshot; original-source delegation is not supplied here. */
+/** Return a configured-only tree FD where the target exports the required normal API, otherwise EOPNOTSUPP. */
 int na_cpu_filesystem_open(const struct na_cpu_directory_tree *tree);
 
 /** Initialize an empty, normally mounted instance exactly once; the mount API remains responsible for its real LSM labels. */
@@ -18,5 +18,8 @@ int na_cpu_filesystem_attach(const struct na_cpu_directory_tree *tree, int root_
 
 /** Pin a sysfs directory reference, then delegate original nodes under each actual caller's credentials. */
 int na_cpu_filesystem_attach_source(const struct na_cpu_directory_tree *tree, int root_fd, int source_fd);
+
+/** Accept only a live root directory from this filesystem, with a fully committed immutable generation. */
+bool na_cpu_filesystem_is_root(struct file *file);
 
 #endif

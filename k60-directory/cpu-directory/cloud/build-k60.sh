@@ -26,7 +26,7 @@ sha256sum "$KDIR/.config" "$KDIR/Module.symvers" "$SOURCE/scripts/mod/modpost.c"
 for NAME in model.h model.c transaction.h transaction.c model-protocol.h; do
     cp "cpu-directory/$NAME" "$WORK/$NAME"
 done
-for NAME in Makefile control.c model-core.c transaction-core.c filesystem.h filesystem.c; do
+for NAME in Makefile control.c model-core.c transaction-core.c filesystem.h filesystem.c router.h router.c; do
     cp "cpu-directory/kernel/$NAME" "$WORK/kernel/$NAME"
 done
 clang --version > "$OUTPUT/compiler.txt"
@@ -43,7 +43,7 @@ if ! make -C "$KDIR" M="$WORK/kernel" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu
 fi
 sha256sum -c "$OUTPUT/abi-before.sha256"
 cmp "$OUTPUT/utsrelease.h" "$KDIR/include/generated/utsrelease.h"
-for NAME in control model-core transaction-core filesystem; do
+for NAME in control model-core transaction-core filesystem router; do
     grep -E -- '-fsanitize=(kcfi|cfi)' "$WORK/kernel/.$NAME.o.cmd"
 done > "$OUTPUT/cfi-commands.txt"
 cp "$WORK/kernel/na_cpu_directory_model.ko" "$OUTPUT/"
