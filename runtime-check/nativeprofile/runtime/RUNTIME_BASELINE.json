@@ -1,15 +1,15 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.10-redmagic8-framework-sdk-compatibility-candidate",
+  "revision": "0.6.13-config-sdk-notification-framework-compatibility-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
-    "runtime/runtime.cpp": "7b95fa8d36cfb958990d6d0e59c49c8d1f0c4980a770f5e03935a05e073ad5bd",
-    "runtime/runtime_tail.inc": "1f1d1ccc26c00ee491723744451439efd8ce396bfde13929e4df537d538739b5",
+    "runtime/runtime.cpp": "bdf6dcdfb2131cb5c6f7e6e06c761e9a1587737b6c98ac84ed6a64e3fd4c84cf",
+    "runtime/runtime_tail.inc": "fce81136d547118e43c45a6d97765f1ce58231c25d1a47968b918f7855f01689",
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "41d5c818e60ad6d721950d094faabb049f63a5f8aec54062b02b8274583d86f9",
     "runtime/status.cpp": "601d171b7b7c77ed5be3c9d28ab32105bab7e707e8dc2b505670cb9f2cd5dae8",
-    "profile.hpp": "9de021d27f2ae7ea9c00a7defdf260da5607c734278caed2bd7f3df24719af5b",
+    "profile.hpp": "e7b741a4aeeaf979f9757e2622bbd7d0e0eec89907d4d52d538ef09f93936f93",
     "backend_plan.hpp": "e515f31c69acc661313efd270424025ad25cf5d948ecfb5b415020f263e905da",
     "build-runtime.ps1": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb",
     "build-apps.ps1": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
@@ -34,7 +34,19 @@
     "runtime/auth_protocol.hpp": "089d436b45c6b9bf94c3cbf05e7a08c42b16dfb851294a0f528484f8b3be9b52",
     "compact_json.hpp": "5f864aa235bd9ad7b4a660e9f65a91abfe26bc9a1bd71660f5d67b4d5e9906ff",
     "runtime/cache_ipc.hpp": "71a491e23abce9e5112dbcdcc50c9d9ea07e9bd0d6bcae7b1d3870390e54525d",
-    "runtime/property-edit-plan-cache.hpp": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c"
+    "runtime/property-edit-plan-cache.hpp": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c",
+    "runtime/framework-compat.hpp": "1043314dba8295ca8b969f9f960ed6cb1a6e258d718c88de7275ec9c4a77e778",
+    "runtime/auth.cpp": "c0b003bec1f0004c2b68c46796e2d154491f496c27c61e53b6381d41e2c44350",
+    "third_party/jvmti/jvmti.h": "229d8607d191a3d7815a887ca32d79da11ffa85b4cb16a43b6a01dbb0929d08d",
+    "third_party/jvmti/LICENSE": "d5dde6ff1463281d19c920f2a3241bb12055ac78f0d2a27b4c8b457dc45db5d9",
+    "build-framework-compat.py": "d23acadf26459f969bb59d1f8a067aaeb866e5c9bbba06930dd64e7ecfbd73e3",
+    "framework-compat/GenerateNotificationCompat.java": "d315f3dd695e510ed63aad746ab87953a461c0eb051499be7b21634bcf22f3a5",
+    "framework-compat/dependencies.json": "fa7695bdd6396c3160b4348e11d61f0811fd65079f3972f203d3154d4b58d864",
+    "module/framework-compat.sh": "0774942d279c643fc187cc810f586bb51ae8c2fd5254bb4b515457682de1e315",
+    "module/post-fs-data.sh": "e5e48137925f97fa998ab8f0579f34c2a2138ff5e1d4f6038d44bf379665b3f7",
+    "module/service.sh": "8710927e3622d8530fd07203de6cf9a29594bcf04a31286e2e30bf648246ee72",
+    "module/customize.sh": "70ace6c8f44f0571631ccf9c36761c42cef2e9454d1417b0b4cbdb63491555d6",
+    "module/sepolicy.rule": "1545634a8f5758726e422e3776f28edd3e87fb58ef7507ba87f39de799c90db1"
   },
   "reviewed_changes": {
     "android17_sdk_candidate": "Map Android 17 to API 37 through the existing production selector and Java setter path, including .0 and .0.0 aliases. The NX729J ordinary app shows iQOO 15T but Java SDK 35 versus native/callback/child SDK 37. New production selector/JNI regressions fail before this mapping and pass after it, including an original SDK 35 and explicit target SDK 37. Preserve unknown releases, optional fields, resource preview offsets, initial device SDK and existing CPU/SYS/GPU settings. Full module device acceptance remains pending.",
@@ -56,6 +68,7 @@
     "sys_default_off": "SYS opt-in defaults false even for older catalogs; preserve cpuinfo/properties and saved CPU sysfs data, skip CPU directory views and SoC sysfs mapping while disabled. Independent kernel continuation is on na and K60; this is temporary functional fallback, not Duck acceptance.",
     "vendor_keyword_config_candidate": "Add optional per-profile remove_property_keywords, with case-insensitive ASCII substring matching in source names or values. Omitted lists retain compatible Nubia defaults; explicit lists replace that keyword default, and empty lists disable it. Preserve all resolved assignments, matched target/user scope, model switch, other vendor rules and rollback. Include keyword presence and contents in the property-plan cache. Host selector and extracted production planner/verifier checks and PHP signed encrypted configuration round-trips pass. Full Release build, publication and device acceptance remain pending.",
     "vendor_source_group": "Select at most the original device brand group from configurable shared JSON groups; fall back to manufacturer only when brand does not match. Cache original identity before application views. Same-family and unknown-source profiles add no automatic group rules. Per-property traversal consumes only resolved source rules, bypasses all built-in vendor classifiers in grouped mode, and skips removal enumeration for an empty effective policy. Preserve explicit assignments, standalone rules, package/user/model gates, rollback and default-off SYS. Host checks: 5756 selector/policy, 137 actual planner/verifier, 10 cache-key, 7 Android identity-cache branch with substituted bionic reads; PHP validation and signed encrypted payload round-trip pass. Device acceptance remains unverified.",
-    "framework_sdk_compatibility": "On Android 15 NX729J, Duck and Device Info repeatedly crash on missing API 36 notification methods under the OPPO Android 16 profile. A release-only original/lower/original comparison restores both app Activities and reintroduces identical NoSuchMethodError failures. Limit effective native SDK to the real pre-application system release after explicit overrides, and make Java/resource SDK setters consume that same effective value. Preserve release labels, identity, CPU, original configuration, unknown-release behavior and existing optional-field handling. Eight selector and two JNI integration assertions fail before the change and pass after it; ordinary-application candidate acceptance remains pending."
+    "framework_sdk_compatibility": "The earlier 0.6.10 candidate capped SDK on real API35 while preserving release and fingerprint. It introduced release16/API35 inconsistency and is withdrawn in this source; the phones have not yet received this replacement.",
+    "config_sdk_notification_compatibility": "Preserve configured native, Java and resource SDK (OPPO16/36, IQ17/37). Both real-API35 phones lack the same notification capability method. Generate additive NotificationManager and Notification.Builder definitions from each local physical framework, preserving source DEX version, original members and hidden-API metadata. Add three absent notification API methods with unsupported capability false and legacy Builder-preserving presentation fallbacks. Cache root-owned SHA-verified definitions per physical framework/compiler and current boot. Only affected authorized non-child-zygote targets request Java debugging runtime support for indexed JNI IDs; JDWP flags remain unchanged. Use official ART structural redefinition in that process, preserve the platform plugin callbacks and unload only the existing NA library. SDK36/37 isolated root VM calls pass; original setOngoing remains functional. Production application UID/SELinux, normal fork integration and startup performance remain unverified. No system framework, detector, seccomp, server, OSS or release tag changes."
   }
 }

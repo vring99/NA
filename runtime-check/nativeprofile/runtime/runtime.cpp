@@ -54,6 +54,7 @@
 #include "mount-isolation.hpp"
 #ifndef NATIVEPROFILE_STANDALONE
 #include "zygisk.hpp"
+#include "framework-compat.hpp"
 #endif
 
 // Weak alias keeps API-26 libraries loadable; bionic exports this entry point starting at API 35.

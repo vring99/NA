@@ -1,0 +1,92 @@
+# Only the authenticated, short-lived root mount worker enters this domain.
+# The target app keeps its own SELinux domain; enforcing and SUSFS settings stay intact.
+
+# Before specialization, zygote may read only the root-owned generated notification definitions.
+type nativeprofile_framework_file
+typeattribute nativeprofile_framework_file file_type
+typeattribute nativeprofile_framework_file data_file_type
+allow zygote nativeprofile_framework_file dir { search getattr read open }
+allow zygote nativeprofile_framework_file file { open read getattr }
+
+# One-use authenticated initialization endpoints have an NA-only object label, including su companions.
+type nativeprofile_init_socket
+typeattribute nativeprofile_init_socket mlstrustedobject
+# Android's connectto MLS constraint checks the endpoint's subject attribute even for an object label.
+typeattribute nativeprofile_init_socket mlstrustedsubject
+allow { ksu su } self process setsockcreate
+allow { ksu su } nativeprofile_init_socket unix_stream_socket { create bind listen accept read write getattr getopt setopt shutdown }
+allow appdomain nativeprofile_init_socket unix_stream_socket connectto
+# Authorize app-zygote startup on the same one-use authenticated endpoint.
+allow app_zygote nativeprofile_init_socket unix_stream_socket connectto
+type nativeprofile_mount
+typeattribute nativeprofile_mount domain
+typeattribute nativeprofile_mount mlstrustedsubject
+allow ksu nativeprofile_mount process dyntransition
+allow nativeprofile_mount ksu process sigchld
+allow nativeprofile_mount nativeprofile_mount capability { chown dac_override dac_read_search fowner fsetid sys_admin sys_ptrace sys_boot }
+allow nativeprofile_mount nativeprofile_mount process { getattr ptrace }
+allow nativeprofile_mount appdomain process ptrace
+allow nativeprofile_mount * dir { search read open getattr }
+allow nativeprofile_mount { shell_data_file tmpfs system_file device } dir { write add_name remove_name create rmdir setattr }
+allow nativeprofile_mount { shell_data_file tmpfs system_file proc } dir { mounton relabelto relabelfrom }
+# Moving the original proc aside temporarily exposes its rootfs mountpoint; only this worker can attach the replacement.
+allow nativeprofile_mount rootfs dir mounton
+# A fresh /dev runtime directory inherits device before stage_directory labels it system_file.
+allow nativeprofile_mount device dir relabelfrom
+allow nativeprofile_mount * file { open read getattr map }
+# The CPU provider control node is a top-level procfs file; publishing needs write as well as read.
+allow nativeprofile_mount proc file write
+allow nativeprofile_mount { shell_data_file tmpfs system_file } file { write setattr create unlink lock relabelfrom }
+allow nativeprofile_mount { system_file property_type } file { relabelto mounton }
+# The property directory carries its own type, separate from /dev.
+allow nativeprofile_mount properties_device dir { mounton relabelto relabelfrom }
+# Untouched property areas are hardlinked into the staged view so they keep their inode and live updates.
+allow nativeprofile_mount property_type file { link unlink }
+# Metadata uses standalone types; the private copies must regain their original labels too.
+allow nativeprofile_mount { property_info properties_serial } file { link unlink relabelto }
+allow nativeprofile_mount * lnk_file { read getattr }
+allow nativeprofile_mount { proc tmpfs } filesystem { mount remount unmount getattr associate }
+allow nativeprofile_mount ksu fd use
+allow nativeprofile_mount su fd use
+allow nativeprofile_mount nativeprofile_init_socket unix_stream_socket { read write getattr }
+allow nativeprofile_mount zygote fd use
+allow nativeprofile_mount { zygote_tmpfs appdomain_tmpfs } file { read open getattr setattr relabelfrom }
+allow nativeprofile_mount ksu unix_seqpacket_socket { read write getattr }
+allow nativeprofile_mount ksu unix_stream_socket { read write getattr }
+allow nativeprofile_mount ksu unix_dgram_socket { read write getattr }
+allow nativeprofile_mount nativeprofile_mount unix_dgram_socket { create connect write read getattr }
+allow nativeprofile_mount logd unix_dgram_socket sendto
+allow nativeprofile_mount logdw_socket sock_file write
+# Permit the root KernelSU boot service to update only OMK's watched config file.
+allow ksu keystore_data_file dir { search read open getattr write add_name remove_name }
+allow ksu keystore_data_file file { open read getattr write create setattr rename unlink }
+allow nativeprofile_mount sysfs file mounton
+allow nativeprofile_mount device file { create write setattr unlink }
+# Preserve the original meminfo label on this worker's private source before it is bound into an app.
+allow nativeprofile_mount device file relabelfrom
+allow nativeprofile_mount proc_meminfo file { relabelto unlink }
+# The private copy lives on tmpfs and keeps the original proc_meminfo label.
+allow proc_meminfo tmpfs filesystem associate
+# The root worker only queries its already-open exact-scope file-view control after transition.
+allow nativeprofile_mount device chr_file ioctl
+allow nativeprofile_mount vendor_sysfs_public file mounton
+allow nativeprofile_mount proc file mounton
+# Restore existing vendor proc child mounts during the private proc transaction.
+# proc_type includes OEM nodes such as oplus_binder_proc; unrelated file types stay outside this grant.
+allow nativeprofile_mount proc_type file mounton
+allow nativeprofile_mount tmpfs filesystem mount
+
+# Only the existing verified mount worker may attach an app-private CPU snapshot.
+allow nativeprofile_mount sysfs_type dir mounton
+allow nativeprofile_mount system_file lnk_file { create setattr }
+
+# A normal, visible read-only CPU filesystem replaces per-leaf bind mounts.
+# Only the existing privileged worker owns /dev/fuse and queries source access; app permissions stay unchanged.
+allow nativeprofile_mount nativeprofile_mount process { fork sigchld }
+allow nativeprofile_mount nativeprofile_mount unix_stream_socket { create connect connectto read write getattr getopt shutdown }
+allow nativeprofile_mount fuse_device chr_file { open read write getattr ioctl }
+allow nativeprofile_mount fuse filesystem { mount unmount getattr }
+allow system_file fuse filesystem associate
+allow nativeprofile_mount kernel security compute_av
+allow nativeprofile_mount selinuxfs file { open read write getattr }
+allow nativeprofile_mount system_lib_file file execute

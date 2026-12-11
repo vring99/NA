@@ -3,16 +3,16 @@
   "owningBranch": "master-dev",
   "owningHead": "12b452e32ef08ca30199563ab9b432cd7f375e84",
   "uncommittedCandidate": true,
-  "scope": "Fix original Duck and Device Info startup NoSuchMethodError crashes on NX729J Android 15 API 35, currently selecting the OPPO Android 16 API 36 profile with CPU, SYS and GPU disabled. A same-device original/release-only-lowered/original comparison restores both apps and reintroduces the exact missing NotificationManager.canPostPromotedNotifications and Notification.Builder.setShortCriticalText errors. Production native SDK assignments must not claim an API newer than the real system. Apply the ceiling after literal overrides and let Java/resource SDK gates consume the effective native SDK. Keep configured release labels, model/fingerprint, CPU, all feature switches and signed catalog unchanged. Preserve unknown-release behavior and optional JNI fields. Eight selector and two actual production JNI call-chain assertions fail before the fix and pass after it; existing Build metadata and dense 328-key IQ routing tests pass. Build paired 0.6.10/160 Release ABIs and tools with source-baseline checks. Exclude collector and independent SYS work. No detector changes, framework stubs or seccomp. Device installation and actual app acceptance remain separate and pending.",
+  "scope": "Preserve configured native, Java and resource SDK (OPPO16/36, IQ17/37). Both real-API35 phones lack the same notification capability method. Generate additive NotificationManager and Notification.Builder definitions from each local physical framework, preserving source DEX version, original members and hidden-API metadata. Add three absent notification API methods with unsupported capability false and legacy Builder-preserving presentation fallbacks. Cache root-owned SHA-verified definitions per physical framework/compiler and current boot. Only affected authorized non-child-zygote targets request Java debugging runtime support for indexed JNI IDs; JDWP flags remain unchanged. Use official ART structural redefinition in that process, preserve the platform plugin callbacks and unload only the existing NA library. SDK36/37 isolated root VM calls pass; original setOngoing remains functional. Production application UID/SELinux, normal fork integration and startup performance remain unverified. No system framework, detector, seccomp, server, OSS or release tag changes. Build paired 0.6.13/163 Release ABIs and tools plus the pinned device-local generator; exclude independent NA SYS/GPU development and private device framework inputs. Full application acceptance is pending.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.10-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.10",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.13-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.13",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "160"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "163"
   },
   "files": [
     {
@@ -114,8 +114,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 41580,
-      "sha256": "9de021d27f2ae7ea9c00a7defdf260da5607c734278caed2bd7f3df24719af5b"
+      "bytes": 40820,
+      "sha256": "e7b741a4aeeaf979f9757e2622bbd7d0e0eec89907d4d52d538ef09f93936f93"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
@@ -138,8 +138,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
       "origin": "runtime/auth.cpp",
-      "bytes": 12722,
-      "sha256": "9b83207766aa29cbffd3205084e655154e363513bdbb715c0d0f883bdd3df0bc"
+      "bytes": 12797,
+      "sha256": "c0b003bec1f0004c2b68c46796e2d154491f496c27c61e53b6381d41e2c44350"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.hpp",
@@ -294,14 +294,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime.cpp",
       "origin": "runtime/runtime.cpp",
-      "bytes": 49558,
-      "sha256": "7b95fa8d36cfb958990d6d0e59c49c8d1f0c4980a770f5e03935a05e073ad5bd"
+      "bytes": 49590,
+      "sha256": "bdf6dcdfb2131cb5c6f7e6e06c761e9a1587737b6c98ac84ed6a64e3fd4c84cf"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 80637,
-      "sha256": "1f1d1ccc26c00ee491723744451439efd8ce396bfde13929e4df537d538739b5"
+      "bytes": 81308,
+      "sha256": "fce81136d547118e43c45a6d97765f1ce58231c25d1a47968b918f7855f01689"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 2689,
-      "sha256": "064126337d447e1d5ea7167723e811dcd49bec6ae0765f7762fd1629a79c8aa1"
+      "bytes": 3067,
+      "sha256": "ef07423b28c9595b56ab6b66800e8eb9dae6d8a289c2dd8ad9ff1516230cecb1"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 15233,
-      "sha256": "e0bd355935b0e1eb0ef74c547515e72acc6d8189dbc7b208f8fd0562e7ed2229"
+      "bytes": 17101,
+      "sha256": "f46187abb28305f5057fc6a69317e03c52dfb2c50f6cd1ccd317efb835444172"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -950,6 +950,72 @@
       "origin": "runtime/property-edit-plan-cache.hpp",
       "bytes": 6222,
       "sha256": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c"
+    },
+    {
+      "path": "runtime-check/nativeprofile/runtime/framework-compat.hpp",
+      "origin": "runtime/framework-compat.hpp",
+      "bytes": 8696,
+      "sha256": "1043314dba8295ca8b969f9f960ed6cb1a6e258d718c88de7275ec9c4a77e778"
+    },
+    {
+      "path": "runtime-check/nativeprofile/third_party/jvmti/jvmti.h",
+      "origin": "third_party/jvmti/jvmti.h",
+      "bytes": 78424,
+      "sha256": "229d8607d191a3d7815a887ca32d79da11ffa85b4cb16a43b6a01dbb0929d08d"
+    },
+    {
+      "path": "runtime-check/nativeprofile/third_party/jvmti/LICENSE",
+      "origin": "third_party/jvmti/LICENSE",
+      "bytes": 1457,
+      "sha256": "d5dde6ff1463281d19c920f2a3241bb12055ac78f0d2a27b4c8b457dc45db5d9"
+    },
+    {
+      "path": "runtime-check/nativeprofile/build-framework-compat.py",
+      "origin": "build-framework-compat.py",
+      "bytes": 5649,
+      "sha256": "d23acadf26459f969bb59d1f8a067aaeb866e5c9bbba06930dd64e7ecfbd73e3"
+    },
+    {
+      "path": "runtime-check/nativeprofile/framework-compat/GenerateNotificationCompat.java",
+      "origin": "framework-compat/GenerateNotificationCompat.java",
+      "bytes": 9464,
+      "sha256": "d315f3dd695e510ed63aad746ab87953a461c0eb051499be7b21634bcf22f3a5"
+    },
+    {
+      "path": "runtime-check/nativeprofile/framework-compat/dependencies.json",
+      "origin": "framework-compat/dependencies.json",
+      "bytes": 1665,
+      "sha256": "fa7695bdd6396c3160b4348e11d61f0811fd65079f3972f203d3154d4b58d864"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/framework-compat.sh",
+      "origin": "module/framework-compat.sh",
+      "bytes": 4027,
+      "sha256": "0774942d279c643fc187cc810f586bb51ae8c2fd5254bb4b515457682de1e315"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/post-fs-data.sh",
+      "origin": "module/post-fs-data.sh",
+      "bytes": 8587,
+      "sha256": "e5e48137925f97fa998ab8f0579f34c2a2138ff5e1d4f6038d44bf379665b3f7"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/service.sh",
+      "origin": "module/service.sh",
+      "bytes": 1688,
+      "sha256": "8710927e3622d8530fd07203de6cf9a29594bcf04a31286e2e30bf648246ee72"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/customize.sh",
+      "origin": "module/customize.sh",
+      "bytes": 4611,
+      "sha256": "70ace6c8f44f0571631ccf9c36761c42cef2e9454d1417b0b4cbdb63491555d6"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/sepolicy.rule",
+      "origin": "module/sepolicy.rule",
+      "bytes": 6480,
+      "sha256": "1545634a8f5758726e422e3776f28edd3e87fb58ef7507ba87f39de799c90db1"
     },
     {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",
@@ -1104,14 +1170,32 @@
     {
       "path": "runtime-check/nativeprofile/profile_tests.cpp",
       "origin": "profile_tests.cpp",
-      "bytes": 24842,
-      "sha256": "888422d18528f5d60afaa54dad7e0514fa5303e98891bfd91105f0917add1001"
+      "bytes": 26790,
+      "sha256": "46022e5cbc0d9a0cb31b971dfafc259dd8481b5dff79730a1dad277b970a23de"
     },
     {
       "path": "runtime-check/nativeprofile/probe/build-version-host.cpp",
       "origin": "probe/build-version-host.cpp",
-      "bytes": 9929,
-      "sha256": "a18aec4ba25b7e24810c3f7f6020abaa4dcae0acc281183e374095eef4a621a3"
+      "bytes": 9915,
+      "sha256": "acb757e5accdd01320def1cb65611ec6b6bcd43365951062664bf848c0ef0688"
+    },
+    {
+      "path": "runtime-check/nativeprofile/package.ps1",
+      "origin": "package.ps1",
+      "bytes": 22644,
+      "sha256": "d1d04776a379a40ff8db817b3cca42cd76c81fe1aa50c58bd5af94fd62c12794"
+    },
+    {
+      "path": "runtime-check/nativeprofile/verify-package.py",
+      "origin": "verify-package.py",
+      "bytes": 22110,
+      "sha256": "c98137d9bd1380fa4dbc58d4da3df3a069e42230adf4ed657bb9b6b6a4610750"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/module.prop",
+      "origin": "module/module.prop",
+      "bytes": 167,
+      "sha256": "253b0323d7ca551d7f131530a5d203ae1c27e88f7d66c002c7588ae113bf005c"
     }
   ]
 }

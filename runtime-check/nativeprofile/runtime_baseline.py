@@ -19,6 +19,11 @@ REQUIRED_INPUTS = {
     'runtime/cache.hpp', 'runtime/cache_client.cpp', 'runtime/auth_protocol.hpp',
     'compact_json.hpp', 'runtime/cache_ipc.hpp',
     'runtime/property-edit-plan-cache.hpp',
+    'runtime/framework-compat.hpp', 'runtime/auth.cpp',
+    'third_party/jvmti/jvmti.h', 'third_party/jvmti/LICENSE',
+    'build-framework-compat.py', 'framework-compat/GenerateNotificationCompat.java',
+    'framework-compat/dependencies.json', 'module/framework-compat.sh',
+    'module/post-fs-data.sh', 'module/service.sh', 'module/customize.sh', 'module/sepolicy.rule',
 }
 
 

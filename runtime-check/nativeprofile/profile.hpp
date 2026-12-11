@@ -355,19 +355,6 @@ inline void align_android_version(Profile &profile) {
     set_property(profile, "ro.build.version.release_or_preview_display", release);
 }
 
-/** Cap runtime API claims after literal overrides; keep the selected release text, identity and source config intact. */
-inline void limit_android_sdk(Profile &profile, const std::string &system_version) {
-    const int ceiling = android_sdk(system_version);
-    if (!ceiling) return;
-    int sdk = 0;
-    for (const auto &property : profile.properties)
-        if (property.first == "ro.build.version.sdk") sdk = android_sdk_number(property.second);
-    if (sdk <= ceiling) return;
-    set_property(profile, "ro.build.version.sdk", std::to_string(ceiling));
-    for (auto &property : profile.properties)
-        if (property.first == "ro.build.version.sdk_full") property.second = std::to_string(ceiling) + ".0";
-}
-
 /** Validate assignments, referenced removal groups and legacy rules without persisting device-specific values. */
 inline bool valid_document(const nlohmann::ordered_json &document) {
     if (!document.is_object()) return false;
@@ -537,7 +524,7 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Resolve identity and host-compatible API levels, then select only the original device's cleanup group. */
+/** Resolve replacement identity, then select only the original device's cleanup group while retaining configured SDK values. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
     const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     Profile result;
@@ -644,7 +631,6 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
             set_literal(field.key(), field->get<std::string>());
             result.explicit_properties.insert(field.key());
         }
-    limit_android_sdk(result, system_version);
     // Legacy aliases and derived identity keys need the same app-readable route as literal properties.
     // Register them before runtime vendor cleanup appends any removal-only empty values.
     for (const auto &property : result.properties) result.explicit_properties.insert(property.first);

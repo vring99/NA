@@ -109,7 +109,7 @@ int main() {
         check(env.integers.at("SDK_INT") == (scenario == 1 ? 36 : 35) && !env.pending_exception && env.references == 0,
               "absent old fields and JNI errors do not leave pending exceptions or local references", failures);
     }
-    for (const auto &example : std::vector<std::pair<std::string, jint>>{{"36", 35}, {"31", 31}}) {
+    for (const auto &example : std::vector<std::pair<std::string, jint>>{{"36", 36}, {"31", 31}}) {
         const auto document = nlohmann::ordered_json{
             {"schema", 1}, {"enabled", true},
             {"profiles", {{"test", {{"properties", {
@@ -129,7 +129,7 @@ int main() {
               env.integers.at("RESOURCES_SDK_INT_FULL") == example.second * 100000 &&
               env.strings.at("SDK") == std::to_string(example.second) && env.strings.at("RELEASE") == "16" &&
               !env.pending_exception && env.references == 0,
-              "real Android 15 keeps public and resource API gates consistent with the effective native SDK", failures);
+              "configured SDK drives public and resource caches even on an older Android host", failures);
     }
     for (int active = 0; active <= 2; ++active) {
         FakeEnv env;

@@ -977,6 +977,7 @@ class NativeProfile final : public zygisk::ModuleBase {
     JNIEnv *env_ = nullptr;
     nativeprofile::Profile profile_;
     nativeprofile::Profile original_;
+    nativeprofile::framework_compat::Definitions framework_definitions_;
     std::string cpu_bytes_;
     SharedStatus *status_ = nullptr;
     SharedStatus local_status_{};
@@ -1033,13 +1034,14 @@ class NativeProfile final : public zygisk::ModuleBase {
         return true;
     }
 public:
-    /** Cache original device identity before any application view, and retain module initialization callbacks. */
+    /** Cache physical identity and API before application views, and retain module initialization callbacks. */
     void onLoad(zygisk::Api *api, JNIEnv *env) override {
         (void)nativeprofile::system_device_identity();
+        (void)nativeprofile::framework_compat::original_sdk();
         api_ = api;
         env_ = env;
     }
-    /** Leave unmatched apps untouched after selection; probe CPU only when this process requests it. */
+    /** Select authorized targets, prepare required notification compatibility and probe requested CPU data. */
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
         const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
         if (!name) { api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY); return; }
@@ -1066,6 +1068,7 @@ public:
         // Removal-only vendor keys must not become required empty assignments.
         // The app must not open the root-only control node; the companion checks it again before publishing CPU data.
         if (!profile_.cpu_file.empty() && !cpu_condition_met_document(snapshot.config,snapshot,false)) profile_.cpu_file.clear();
+        framework_definitions_ = nativeprofile::framework_compat::prepare(profile_, child_zygote_, args->runtime_flags);
         if (profile_.matched) {
             // Bionic reload is main-thread only and absent before API 35; file-view startup does not require it.
             if (getpid() == syscall(SYS_gettid)) property_reload_ = nativeprofile_zygote_reload;
@@ -1240,6 +1243,10 @@ public:
             set_build_strings("android/os/Build", build, sizeof(build) / sizeof(build[0]));
             set_build_strings("android/os/Build$VERSION", version, sizeof(version) / sizeof(version[0]));
             set_build_sdk();
+            const int framework_result = nativeprofile::framework_compat::apply(env_, framework_definitions_);
+            if (framework_definitions_.requested)
+                __android_log_print(ANDROID_LOG_INFO, kTag, "framework_notifications pid=%d prepared=%d result=%d sdk=%d",
+                    getpid(), framework_definitions_.state, framework_result, nativeprofile::profile_android_sdk(profile_));
             const auto metadata = nativeprofile::build_identity::apply(env_, profile_);
             NP_DEBUG_LOG("build_metadata pid=%d applied=%u unavailable=%u failed=%u", getpid(), metadata.applied, metadata.unavailable, metadata.failed);
         }

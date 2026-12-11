@@ -94,7 +94,8 @@ bool verify_manifest(const std::string &module, std::string &error) {
     if (!string_claim(claims, "protocol", "nativeprofile.manifest.v1") || !string_claim(claims, "module", "native_profile") ||
         !string_claim(claims, "build", build_id()) || !claims.contains("files") || !claims["files"].is_object() ||
         claims["files"].size() < 9 || claims["files"].size() > 32) return false;
-    for (const char *required : {".version", "service.sh", "action.sh", "webui.sh", "post-fs-data.sh", "kernel-modules.sh", "identity.sh", "uninstall.sh", "ko/SHA256SUMS", "sepolicy.rule", "zygisk/arm64-v8a.so", "zygisk/armeabi-v7a.so",
+    for (const char *required : {".version", "service.sh", "action.sh", "webui.sh", "post-fs-data.sh", "framework-compat.sh", "kernel-modules.sh", "identity.sh", "uninstall.sh", "ko/SHA256SUMS", "sepolicy.rule", "zygisk/arm64-v8a.so", "zygisk/armeabi-v7a.so",
+        "bin/nativeprofile-framework-compiler.jar",
         "bin/nativeprofile-status-arm64", "bin/nativeprofile-status-armv7", "bin/nativeprofile-boot-arm64", "bin/nativeprofile-boot-armv7", "bin/magiskpolicy-arm64", "bin/na-policy-guard-arm64"}) {
         if (!claims["files"].contains(required)) return false;
     }
