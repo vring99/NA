@@ -23,7 +23,7 @@ REQUIRED_INPUTS = {
     'third_party/jvmti/jvmti.h', 'third_party/jvmti/LICENSE',
     'build-framework-compat.py', 'framework-compat/GenerateNotificationCompat.java', 'framework-compat/agent.c',
     'framework-compat/dependencies.json', 'module/framework-compat.sh',
-    'module/post-fs-data.sh', 'module/service.sh', 'module/customize.sh', 'module/sepolicy.rule',
+    'module/post-fs-data.sh', 'module/service.sh', 'module/customize.sh', 'module/sepolicy.rule', 'module/uninstall.sh',
     'tools/cloud-runtime-link.yml', 'tools/cloud-runtime-build.py',
 }
 

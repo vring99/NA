@@ -3,16 +3,16 @@
   "owningBranch": "master-dev",
   "owningHead": "12b452e32ef08ca30199563ab9b432cd7f375e84",
   "uncommittedCandidate": true,
-  "scope": "Preserve configured SDK36/37 and all original profile switches. The installed 0.6.13 candidate loads boot-validated definitions but ordinary application initialization reports -20 and Duck still throws the original missing-method exception. A separate ordinary-UID application proves direct ART-plugin dlopen is namespace-restricted, while public Android Debug.attachJvmtiAgent using a read-only descriptor path and null ClassLoader obtains structural extensions. Replace manual platform-plugin initialization with that official entry, retain only a signed callback-free per-ABI agent descriptor across specialization, and close it on success and failure. Android owns plugin and agent lifetime; the NA main library retains its normal unload policy. Affected configured API35 targets need Java debugging and debugging permission runtime flags; this is an explicit runtime behavior change, not an SDK downgrade or complete newer Android framework implementation. Keep source DEX version, original members, unsupported notification capability false and legacy Builder behavior. Real target-app startup, post-specialization FD access and timing remain pending. No seccomp, detector edits, server, OSS or release tags.",
+  "scope": "Keep configured SDK36/37 and all profile feature switches. The 0.6.13 full module failed JVMTI initialization (-20). The 0.6.14 official-agent candidate then failed pre-opening its module file (-12); real AVC records show zygote cannot search adb_data_file. Do not grant zygote access to that private directory. Publish only the signed callback-free agents to a root-owned 0755 public code directory, with immutable SHA-versioned filenames and 0644 files. Keep configuration, generated definitions and the expected agent digests in the existing 0700 private state. Each affected ordinary process opens public code using its own UID, checks the exact FD ownership/mode/SHA, and attaches through Android Debug using a descriptor path and null ClassLoader; no descriptor exemption is required. Independent ordinary UID10456 has proved this exact public-code path and structural-extension availability while SELinux stays enforcing. Preserve original DEX format/members, configured SDK, truthful unsupported notification capability and legacy Builder return behavior. Android manages plugin/agent lifetime; NA main module unloads normally. Selected API35 targets need Java debugging and debugging permission runtime flags. New target-application class extension/startup and performance remain pending. No seccomp, detector changes, unrelated CPU fix, server, OSS or release tags.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.14-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.14",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.15-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.15",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "164"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "165"
   },
   "files": [
     {
@@ -300,8 +300,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 81445,
-      "sha256": "9c9cdf013e484d9f0ff728032c60bda95b70ca67d08f288948727fae4a25e82c"
+      "bytes": 82620,
+      "sha256": "be1b809b1f87e04f3c0af4f83c6467deb7a27a6772d0cdb9397993b59b3569c6"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 3180,
-      "sha256": "3ca2097634303895af30605dedb3e4886adb603e4dcedaa645d0944d37d0718e"
+      "bytes": 3203,
+      "sha256": "acababfae800826862b6a30b70eed28f2dbf6866504fe7e32cbb33de0e9198d1"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 17609,
-      "sha256": "9f8b65b758966e2fb86e8b28d9066aef2797a9332fc8e39d107adb66d585191a"
+      "bytes": 17942,
+      "sha256": "e85c3bc74b266b8e70123f7f7f1e90a42364431d350c83b4a3fe1fbb2c2efb7e"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -954,8 +954,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/framework-compat.hpp",
       "origin": "runtime/framework-compat.hpp",
-      "bytes": 10168,
-      "sha256": "9c212a6e3cc9ae7e4fb60e6c4363272332b62daf9a2d60ae081ee04c008f8171"
+      "bytes": 10930,
+      "sha256": "458268f21ba1bfc06e646f2e84117e6b7cf34465d91f27b568d519395ebbd31d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/jvmti/jvmti.h",
@@ -990,8 +990,8 @@
     {
       "path": "runtime-check/nativeprofile/module/framework-compat.sh",
       "origin": "module/framework-compat.sh",
-      "bytes": 4027,
-      "sha256": "0774942d279c643fc187cc810f586bb51ae8c2fd5254bb4b515457682de1e315"
+      "bytes": 5931,
+      "sha256": "e2e49124dab344e17a960ea1fe6550cb68f326641ee63cb3c95f685ab2d4a879"
     },
     {
       "path": "runtime-check/nativeprofile/module/post-fs-data.sh",
@@ -1200,8 +1200,8 @@
     {
       "path": "runtime-check/nativeprofile/package.ps1",
       "origin": "package.ps1",
-      "bytes": 23110,
-      "sha256": "86af1216a8dcae0b6dc4185555dcf466192d7b0420fe0ecfa94a660d8903b972"
+      "bytes": 23135,
+      "sha256": "c0af657efd5d453d52a22ba3178076bdeb0454c35beb10d625f1e669b17c4808"
     },
     {
       "path": "runtime-check/nativeprofile/verify-package.py",
@@ -1212,8 +1212,8 @@
     {
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
-      "bytes": 167,
-      "sha256": "4acfb7e8133ae227f5d11e5246e46e84ee03fb485fbbc74342f5b645de24ec12"
+      "bytes": 175,
+      "sha256": "6adec1df749eac69b5ff352b30b7583c7e77bb249f277481f5db1df9cb222c4a"
     },
     {
       "path": "runtime-check/nativeprofile/status.cpp",
@@ -1226,6 +1226,12 @@
       "origin": "probe/model-check-host.cpp",
       "bytes": 4993,
       "sha256": "f7472f993032a1bb21daa36a65da75885606ab639871c5b2c20be64f0682ac05"
+    },
+    {
+      "path": "runtime-check/nativeprofile/module/uninstall.sh",
+      "origin": "module/uninstall.sh",
+      "bytes": 1430,
+      "sha256": "fb74e15c812e8983611028d4a38d60f52a0d5db317ffce7f086af39bcd7798ad"
     }
   ]
 }

@@ -1,11 +1,11 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.14-config-sdk-platform-agent-candidate",
+  "revision": "0.6.15-config-sdk-public-agent-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
     "runtime/runtime.cpp": "bdf6dcdfb2131cb5c6f7e6e06c761e9a1587737b6c98ac84ed6a64e3fd4c84cf",
-    "runtime/runtime_tail.inc": "9c9cdf013e484d9f0ff728032c60bda95b70ca67d08f288948727fae4a25e82c",
+    "runtime/runtime_tail.inc": "be1b809b1f87e04f3c0af4f83c6467deb7a27a6772d0cdb9397993b59b3569c6",
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "41d5c818e60ad6d721950d094faabb049f63a5f8aec54062b02b8274583d86f9",
     "runtime/status.cpp": "601d171b7b7c77ed5be3c9d28ab32105bab7e707e8dc2b505670cb9f2cd5dae8",
@@ -36,7 +36,7 @@
     "compact_json.hpp": "5f864aa235bd9ad7b4a660e9f65a91abfe26bc9a1bd71660f5d67b4d5e9906ff",
     "runtime/cache_ipc.hpp": "71a491e23abce9e5112dbcdcc50c9d9ea07e9bd0d6bcae7b1d3870390e54525d",
     "runtime/property-edit-plan-cache.hpp": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c",
-    "runtime/framework-compat.hpp": "9c212a6e3cc9ae7e4fb60e6c4363272332b62daf9a2d60ae081ee04c008f8171",
+    "runtime/framework-compat.hpp": "458268f21ba1bfc06e646f2e84117e6b7cf34465d91f27b568d519395ebbd31d",
     "runtime/auth.cpp": "e553981729b50c44a8e95c5ca4542e71633e352703fad699514f3cf7af405f4c",
     "third_party/jvmti/jvmti.h": "229d8607d191a3d7815a887ca32d79da11ffa85b4cb16a43b6a01dbb0929d08d",
     "third_party/jvmti/LICENSE": "d5dde6ff1463281d19c920f2a3241bb12055ac78f0d2a27b4c8b457dc45db5d9",
@@ -44,11 +44,12 @@
     "framework-compat/GenerateNotificationCompat.java": "d315f3dd695e510ed63aad746ab87953a461c0eb051499be7b21634bcf22f3a5",
     "framework-compat/agent.c": "a9686aaf300a627a154026858857e50677512b94681757251ff1a6758418df04",
     "framework-compat/dependencies.json": "fa7695bdd6396c3160b4348e11d61f0811fd65079f3972f203d3154d4b58d864",
-    "module/framework-compat.sh": "0774942d279c643fc187cc810f586bb51ae8c2fd5254bb4b515457682de1e315",
+    "module/framework-compat.sh": "e2e49124dab344e17a960ea1fe6550cb68f326641ee63cb3c95f685ab2d4a879",
     "module/post-fs-data.sh": "e5e48137925f97fa998ab8f0579f34c2a2138ff5e1d4f6038d44bf379665b3f7",
     "module/service.sh": "8710927e3622d8530fd07203de6cf9a29594bcf04a31286e2e30bf648246ee72",
     "module/customize.sh": "70ace6c8f44f0571631ccf9c36761c42cef2e9454d1417b0b4cbdb63491555d6",
     "module/sepolicy.rule": "1545634a8f5758726e422e3776f28edd3e87fb58ef7507ba87f39de799c90db1",
+    "module/uninstall.sh": "fb74e15c812e8983611028d4a38d60f52a0d5db317ffce7f086af39bcd7798ad",
     "tools/cloud-runtime-link.yml": "c7de514490ed7c30a0dbbf9631b8b9ac87e64058b2c48d2ded48ce3d07d7878c",
     "tools/cloud-runtime-build.py": "26164ece8bdc22107aa4df7b72c3cb915e0b46213b126adee7a4ce6a2ca66b5f"
   },
@@ -73,6 +74,6 @@
     "vendor_keyword_config_candidate": "Add optional per-profile remove_property_keywords, with case-insensitive ASCII substring matching in source names or values. Omitted lists retain compatible Nubia defaults; explicit lists replace that keyword default, and empty lists disable it. Preserve all resolved assignments, matched target/user scope, model switch, other vendor rules and rollback. Include keyword presence and contents in the property-plan cache. Host selector and extracted production planner/verifier checks and PHP signed encrypted configuration round-trips pass. Full Release build, publication and device acceptance remain pending.",
     "vendor_source_group": "Select at most the original device brand group from configurable shared JSON groups; fall back to manufacturer only when brand does not match. Cache original identity before application views. Same-family and unknown-source profiles add no automatic group rules. Per-property traversal consumes only resolved source rules, bypasses all built-in vendor classifiers in grouped mode, and skips removal enumeration for an empty effective policy. Preserve explicit assignments, standalone rules, package/user/model gates, rollback and default-off SYS. Host checks: 5756 selector/policy, 137 actual planner/verifier, 10 cache-key, 7 Android identity-cache branch with substituted bionic reads; PHP validation and signed encrypted payload round-trip pass. Device acceptance remains unverified.",
     "framework_sdk_compatibility": "The earlier 0.6.10 candidate capped SDK on real API35 while preserving release and fingerprint. It introduced release16/API35 inconsistency and is withdrawn in this source; the phones have not yet received this replacement.",
-    "config_sdk_notification_compatibility": "Preserve configured SDK36/37 and all original profile switches. The installed 0.6.13 candidate loads boot-validated definitions but ordinary application initialization reports -20 and Duck still throws the original missing-method exception. A separate ordinary-UID application proves direct ART-plugin dlopen is namespace-restricted, while public Android Debug.attachJvmtiAgent using a read-only descriptor path and null ClassLoader obtains structural extensions. Replace manual platform-plugin initialization with that official entry, retain only a signed callback-free per-ABI agent descriptor across specialization, and close it on success and failure. Android owns plugin and agent lifetime; the NA main library retains its normal unload policy. Affected configured API35 targets need Java debugging and debugging permission runtime flags; this is an explicit runtime behavior change, not an SDK downgrade or complete newer Android framework implementation. Keep source DEX version, original members, unsupported notification capability false and legacy Builder behavior. Real target-app startup, post-specialization FD access and timing remain pending. No seccomp, detector edits, server, OSS or release tags."
+    "config_sdk_notification_compatibility": "Keep configured SDK36/37 and all profile feature switches. The 0.6.13 full module failed JVMTI initialization (-20). The 0.6.14 official-agent candidate then failed pre-opening its module file (-12); real AVC records show zygote cannot search adb_data_file. Do not grant zygote access to that private directory. Publish only the signed callback-free agents to a root-owned 0755 public code directory, with immutable SHA-versioned filenames and 0644 files. Keep configuration, generated definitions and the expected agent digests in the existing 0700 private state. Each affected ordinary process opens public code using its own UID, checks the exact FD ownership/mode/SHA, and attaches through Android Debug using a descriptor path and null ClassLoader; no descriptor exemption is required. Independent ordinary UID10456 has proved this exact public-code path and structural-extension availability while SELinux stays enforcing. Preserve original DEX format/members, configured SDK, truthful unsupported notification capability and legacy Builder return behavior. Android manages plugin/agent lifetime; NA main module unloads normally. Selected API35 targets need Java debugging and debugging permission runtime flags. New target-application class extension/startup and performance remain pending. No seccomp, detector changes, unrelated CPU fix, server, OSS or release tags."
   }
 }

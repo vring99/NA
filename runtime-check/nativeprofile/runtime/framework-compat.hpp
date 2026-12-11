@@ -19,16 +19,10 @@ constexpr const char *kFiles[] = {"NotificationManager.dex", "NotificationBuilde
 
 struct Definitions {
     std::array<std::string, 2> bytes;
+    std::string agent_sha256;
     int state = 0;
-    int agent_fd = -1;
     bool requested = false;
 };
-
-/** Close only the public agent descriptor retained for this target's specialization. */
-inline void close_agent(Definitions &definitions) {
-    if (definitions.agent_fd >= 0) close(definitions.agent_fd);
-    definitions.agent_fd = -1;
-}
 
 /** Cache the real API before any application property view changes the selected identity. */
 inline int original_sdk() {
@@ -60,10 +54,8 @@ inline bool private_directory(const std::string &path) {
         !(value.st_mode & 0077);
 }
 
-/** Load validated definitions and retain a read-only signed agent FD only for affected configured targets. */
-template <typename PreserveDescriptor>
-inline Definitions prepare(const Profile &profile, bool child_zygote, jint &runtime_flags,
-                           const PreserveDescriptor &preserve_descriptor) {
+/** Load private boot-validated definitions and the expected public agent digest for affected targets. */
+inline Definitions prepare(const Profile &profile, bool child_zygote, jint &runtime_flags) {
     Definitions result;
     if (!profile.matched || child_zygote || original_sdk() != 35 || profile_android_sdk(profile) < 36) return result;
     result.requested = true;
@@ -93,27 +85,50 @@ inline Definitions prepare(const Profile &profile, bool child_zygote, jint &runt
         result.bytes[i] = std::move(bytes);
     }
 #if defined(__aarch64__)
-    constexpr const char *agent = "/data/adb/modules/native_profile/bin/nativeprofile-framework-agent-arm64.so";
+    constexpr const char *abi = "arm64";
 #else
-    constexpr const char *agent = "/data/adb/modules/native_profile/bin/nativeprofile-framework-agent-armv7.so";
+    constexpr const char *abi = "armv7";
 #endif
-    // The existing authenticated program manifest also requires both agent binaries.
-    const int fd = open(agent, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    struct stat file{};
-    char magic[4]{};
-    if (fd < 0 || fstat(fd, &file) || !S_ISREG(file.st_mode) || file.st_uid != 0 ||
-        (file.st_mode & 0022) || file.st_size < 4 || file.st_size > 256 * 1024 ||
-        pread(fd, magic, sizeof(magic), 0) != sizeof(magic) || std::memcmp(magic, "\177ELF", 4) ||
-        !preserve_descriptor(fd)) {
-        if (fd >= 0) close(fd);
+    const auto agents = nlohmann::ordered_json::parse(
+        auth::read_regular(directory + "/agents.json", 512), nullptr, false);
+    if (!agents.is_object() || !agents.contains(abi) || !agents[abi].is_string()) {
         result.state = -12;
         return result;
     }
-    result.agent_fd = fd;
+    result.agent_sha256 = agents[abi].get<std::string>();
+    if (result.agent_sha256.size() != 64 || result.agent_sha256.find_first_not_of("0123456789abcdef") != std::string::npos) {
+        result.state = -13;
+        return result;
+    }
     // The official attachment entry requires debugging permission; Java debugging also promotes JNI IDs.
     runtime_flags |= (1 << 8) | (1 << 0);
     result.state = 1;
     return result;
+}
+
+/** Open immutable public code with the app's own permissions and verify the exact descriptor before loading. */
+inline int open_agent(const Definitions &definitions) {
+    constexpr const char *directory = "/data/nativeprofile-framework";
+    struct stat parent{};
+    if (lstat(directory, &parent) || !S_ISDIR(parent.st_mode) || parent.st_uid != 0 ||
+        (parent.st_mode & 0022)) return -1;
+#if defined(__aarch64__)
+    const auto path = std::string(directory) + "/agent-arm64-" + definitions.agent_sha256 + ".so";
+#else
+    const auto path = std::string(directory) + "/agent-armv7-" + definitions.agent_sha256 + ".so";
+#endif
+    const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    struct stat file{};
+    if (fd < 0) return -1;
+    if (fstat(fd, &file) || !S_ISREG(file.st_mode) || file.st_uid != 0 || (file.st_mode & 0022) ||
+        file.st_size < 4 || file.st_size > 256 * 1024) { close(fd); return -1; }
+    std::string bytes(static_cast<size_t>(file.st_size), '\0');
+    if (pread(fd, bytes.data(), bytes.size(), 0) != static_cast<ssize_t>(bytes.size()) ||
+        std::memcmp(bytes.data(), "\177ELF", 4) || auth::sha256(bytes) != definitions.agent_sha256) {
+        close(fd);
+        return -1;
+    }
+    return fd;
 }
 
 /** Release metadata allocated by the official extension query without retaining temporary description pointers. */
@@ -131,22 +146,26 @@ inline void release_extensions(jvmtiEnv *environment, jint count, jvmtiExtension
 }
 
 /** Let Android own plugin initialization and agent lifetime through its normal attachment entry. */
-inline jvmtiEnv *environment(JNIEnv *env, int agent_fd, int &failure) {
+inline jvmtiEnv *environment(JNIEnv *env, const Definitions &definitions, int &failure) {
     failure = -200;
     JavaVM *vm = nullptr;
     if (env->GetJavaVM(&vm) != JNI_OK || !vm) return nullptr;
     jvmtiEnv *result = nullptr;
     if (vm->GetEnv(reinterpret_cast<void **>(&result), JVMTI_VERSION_1_2) == JNI_OK) return result;
+    failure = -204;
+    const int agent_fd = open_agent(definitions);
+    if (agent_fd < 0) return nullptr;
     failure = -201;
     jclass debug = env->FindClass("android/os/Debug");
-    if (!debug) { env->ExceptionClear(); return nullptr; }
+    if (!debug) { env->ExceptionClear(); close(agent_fd); return nullptr; }
     const auto attach = env->GetStaticMethodID(debug, "attachJvmtiAgent",
         "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)V");
-    if (!attach) { env->ExceptionClear(); env->DeleteLocalRef(debug); return nullptr; }
+    if (!attach) { env->ExceptionClear(); env->DeleteLocalRef(debug); close(agent_fd); return nullptr; }
     const auto descriptor_path = "/proc/self/fd/" + std::to_string(agent_fd);
     jstring path = env->NewStringUTF(descriptor_path.c_str());
-    if (!path) { env->ExceptionClear(); env->DeleteLocalRef(debug); return nullptr; }
+    if (!path) { env->ExceptionClear(); env->DeleteLocalRef(debug); close(agent_fd); return nullptr; }
     env->CallStaticVoidMethod(debug, attach, path, static_cast<jobject>(nullptr), static_cast<jobject>(nullptr));
+    close(agent_fd);
     env->DeleteLocalRef(path);
     env->DeleteLocalRef(debug);
     failure = -202;
@@ -158,11 +177,10 @@ inline jvmtiEnv *environment(JNIEnv *env, int agent_fd, int &failure) {
 /** Add only the prepared missing APIs within this process; leave configured version metadata untouched. */
 inline int apply(JNIEnv *env, Definitions &definitions) {
     if (!definitions.requested) return 0;
-    if (definitions.state != 1) { close_agent(definitions); return definitions.state; }
-    if (env->ExceptionCheck()) { close_agent(definitions); return -11; }
+    if (definitions.state != 1) return definitions.state;
+    if (env->ExceptionCheck()) return -11;
     int failure = -20;
-    jvmtiEnv *ti = environment(env, definitions.agent_fd, failure);
-    close_agent(definitions);
+    jvmtiEnv *ti = environment(env, definitions, failure);
     if (!ti) return failure;
     jvmtiCapabilities capabilities{};
     capabilities.can_redefine_classes = 1;

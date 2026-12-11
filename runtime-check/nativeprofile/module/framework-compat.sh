@@ -28,8 +28,10 @@ case "$NP_BOOT_ID" in ''|*[!0-9a-f-]*) exit 1 ;; esac
 NP_LOCK="$NP_CACHE/.prepare.$NP_BOOT_ID.lock"
 mkdir "$NP_LOCK" 2>/dev/null || exit 1
 NP_WORK=
+NP_AGENT_TMP=
 # Remove only this invocation's temporary files and its private lock.
 np_framework_cleanup() {
+  if [ -n "$NP_AGENT_TMP" ]; then rm -f "$NP_AGENT_TMP"; fi
   if [ -n "$NP_WORK" ]; then
     rm -f "$NP_WORK/NotificationManager.dex" "$NP_WORK/NotificationBuilder.dex" "$NP_WORK/manifest.json"
     rmdir "$NP_WORK" 2>/dev/null || true
@@ -64,6 +66,45 @@ np_framework_current() {
   done
 }
 
+# Public cache contains only signed callback-free code; configuration and generated framework definitions stay private.
+NP_PUBLIC=/data/nativeprofile-framework
+[ ! -L "$NP_PUBLIC" ] || exit 1
+if [ -e "$NP_PUBLIC" ]; then
+  [ -d "$NP_PUBLIC" ] && [ "$(stat -c %u "$NP_PUBLIC")" = 0 ] || exit 1
+else
+  mkdir "$NP_PUBLIC"
+fi
+chown 0:0 "$NP_PUBLIC"
+chmod 0755 "$NP_PUBLIC"
+chcon u:object_r:system_file:s0 "$NP_PUBLIC" || exit 1
+for NP_AGENT_ABI in arm64 armv7; do
+  NP_AGENT_SOURCE="$NP_MODULE/bin/nativeprofile-framework-agent-$NP_AGENT_ABI.so"
+  [ -f "$NP_AGENT_SOURCE" ] && [ ! -L "$NP_AGENT_SOURCE" ] || exit 1
+  NP_AGENT_SHA=$(sha256sum "$NP_AGENT_SOURCE" | cut -d ' ' -f 1)
+  NP_AGENT_DEST="$NP_PUBLIC/agent-$NP_AGENT_ABI-$NP_AGENT_SHA.so"
+  [ ! -L "$NP_AGENT_DEST" ] || exit 1
+  if [ ! -f "$NP_AGENT_DEST" ]; then
+    NP_AGENT_TMP="$NP_PUBLIC/.agent-$NP_AGENT_ABI-$.tmp"
+    cp "$NP_AGENT_SOURCE" "$NP_AGENT_TMP"
+    chown 0:0 "$NP_AGENT_TMP"
+    chmod 0644 "$NP_AGENT_TMP"
+    chcon u:object_r:system_file:s0 "$NP_AGENT_TMP" || exit 1
+    printf '%s  %s\n' "$NP_AGENT_SHA" "$NP_AGENT_TMP" | sha256sum -c - >/dev/null || exit 1
+    mv -f "$NP_AGENT_TMP" "$NP_AGENT_DEST"
+    NP_AGENT_TMP=
+  fi
+  printf '%s  %s\n' "$NP_AGENT_SHA" "$NP_AGENT_DEST" | sha256sum -c - >/dev/null || exit 1
+  chown 0:0 "$NP_AGENT_DEST"
+  chmod 0644 "$NP_AGENT_DEST"
+  chcon u:object_r:system_file:s0 "$NP_AGENT_DEST" || exit 1
+  if [ "$NP_AGENT_ABI" = arm64 ]; then NP_AGENT_ARM64="$NP_AGENT_SHA"; else NP_AGENT_ARMV7="$NP_AGENT_SHA"; fi
+done
+NP_AGENT_META="$NP_CACHE/.agents.$"
+printf '{"arm64":"%s","armv7":"%s"}\n' "$NP_AGENT_ARM64" "$NP_AGENT_ARMV7" > "$NP_AGENT_META"
+chmod 0600 "$NP_AGENT_META"
+chcon u:object_r:nativeprofile_framework_file:s0 "$NP_AGENT_META" || exit 1
+mv -f "$NP_AGENT_META" "$NP_CACHE/agents.json"
+
 if ! np_framework_current; then
   rm -f "$NP_CACHE/ready.boot"
   NP_WORK="$NP_CACHE/.generate.$$"
@@ -81,7 +122,7 @@ if ! np_framework_current; then
   np_framework_current || exit 1
 fi
 # Only this generated-data label is readable by zygote; authorization keys and configuration keep their existing labels.
-for NP_LABEL_TARGET in "$NP_CACHE" "$NP_CACHE/manifest.json" "$NP_CACHE/NotificationManager.dex" "$NP_CACHE/NotificationBuilder.dex"; do
+for NP_LABEL_TARGET in "$NP_CACHE" "$NP_CACHE/manifest.json" "$NP_CACHE/agents.json" "$NP_CACHE/NotificationManager.dex" "$NP_CACHE/NotificationBuilder.dex"; do
   chcon u:object_r:nativeprofile_framework_file:s0 "$NP_LABEL_TARGET" || exit 1
 done
 NP_READY="$NP_CACHE/.ready.$$"
