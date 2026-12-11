@@ -3,16 +3,16 @@
   "owningBranch": "master-dev",
   "owningHead": "ba88de2052d966f791b6414b61fbd46ec2ea3351",
   "uncommittedCandidate": true,
-  "scope": "Fix RedMagic 8 NX729J selecting the IQ 15T profile: the original 125884-byte property_info cannot fit the new exact routes. Intern immutable rules only when name, context index and type index all match, preserving original metadata capacity and context/type addresses. The original implementation fails the dense regression; the fix fits all 328 IQ keys, preserves every original typed rule and rejects irreducible overflow and malformed metadata. On NX729J an isolated actual-UID/SELinux reader verifies all 328 properties, transaction ownership and complete original-property rollback; 38 checks pass. The installed ordinary application still uses the old module and is not accepted yet. Preserve source-brand-only cleanup, cpuinfo, SYS default off and existing security boundaries. Build paired 0.6.8/158 Release libraries and tools; exclude collector, independent SYS work and unrelated workspace changes.",
+  "scope": "Preserve the reviewed RedMagic 8 property_info capacity repair and original-brand-only manufacturer cleanup. The ordinary test application now shows iQOO 15T, but Java SDK remains 35 while native, callback and child reads return 37. Production android_sdk only maps releases through 16, so set_build_sdk skips release 17 entirely. Add the official Android 17/API 37 mapping, including existing major-version aliases. The production selector and JNI-boundary regression fail before this mapping and pass after it; cover a real-SDK-35 baseline with an explicit target SDK 37. Preserve unknown release behavior, optional-field compatibility, resource SDK preview offsets, original device initial SDK, cpuinfo, disabled SYS and GPU settings. Build paired 0.6.9/159 Release ABIs and tools. Exclude collector, independent SYS work and unrelated changes. Source tests do not establish ordinary-application device acceptance.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.8-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.8",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.9-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.9",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "158"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "159"
   },
   "files": [
     {
@@ -114,8 +114,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 39844,
-      "sha256": "7952c4570e81861f34a2d1d90a4a3e179dbc8fb32950b3b1785f546cedba8cc1"
+      "bytes": 39856,
+      "sha256": "245b7837bfe443c14128493a393eed581714363b9d5c7105ac845b86b2943a49"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",

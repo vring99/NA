@@ -309,7 +309,7 @@ inline int android_sdk(const std::string &release) {
     if (release == "12.1" || release == "12.1.0") return 32;
     const std::pair<const char *, int> versions[] = {
         {"8", 26}, {"9", 28}, {"10", 29}, {"11", 30}, {"12", 31},
-        {"13", 33}, {"14", 34}, {"15", 35}, {"16", 36}
+        {"13", 33}, {"14", 34}, {"15", 35}, {"16", 36}, {"17", 37}
     };
     for (const auto &version : versions) {
         const std::string major = version.first;
