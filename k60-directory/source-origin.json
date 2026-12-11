@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 bounded shared path scratch without module percpu reservation",
+  "scope": "production-device-mapping-and-full-android-uid",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -39,8 +39,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "dd4c190cd5fc837d80904f26478cfa02a4bc8021f151e75923f44aa4508b7cba",
-      "bytes": 16579,
+      "sha256": "e219a8656242575a2839be250af99732f347bc57cfcb56202fad8a17cd65eb89",
+      "bytes": 17213,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {
@@ -64,8 +64,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/kernel/router.c": {
-      "sha256": "f7993bee5c89ce62edb0cbf0171a90aca2d8c1a186d0eb4c09faba35569c2745",
-      "bytes": 12680,
+      "sha256": "cb4cebcc2ef0ad3d28f0045780f980b5269585f990c461c37682437e387b3a53",
+      "bytes": 12666,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/router.c"
     },
     "cpu-directory/kernel/router.h": {

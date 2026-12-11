@@ -361,11 +361,26 @@ static struct miscdevice na_cpu_model_device = {
     .fops = &na_cpu_model_operations,
     .mode = 0600,
 };
+static char *device_name = "na_cpu_directory_model";
+module_param(device_name, charp, 0400);
+MODULE_PARM_DESC(device_name, "Installation-owned root-only CPU directory control basename");
 
 /** Verify both client ABI layouts before exposing the inactive root-only model device. */
 static int __init na_cpu_model_init(void)
 {
     int result;
+    size_t index, length;
+    if (!device_name)
+        return -EINVAL;
+    length = strlen(device_name);
+    if (!length || length > 63U)
+        return -EINVAL;
+    for (index = 0; index < length; ++index) {
+        char letter = device_name[index];
+        if (!((letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9') || letter == '_'))
+            return -EINVAL;
+    }
+    na_cpu_model_device.name = device_name;
     BUILD_BUG_ON(sizeof(struct na_cpu_model_record) != 40);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_query) != 32);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_read) != 48);

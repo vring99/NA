@@ -231,7 +231,7 @@ int na_cpu_router_bind(const struct na_cpu_model_route *request, struct na_cpu_r
         return -EOPNOTSUPP;
     if (*output)
         return -EBUSY;
-    if (!request->pid || request->uid < 10000 || request->uid > 199999 || !request->start_ticks)
+    if (!request->pid || request->uid % 100000U < 10000U || !request->start_ticks)
         return -EINVAL;
     route = kzalloc(sizeof(*route), GFP_KERNEL);
     if (!route)
