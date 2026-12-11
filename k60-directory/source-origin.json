@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "k60-original-inode-proc-stream-capability",
+  "scope": "k60-file-view-source-version-0.1.6",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -94,7 +94,7 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-file-view-k60.sh"
     },
     "cpu-directory/cloud/verify-file-view-k60.py": {
-      "sha256": "8953dc00c5f14251fbf582996e88cb125ed6e35f7f40fb0220a0a8ff372dbb18",
+      "sha256": "0867b98b58d16e893b678548b985eea86aaae4247469c33f8ec60fd9151d97fe",
       "bytes": 2233,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/verify-file-view-k60.py"
     },

@@ -24,7 +24,7 @@ def main():
     if not re.search(r'^\s*check_exports\(mod\);', modpost, re.M) or not re.search(r'^\s*s->module = exp->module;', modpost, re.M):
         raise ValueError('Original modpost export checks are required')
     raw = (directory / 'na_file_view.ko').read_bytes()
-    observed = validator.inspect_ko(raw, 'android12-5.10', version='0.1.5', module_name='na_file_view',
+    observed = validator.inspect_ko(raw, 'android12-5.10', version='0.1.6', module_name='na_file_view',
         symvers=(directory / 'Module.symvers').read_text(), config=config)
     if observed['cfi'] != 'clang-cfi' or (directory / 'utsrelease.h').read_bytes() != (directory / 'utsrelease.ddk.h').read_bytes():
         raise ValueError('Raw file-view CFI or release header differs')
