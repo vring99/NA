@@ -64,7 +64,8 @@ def verify_runtime_sources(archive, manifest, source):
 
 def verify_framework_compat(archive, manifest, source):
     """Require the signed device-local generator and its exact public source/dependency provenance."""
-    required = {'framework-compat.sh', 'bin/nativeprofile-framework-compiler.jar'}
+    required = {'framework-compat.sh', 'bin/nativeprofile-framework-compiler.jar',
+                'bin/nativeprofile-framework-agent-arm64.so', 'bin/nativeprofile-framework-agent-armv7.so'}
     require(required.issubset(manifest['files']), 'Framework compatibility payload unsigned')
     generator = archive.read('bin/nativeprofile-framework-compiler.jar')
     provenance = json.loads(source.read('framework-compat/compiler-build.json'))
@@ -86,6 +87,19 @@ def verify_framework_compat(archive, manifest, source):
         require(not any(name in archive.namelist() for name in
                         ('NotificationManager.dex', 'NotificationBuilder.dex', 'framework.jar')),
                 'Device framework must be generated locally')
+    for short, architecture in (('arm64', 'AArch64'), ('armv7', 'ARM')):
+        name = 'bin/nativeprofile-framework-agent-' + short + '.so'
+        path = output / ('framework-agent-' + short + '.so')
+        path.write_bytes(archive.read(name))
+        headers = subprocess.check_output([str(readelf), '-h', '-l', '-W', str(path)], text=True)
+        symbols = subprocess.check_output([str(readelf), '--dyn-syms', '-W', str(path)], text=True)
+        require(architecture in headers, 'Framework agent ABI mismatch')
+        require(re.search(r'\bGLOBAL\s+DEFAULT\s+\d+\s+Agent_OnAttach\b', symbols) is not None,
+                'Framework agent attach entry missing')
+        if short == 'arm64':
+            loads = [line.split() for line in headers.splitlines() if line.strip().startswith('LOAD ')]
+            require(loads and all(int(line[-1], 16) >= 16384 for line in loads),
+                    'Framework agent alignment below 16 KiB')
 
 
 def verify_lkm(archive, manifest, read):

@@ -81,6 +81,12 @@ foreach ($nativeVariant in $nativeVariants) {
         Write-Host "Built $nativeVariant $($nativeAbi[1])"
         $nativeBinaryOutput = Join-Path $nativeRootOutput 'bin'
         New-Item -ItemType Directory -Force -Path $nativeBinaryOutput | Out-Null
+        # Android owns attachment and the lifetime of this callback-free notification compatibility agent.
+        $nativeFrameworkAgent = Join-Path $nativeBinaryOutput "nativeprofile-framework-agent-$nativeShortAbi.so"
+        & (Join-Path $nativeBin 'clang.exe') "--target=$($nativeAbi[0])" -std=c11 -Oz -fPIC -shared -fvisibility=hidden '-Wl,--no-undefined' '-Wl,-z,relro,-z,now' @nativeAlign -o $nativeFrameworkAgent (Join-Path $PSScriptRoot 'framework-compat/agent.c')
+        if ($LASTEXITCODE -ne 0) { throw 'Framework compatibility agent build failed' }
+        & $nativeStrip --strip-unneeded $nativeFrameworkAgent
+        if ($LASTEXITCODE -ne 0) { throw 'Framework compatibility agent strip failed' }
         $nativeStatus = Join-Path $nativeBinaryOutput "nativeprofile-status-$nativeShortAbi"
         $nativeStatusSources = @('status.cpp','auth.cpp','auth_device.cpp','cache_client.cpp') | ForEach-Object {
             $nativeReviewedFile = Join-Path $nativeRuntimeSource $_

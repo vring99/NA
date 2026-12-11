@@ -69,7 +69,7 @@ def build(root, ndk, output, variant, headers):
     if not all(tool.is_file() for tool in (cc, cxx, ar)):
         raise ValueError('The pinned Linux NDK toolchain is unavailable')
     output.mkdir(parents=True, exist_ok=True)
-    records, tools = [], []
+    records, tools, framework_agents = [], [], []
     with tempfile.TemporaryDirectory(prefix='na-runtime-build-') as temporary:
         private = Path(temporary)
         for name, value in headers.items():
@@ -125,9 +125,22 @@ def build(root, ndk, output, variant, headers):
             records.append({'abi': abi, 'variant': variant, 'file': basename,
                             'bytes': library.stat().st_size,
                             'sha256': hashlib.sha256(library.read_bytes()).hexdigest()})
+            agent = output / ('nativeprofile-framework-agent-' + abi + '.so')
+            agent_flags = ['--target=' + target, '-std=c11', '-Oz', '-fPIC', '-fvisibility=hidden',
+                           '-shared', '-Wl,--no-undefined', '-Wl,-z,relro,-z,now']
+            if abi == 'arm64':
+                agent_flags.append('-Wl,-z,max-page-size=16384')
+            execute([cc, *agent_flags, '-o', agent, root / 'framework-compat/agent.c'],
+                    output / ('framework-agent-' + abi + '.log'), headers)
+            execute([toolchain / 'llvm-strip', '--strip-unneeded', agent],
+                    output / ('strip-framework-agent-' + abi + '.log'), headers)
+            framework_agents.append({'abi': abi, 'file': agent.name, 'bytes': agent.stat().st_size,
+                                     'sha256': hashlib.sha256(agent.read_bytes()).hexdigest()})
             print('PASS linked runtime ABI=' + abi + ' variant=' + variant, flush=True)
-    (output / 'runtime-build.json').write_text(json.dumps({'libraries': records, 'tools': tools}, indent=2) + '\n', encoding='utf-8')
-    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in [*records, *tools]), encoding='utf-8')
+    (output / 'runtime-build.json').write_text(json.dumps(
+        {'libraries': records, 'tools': tools, 'framework_agents': framework_agents}, indent=2) + '\n', encoding='utf-8')
+    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n'
+        for row in [*records, *tools, *framework_agents]), encoding='utf-8')
 
 
 def main():

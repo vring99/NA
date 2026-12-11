@@ -40,7 +40,7 @@ if (!$nativeVersion -or $nativeVersion -notmatch '^[A-Za-z0-9._-]+$') { throw 'I
 $nativeVersionCode = [regex]::Match($nativeMetadata, '(?m)^versionCode=([1-9][0-9]*)$').Groups[1].Value
 if (!$nativeVersionCode) { throw 'Invalid module versionCode' }
 # Rebuild the app catalog and ownership scanner together; cleanup must never ship an older DEX.
-& (Join-Path $PSScriptRoot 'build-apps.ps1')
+& (Join-Path $PSScriptRoot 'build-apps.ps1') -Python $Python
 if ($LASTEXITCODE -ne 0) { throw 'Installed-app catalog and legacy retirement helper build failed' }
 foreach ($nativeRequired in @('bin/nativeprofile-status-arm64', 'bin/nativeprofile-status-armv7', 'bin/nativeprofile-apps.dex','bin/na_insmod-arm64','bin/magiskpolicy-arm64','bin/na-policy-guard-arm64')) {
     if (!(Test-Path -LiteralPath (Join-Path $nativeModule $nativeRequired))) { throw "Missing $nativeRequired; run build.ps1 first." }
@@ -63,7 +63,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Unified backend runtime staging failed' }
 # Build tools and their provenance before collecting the matching source companion.
 if (!$SigningKey) { $SigningKey = Join-Path $PSScriptRoot '../../res/nativeprofile/auth-signing-key.json' }
 $nativeRuntimeSourceRoot = if ($RuntimeSourceDirectory) { (Resolve-Path -LiteralPath $RuntimeSourceDirectory).Path } else { Join-Path $PSScriptRoot 'runtime' }
-$nativeRuntimePublicInputs = @('build_identity.hpp','property_area.hpp','cpu_sysfs_config.hpp','cpu_sysfs_tree.hpp','runtime/cpu-sysfs-view.hpp','runtime/cpu-filesystem.hpp','runtime/cpu-source-access.hpp','runtime/cpu-filesystem-view.hpp','runtime/mount-isolation.hpp','runtime/file-view.hpp','runtime/sysfs-identity.hpp','runtime/runtime.cpp','runtime/runtime_tail.inc','runtime/status.cpp','runtime/initialization-channel.hpp','runtime/cache.hpp','runtime/cache_client.cpp','runtime/cache_daemon.cpp','runtime/auth_protocol.hpp','runtime/prepared-properties.hpp','runtime/RUNTIME_BASELINE.json','startup_wait.hpp','profile.hpp','vendor_identity.hpp','backend_plan.hpp','process_route.hpp','android_version_sync.hpp','auth_exports.map','build-runtime.ps1','runtime_baseline.py','build-apps.ps1','apps/src/io/nativeprofile/apps/AppCatalog.java','apps/src/io/nativeprofile/apps/RetiredRuntimePackages.java','module/retire-gpu.sh','tools/cloud-runtime-build.py','tools/cloud-runtime-link.yml','compact_json.hpp','runtime/cache_ipc.hpp','test-compact-json.py','probe/compact-json-host.cpp','test-initialization-channel.py','probe/initialization-channel.cpp','runtime/property-edit-plan-cache.hpp','test-property-edit-plan-cache.py','probe/property-edit-plan-cache-host.cpp','runtime/framework-compat.hpp','runtime/auth.cpp','third_party/jvmti/jvmti.h','third_party/jvmti/LICENSE','build-framework-compat.py','framework-compat/GenerateNotificationCompat.java','framework-compat/dependencies.json','module/framework-compat.sh','module/post-fs-data.sh','module/service.sh','module/customize.sh','module/sepolicy.rule')
+$nativeRuntimePublicInputs = @('build_identity.hpp','property_area.hpp','cpu_data.hpp','cpu_sysfs_config.hpp','cpu_sysfs_tree.hpp','runtime/cpu-sysfs-view.hpp','runtime/cpu-filesystem.hpp','runtime/cpu-source-access.hpp','runtime/cpu-filesystem-view.hpp','runtime/mount-isolation.hpp','runtime/file-view.hpp','runtime/sysfs-identity.hpp','runtime/runtime.cpp','runtime/runtime_tail.inc','runtime/status.cpp','runtime/initialization-channel.hpp','runtime/cache.hpp','runtime/cache_client.cpp','runtime/cache_daemon.cpp','runtime/auth_protocol.hpp','runtime/prepared-properties.hpp','runtime/RUNTIME_BASELINE.json','startup_wait.hpp','profile.hpp','vendor_identity.hpp','backend_plan.hpp','process_route.hpp','android_version_sync.hpp','auth_exports.map','build-runtime.ps1','runtime_baseline.py','build-apps.ps1','apps/src/io/nativeprofile/apps/AppCatalog.java','apps/src/io/nativeprofile/apps/RetiredRuntimePackages.java','module/retire-gpu.sh','tools/cloud-runtime-build.py','tools/cloud-runtime-link.yml','compact_json.hpp','runtime/cache_ipc.hpp','test-compact-json.py','probe/compact-json-host.cpp','test-initialization-channel.py','probe/initialization-channel.cpp','runtime/property-edit-plan-cache.hpp','test-property-edit-plan-cache.py','probe/property-edit-plan-cache-host.cpp','runtime/framework-compat.hpp','runtime/auth.cpp','third_party/jvmti/jvmti.h','third_party/jvmti/LICENSE','build-framework-compat.py','framework-compat/GenerateNotificationCompat.java','framework-compat/agent.c','framework-compat/dependencies.json','module/framework-compat.sh','module/post-fs-data.sh','module/service.sh','module/customize.sh','module/sepolicy.rule')
 $nativeRuntimeSourceHashes = [ordered]@{}
 $nativeRuntimeSourcePaths = @{}
 foreach ($nativeRuntimeInput in $nativeRuntimePublicInputs) {
@@ -107,6 +107,7 @@ try {
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($nativeSources, $nativeFile.FullName, "$($nativeSourceRoot[0])/$nativeRelative", 'Optimal') | Out-Null
         }
     }
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($nativeSources, (Join-Path $PSScriptRoot 'build/framework-compat/nativeprofile-framework-compiler.json'), 'framework-compat/compiler-build.json', 'Optimal') | Out-Null
 } finally { $nativeSources.Dispose() }
 $nativeSourceDigest = (Get-FileHash -Algorithm SHA256 -LiteralPath $nativeSourceZip).Hash.ToLowerInvariant()
 $nativeVariants = if ($Variant -eq 'all') { @('release', 'debug') } else { @($Variant) }
@@ -151,7 +152,7 @@ foreach ($nativeVariant in $nativeVariants) {
     foreach ($nativeAbi in @('arm64-v8a','armeabi-v7a')) {
         $nativeManifestFiles["zygisk/$nativeAbi.so"] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PSScriptRoot "build/runtime/$nativeVariant/zygisk/$nativeAbi.so")).Hash.ToLowerInvariant()
     }
-    foreach ($nativeBinary in @('nativeprofile-status-arm64','nativeprofile-status-armv7','nativeprofile-boot-arm64','nativeprofile-boot-armv7')) {
+    foreach ($nativeBinary in @('nativeprofile-status-arm64','nativeprofile-status-armv7','nativeprofile-boot-arm64','nativeprofile-boot-armv7','nativeprofile-framework-agent-arm64.so','nativeprofile-framework-agent-armv7.so')) {
         $nativeManifestFiles["bin/$nativeBinary"] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PSScriptRoot "build/runtime/$nativeVariant/bin/$nativeBinary")).Hash.ToLowerInvariant()
     }
     $nativePayloadPath = Join-Path $nativeStage 'manifest-payload.json'
@@ -176,7 +177,7 @@ foreach ($nativeVariant in $nativeVariants) {
             if ($nativeEntry -in @('gpu-runtime.sh','bin/nativeprofile-gpu-runtime.apk','bin/nativeprofile-gpu-runtime.conf')) { continue }
             if ($nativeEntry -match '/source/' -or $nativeFile.Extension -in @('.c','.h','.cpp','.hpp','.md','.gz') -or
                 $nativeFile.Name -in @('Makefile','provenance.json')) { continue }
-            if ($nativeEntry -match '^zygisk/|^logs/|^cpu/|^(cpu-provider|file-view|namespace-verifier|susfs-lkm|ko)/|^bin/nativeprofile-(status|boot)-' -or $nativeEntry -in @('profiles.json', 'module.prop', '.version', '.manifest.json', '.auth_boot.json', '.auth_status.json', '.auth_worker.lock', '.config_integrity.json', 'profiles.lock', 'profiles.previous.json', 'disable', 'remove', 'update_desc.sh', 'collect-diagnostics.sh')) { continue }
+            if ($nativeEntry -match '^zygisk/|^logs/|^cpu/|^(cpu-provider|file-view|namespace-verifier|susfs-lkm|ko)/|^bin/nativeprofile-(status|boot|framework-agent)-' -or $nativeEntry -in @('profiles.json', 'module.prop', '.version', '.manifest.json', '.auth_boot.json', '.auth_status.json', '.auth_worker.lock', '.config_integrity.json', 'profiles.lock', 'profiles.previous.json', 'disable', 'remove', 'update_desc.sh', 'collect-diagnostics.sh')) { continue }
             if ($nativeWebUi -eq 'no-webui' -and $nativeEntry -match '^webroot/') { continue }
             if ($nativeVariant -eq 'release' -and $nativeEntry -match '^webroot/') { continue }
             if ($nativeFile.Extension -in @('.sh', '.prop', '.rule')) {
@@ -214,7 +215,7 @@ foreach ($nativeVariant in $nativeVariants) {
         )) {
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($nativeArchive, (Join-Path $PSScriptRoot $nativeNotice[0]), $nativeNotice[1], 'Optimal') | Out-Null
         }
-        foreach ($nativeBinary in @('nativeprofile-status-arm64','nativeprofile-status-armv7','nativeprofile-boot-arm64','nativeprofile-boot-armv7')) {
+        foreach ($nativeBinary in @('nativeprofile-status-arm64','nativeprofile-status-armv7','nativeprofile-boot-arm64','nativeprofile-boot-armv7','nativeprofile-framework-agent-arm64.so','nativeprofile-framework-agent-armv7.so')) {
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($nativeArchive, (Join-Path $PSScriptRoot "build/runtime/$nativeVariant/bin/$nativeBinary"), "bin/$nativeBinary", 'Optimal') | Out-Null
         }
         if ($nativeVariant -eq 'release' -and $nativeWebUi -eq 'webui') {

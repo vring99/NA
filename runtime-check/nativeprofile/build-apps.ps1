@@ -2,7 +2,8 @@ param(
     [string]$SdkRoot = 'C:\Users\vring\AppData\Local\Android\Sdk',
     [string]$JdkRoot = 'C:\Program Files\Java\jdk-17',
     [string]$SdkPlatform = 'android-37.2',
-    [string]$BuildToolsVersion = '36.0.0'
+    [string]$BuildToolsVersion = '36.0.0',
+    [string]$Python = 'C:\Users\vring\AppData\Local\Programs\Python\Python314\python.exe'
 )
 $ErrorActionPreference = 'Stop'
 # Fresh directories prevent retired classes from leaking into the rebuilt DEX.
@@ -19,3 +20,9 @@ $nativeClassFiles = @(Get-ChildItem -LiteralPath $nativeClasses -Recurse -Filter
 if ($LASTEXITCODE -ne 0) { throw 'installed-app catalog dex compilation failed' }
 Copy-Item -LiteralPath (Join-Path $nativeDex 'classes.dex') -Destination (Join-Path $PSScriptRoot 'module\bin\nativeprofile-apps.dex')
 Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'module\bin\nativeprofile-apps.dex') -Algorithm SHA256
+
+# Build only the public device-local definition compiler; no phone framework is part of this payload.
+$nativeFrameworkCompiler = Join-Path $PSScriptRoot 'build/framework-compat/nativeprofile-framework-compiler.jar'
+& $Python (Join-Path $PSScriptRoot 'build-framework-compat.py') --sdk $SdkRoot --jdk $JdkRoot --platform $SdkPlatform --output $nativeFrameworkCompiler
+if ($LASTEXITCODE -ne 0) { throw 'Framework definition compiler build failed' }
+Copy-Item -LiteralPath $nativeFrameworkCompiler -Destination (Join-Path $PSScriptRoot 'module/bin/nativeprofile-framework-compiler.jar')

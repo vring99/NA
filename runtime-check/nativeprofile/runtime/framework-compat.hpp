@@ -2,7 +2,6 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
-#include <dlfcn.h>
 #include <fcntl.h>
 #include <jni.h>
 #include <string>
@@ -21,8 +20,15 @@ constexpr const char *kFiles[] = {"NotificationManager.dex", "NotificationBuilde
 struct Definitions {
     std::array<std::string, 2> bytes;
     int state = 0;
+    int agent_fd = -1;
     bool requested = false;
 };
+
+/** Close only the public agent descriptor retained for this target's specialization. */
+inline void close_agent(Definitions &definitions) {
+    if (definitions.agent_fd >= 0) close(definitions.agent_fd);
+    definitions.agent_fd = -1;
+}
 
 /** Cache the real API before any application property view changes the selected identity. */
 inline int original_sdk() {
@@ -54,8 +60,10 @@ inline bool private_directory(const std::string &path) {
         !(value.st_mode & 0077);
 }
 
-/** Load boot-validated definitions before specialization, enabling ART support only for affected configured targets. */
-inline Definitions prepare(const Profile &profile, bool child_zygote, jint &runtime_flags) {
+/** Load validated definitions and retain a read-only signed agent FD only for affected configured targets. */
+template <typename PreserveDescriptor>
+inline Definitions prepare(const Profile &profile, bool child_zygote, jint &runtime_flags,
+                           const PreserveDescriptor &preserve_descriptor) {
     Definitions result;
     if (!profile.matched || child_zygote || original_sdk() != 35 || profile_android_sdk(profile) < 36) return result;
     result.requested = true;
@@ -84,8 +92,26 @@ inline Definitions prepare(const Profile &profile, bool child_zygote, jint &runt
             auth::sha256(bytes) != manifest["definitions"][kFiles[i]].get<std::string>()) return result;
         result.bytes[i] = std::move(bytes);
     }
-    // Zygote promotes JNI IDs and deoptimizes affected boot code for this process. JDWP stays unchanged.
-    runtime_flags |= 1 << 8;
+#if defined(__aarch64__)
+    constexpr const char *agent = "/data/adb/modules/native_profile/bin/nativeprofile-framework-agent-arm64.so";
+#else
+    constexpr const char *agent = "/data/adb/modules/native_profile/bin/nativeprofile-framework-agent-armv7.so";
+#endif
+    // The existing authenticated program manifest also requires both agent binaries.
+    const int fd = open(agent, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    struct stat file{};
+    char magic[4]{};
+    if (fd < 0 || fstat(fd, &file) || !S_ISREG(file.st_mode) || file.st_uid != 0 ||
+        (file.st_mode & 0022) || file.st_size < 4 || file.st_size > 256 * 1024 ||
+        pread(fd, magic, sizeof(magic), 0) != sizeof(magic) || std::memcmp(magic, "\177ELF", 4) ||
+        !preserve_descriptor(fd)) {
+        if (fd >= 0) close(fd);
+        result.state = -12;
+        return result;
+    }
+    result.agent_fd = fd;
+    // The official attachment entry requires debugging permission; Java debugging also promotes JNI IDs.
+    runtime_flags |= (1 << 8) | (1 << 0);
     result.state = 1;
     return result;
 }
@@ -104,42 +130,40 @@ inline void release_extensions(jvmtiEnv *environment, jint count, jvmtiExtension
     environment->Deallocate(reinterpret_cast<unsigned char *>(extensions));
 }
 
-/** Initialize the platform plugin once when this process has no JVMTI environment; retain its callbacks for process lifetime. */
-inline jvmtiEnv *environment(JNIEnv *env) {
+/** Let Android own plugin initialization and agent lifetime through its normal attachment entry. */
+inline jvmtiEnv *environment(JNIEnv *env, int agent_fd, int &failure) {
+    failure = -200;
     JavaVM *vm = nullptr;
     if (env->GetJavaVM(&vm) != JNI_OK || !vm) return nullptr;
     jvmtiEnv *result = nullptr;
     if (vm->GetEnv(reinterpret_cast<void **>(&result), JVMTI_VERSION_1_2) == JNI_OK) return result;
-    constexpr const char *names[] = {
-        "libopenjdkjvmti.so", "/apex/com.android.art/lib64/libopenjdkjvmti.so",
-        "/apex/com.android.art/lib/libopenjdkjvmti.so"
-    };
-    for (const auto *name : names) {
-        void *present = dlopen(name, RTLD_NOW | RTLD_NOLOAD);
-        if (present) {
-            dlclose(present);
-            return nullptr;
-        }
-    }
-    void *plugin = nullptr;
-    for (const auto *name : names) {
-        plugin = dlopen(name, RTLD_NOW | RTLD_LOCAL);
-        if (plugin) break;
-    }
-    if (!plugin) return nullptr;
-    const auto initialize = reinterpret_cast<bool (*)()>(dlsym(plugin, "ArtPlugin_Initialize"));
-    // A partially initialized platform plugin may already own callbacks; never unload it on an error.
-    if (!initialize || !initialize()) return nullptr;
+    failure = -201;
+    jclass debug = env->FindClass("android/os/Debug");
+    if (!debug) { env->ExceptionClear(); return nullptr; }
+    const auto attach = env->GetStaticMethodID(debug, "attachJvmtiAgent",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)V");
+    if (!attach) { env->ExceptionClear(); env->DeleteLocalRef(debug); return nullptr; }
+    const auto descriptor_path = "/proc/self/fd/" + std::to_string(agent_fd);
+    jstring path = env->NewStringUTF(descriptor_path.c_str());
+    if (!path) { env->ExceptionClear(); env->DeleteLocalRef(debug); return nullptr; }
+    env->CallStaticVoidMethod(debug, attach, path, static_cast<jobject>(nullptr), static_cast<jobject>(nullptr));
+    env->DeleteLocalRef(path);
+    env->DeleteLocalRef(debug);
+    failure = -202;
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
+    failure = -203;
     return vm->GetEnv(reinterpret_cast<void **>(&result), JVMTI_VERSION_1_2) == JNI_OK ? result : nullptr;
 }
 
 /** Add only the prepared missing APIs within this process; leave configured version metadata untouched. */
-inline int apply(JNIEnv *env, const Definitions &definitions) {
+inline int apply(JNIEnv *env, Definitions &definitions) {
     if (!definitions.requested) return 0;
-    if (definitions.state != 1) return definitions.state;
-    if (env->ExceptionCheck()) return -11;
-    jvmtiEnv *ti = environment(env);
-    if (!ti) return -20;
+    if (definitions.state != 1) { close_agent(definitions); return definitions.state; }
+    if (env->ExceptionCheck()) { close_agent(definitions); return -11; }
+    int failure = -20;
+    jvmtiEnv *ti = environment(env, definitions.agent_fd, failure);
+    close_agent(definitions);
+    if (!ti) return failure;
     jvmtiCapabilities capabilities{};
     capabilities.can_redefine_classes = 1;
     auto error = ti->AddCapabilities(&capabilities);

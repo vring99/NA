@@ -3,16 +3,16 @@
   "owningBranch": "master-dev",
   "owningHead": "12b452e32ef08ca30199563ab9b432cd7f375e84",
   "uncommittedCandidate": true,
-  "scope": "Preserve configured native, Java and resource SDK (OPPO16/36, IQ17/37). Both real-API35 phones lack the same notification capability method. Generate additive NotificationManager and Notification.Builder definitions from each local physical framework, preserving source DEX version, original members and hidden-API metadata. Add three absent notification API methods with unsupported capability false and legacy Builder-preserving presentation fallbacks. Cache root-owned SHA-verified definitions per physical framework/compiler and current boot. Only affected authorized non-child-zygote targets request Java debugging runtime support for indexed JNI IDs; JDWP flags remain unchanged. Use official ART structural redefinition in that process, preserve the platform plugin callbacks and unload only the existing NA library. SDK36/37 isolated root VM calls pass; original setOngoing remains functional. Production application UID/SELinux, normal fork integration and startup performance remain unverified. No system framework, detector, seccomp, server, OSS or release tag changes. Build paired 0.6.13/163 Release ABIs and tools plus the pinned device-local generator; exclude independent NA SYS/GPU development and private device framework inputs. Full application acceptance is pending.",
+  "scope": "Preserve configured SDK36/37 and all original profile switches. The installed 0.6.13 candidate loads boot-validated definitions but ordinary application initialization reports -20 and Duck still throws the original missing-method exception. A separate ordinary-UID application proves direct ART-plugin dlopen is namespace-restricted, while public Android Debug.attachJvmtiAgent using a read-only descriptor path and null ClassLoader obtains structural extensions. Replace manual platform-plugin initialization with that official entry, retain only a signed callback-free per-ABI agent descriptor across specialization, and close it on success and failure. Android owns plugin and agent lifetime; the NA main library retains its normal unload policy. Affected configured API35 targets need Java debugging and debugging permission runtime flags; this is an explicit runtime behavior change, not an SDK downgrade or complete newer Android framework implementation. Keep source DEX version, original members, unsupported notification capability false and legacy Builder behavior. Real target-app startup, post-specialization FD access and timing remain pending. No seccomp, detector edits, server, OSS or release tags.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.13-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.13",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.14-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.14",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "163"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "164"
   },
   "files": [
     {
@@ -138,8 +138,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
       "origin": "runtime/auth.cpp",
-      "bytes": 12797,
-      "sha256": "c0b003bec1f0004c2b68c46796e2d154491f496c27c61e53b6381d41e2c44350"
+      "bytes": 12897,
+      "sha256": "e553981729b50c44a8e95c5ca4542e71633e352703fad699514f3cf7af405f4c"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.hpp",
@@ -300,8 +300,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 81308,
-      "sha256": "fce81136d547118e43c45a6d97765f1ce58231c25d1a47968b918f7855f01689"
+      "bytes": 81445,
+      "sha256": "9c9cdf013e484d9f0ff728032c60bda95b70ca67d08f288948727fae4a25e82c"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -858,8 +858,8 @@
     {
       "path": "tools/cloud-runtime-build.py",
       "origin": "tools/cloud-runtime-build.py",
-      "bytes": 9009,
-      "sha256": "7b017c74eeaee97ac7000cf12e59f9f9b80a22a6d1d2309037796efa02f9cb90"
+      "bytes": 9990,
+      "sha256": "26164ece8bdc22107aa4df7b72c3cb915e0b46213b126adee7a4ce6a2ca66b5f"
     },
     {
       "path": ".github/workflows/runtime-link.yml",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 3136,
-      "sha256": "3bc30315672bc99991ddb7d34e55f53b4dacf9e5d82b4cc1a31342e5aa0f8a1e"
+      "bytes": 3180,
+      "sha256": "3ca2097634303895af30605dedb3e4886adb603e4dcedaa645d0944d37d0718e"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 17309,
-      "sha256": "5f645092710fbf845f5d8239d28310138bddd3f6a8ec343d60ed2246684d6dc6"
+      "bytes": 17609,
+      "sha256": "9f8b65b758966e2fb86e8b28d9066aef2797a9332fc8e39d107adb66d585191a"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -924,14 +924,14 @@
     {
       "path": "runtime-check/nativeprofile/build-runtime.ps1",
       "origin": "build-runtime.ps1",
-      "bytes": 8567,
-      "sha256": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb"
+      "bytes": 9285,
+      "sha256": "635dbf15e00a4d73d736228e43ce319ee0623fc6ab770e4cc7783f86b4a8409f"
     },
     {
       "path": "runtime-check/nativeprofile/build-apps.ps1",
       "origin": "build-apps.ps1",
-      "bytes": 1733,
-      "sha256": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca"
+      "bytes": 2409,
+      "sha256": "5bea58615f9e06cf1f5be4ab5032d3eb1308cde2f6dc67a49c735f6e46ac2486"
     },
     {
       "path": "runtime-check/nativeprofile/android_version_sync.hpp",
@@ -954,8 +954,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/framework-compat.hpp",
       "origin": "runtime/framework-compat.hpp",
-      "bytes": 8696,
-      "sha256": "1043314dba8295ca8b969f9f960ed6cb1a6e258d718c88de7275ec9c4a77e778"
+      "bytes": 10168,
+      "sha256": "9c212a6e3cc9ae7e4fb60e6c4363272332b62daf9a2d60ae081ee04c008f8171"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/jvmti/jvmti.h",
@@ -1026,8 +1026,14 @@
     {
       "path": "runtime-check/nativeprofile/tools/cloud-runtime-build.py",
       "origin": "tools/cloud-runtime-build.py",
-      "bytes": 9009,
-      "sha256": "7b017c74eeaee97ac7000cf12e59f9f9b80a22a6d1d2309037796efa02f9cb90"
+      "bytes": 9990,
+      "sha256": "26164ece8bdc22107aa4df7b72c3cb915e0b46213b126adee7a4ce6a2ca66b5f"
+    },
+    {
+      "path": "runtime-check/nativeprofile/framework-compat/agent.c",
+      "origin": "framework-compat/agent.c",
+      "bytes": 282,
+      "sha256": "a9686aaf300a627a154026858857e50677512b94681757251ff1a6758418df04"
     },
     {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",
@@ -1194,20 +1200,20 @@
     {
       "path": "runtime-check/nativeprofile/package.ps1",
       "origin": "package.ps1",
-      "bytes": 22644,
-      "sha256": "d1d04776a379a40ff8db817b3cca42cd76c81fe1aa50c58bd5af94fd62c12794"
+      "bytes": 23110,
+      "sha256": "86af1216a8dcae0b6dc4185555dcf466192d7b0420fe0ecfa94a660d8903b972"
     },
     {
       "path": "runtime-check/nativeprofile/verify-package.py",
       "origin": "verify-package.py",
-      "bytes": 22110,
-      "sha256": "c98137d9bd1380fa4dbc58d4da3df3a069e42230adf4ed657bb9b6b6a4610750"
+      "bytes": 23178,
+      "sha256": "b80fe3b3a7e669bdd9f430d3b1989d4cc04da4102bd9e7c1dc582b26fe4aa534"
     },
     {
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "253b0323d7ca551d7f131530a5d203ae1c27e88f7d66c002c7588ae113bf005c"
+      "sha256": "4acfb7e8133ae227f5d11e5246e46e84ee03fb485fbbc74342f5b645de24ec12"
     },
     {
       "path": "runtime-check/nativeprofile/status.cpp",

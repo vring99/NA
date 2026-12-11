@@ -1068,7 +1068,8 @@ public:
         // Removal-only vendor keys must not become required empty assignments.
         // The app must not open the root-only control node; the companion checks it again before publishing CPU data.
         if (!profile_.cpu_file.empty() && !cpu_condition_met_document(snapshot.config,snapshot,false)) profile_.cpu_file.clear();
-        framework_definitions_ = nativeprofile::framework_compat::prepare(profile_, child_zygote_, args->runtime_flags);
+        framework_definitions_ = nativeprofile::framework_compat::prepare(profile_, child_zygote_, args->runtime_flags,
+            [this](int fd) { return api_->exemptFd(fd); });
         if (profile_.matched) {
             // Bionic reload is main-thread only and absent before API 35; file-view startup does not require it.
             if (getpid() == syscall(SYS_gettid)) property_reload_ = nativeprofile_zygote_reload;
@@ -1257,6 +1258,7 @@ public:
         if (initialization_error_)
             __android_log_print(ANDROID_LOG_WARN, kTag, "initialization_connection_failed pid=%d mode=%d errno=%d",
                 getpid(), initialization_mode_, initialization_error_);
+        nativeprofile::framework_compat::close_agent(framework_definitions_);
         api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
     }
     /** Set only known string fields; safely skip fields unavailable on this Android version. */
