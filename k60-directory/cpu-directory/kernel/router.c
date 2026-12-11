@@ -14,11 +14,11 @@
 #include <linux/ns_common.h>
 #include <linux/nsproxy.h>
 #include <linux/pid.h>
-#include <linux/percpu.h>
 #include <linux/proc_ns.h>
 #include <linux/rculist.h>
 #include <linux/sched.h>
 #include <linux/slab.h>
+#include <linux/spinlock.h>
 #include <linux/version.h>
 #include "filesystem.h"
 #include "router.h"
@@ -40,7 +40,8 @@ struct na_cpu_route_scratch {
     char base[PATH_MAX];
     char joined[PATH_MAX];
 };
-static DEFINE_PER_CPU(struct na_cpu_route_scratch, na_cpu_route_scratch);
+static struct na_cpu_route_scratch na_cpu_route_scratch;
+static DEFINE_RAW_SPINLOCK(na_cpu_route_scratch_lock);
 
 /** Resolve a relative open's existing directory under its owner's lock without allocating or dropping references in a probe. */
 static const char *na_cpu_route_base(int descriptor, char *buffer)
@@ -161,13 +162,16 @@ static int na_cpu_route_path(struct kprobe *probe, struct pt_regs *registers)
     struct na_cpu_route *route;
     const char *relative, *base;
     size_t length, base_length, capacity;
+    bool scratch_locked = false;
     if (!READ_ONCE(na_cpu_route_count) || !name || !name->name || !name->uptr || !name->name[0])
         return 0;
     rcu_read_lock();
     hash_for_each_possible_rcu(na_cpu_routes, route, active, (unsigned long)current->group_leader) {
         if (!na_cpu_route_matches(route))
             continue;
-        scratch = this_cpu_ptr(&na_cpu_route_scratch);
+        raw_spin_lock(&na_cpu_route_scratch_lock);
+        scratch_locked = true;
+        scratch = &na_cpu_route_scratch;
         if (name->name[0] == '/') {
             base = name->name;
         } else {
@@ -204,6 +208,8 @@ static int na_cpu_route_path(struct kprobe *probe, struct pt_regs *registers)
         registers->regs[0] = route->descriptor;
         break;
     }
+    if (scratch_locked)
+        raw_spin_unlock(&na_cpu_route_scratch_lock);
     rcu_read_unlock();
     return 0;
 }

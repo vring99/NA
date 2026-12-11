@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 native relative-directory routing and identity/revocation checks",
+  "scope": "K60 bounded shared path scratch without module percpu reservation",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -64,8 +64,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/kernel/router.c": {
-      "sha256": "db9b1b04dbf9227b8cd01c7c17889d955ba4b4401d52c623b4eb52967f0e5bd3",
-      "bytes": 12462,
+      "sha256": "f7993bee5c89ce62edb0cbf0171a90aca2d8c1a186d0eb4c09faba35569c2745",
+      "bytes": 12680,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/router.c"
     },
     "cpu-directory/kernel/router.h": {
