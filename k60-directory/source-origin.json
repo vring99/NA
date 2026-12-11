@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "k60-file-view-source-version-0.1.6",
+  "scope": "k60-file-view-host-owned-receipt-directory",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -79,8 +79,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-k60.sh"
     },
     "cpu-directory/cloud/k60-workflow.yml": {
-      "sha256": "7296fba6b5d56849aff5959c8154be2349ca0909cd6c60863388b8ba67962df4",
-      "bytes": 2386,
+      "sha256": "17f715af769d05042c08962f9d2edf4efb1e582a8a03e4f923c3d012472efc27",
+      "bytes": 2421,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/k60-workflow.yml"
     },
     "cpu-directory/cloud/verify-kernel.py": {
