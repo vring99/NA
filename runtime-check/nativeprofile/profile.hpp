@@ -318,6 +318,27 @@ inline int android_sdk(const std::string &release) {
     return 0;
 }
 
+/** Parse a bounded numeric API level without interpreting custom property text as a framework version. */
+inline int android_sdk_number(const std::string &value) {
+    if (value.empty() || value.size() > 3) return 0;
+    int sdk = 0;
+    for (const char digit : value) {
+        if (digit < '0' || digit > '9') return 0;
+        sdk = sdk * 10 + digit - '0';
+    }
+    return sdk;
+}
+
+/** Use the effective native SDK for Java API gates; retain the existing unknown-release behavior. */
+inline int profile_android_sdk(const Profile &profile) {
+    int release_sdk = 0, configured_sdk = 0;
+    for (const auto &property : profile.properties) {
+        if (property.first == "ro.build.version.release") release_sdk = android_sdk(property.second);
+        if (property.first == "ro.build.version.sdk") configured_sdk = android_sdk_number(property.second);
+    }
+    return release_sdk ? (configured_sdk ? configured_sdk : release_sdk) : 0;
+}
+
 /** Align public SDK and release aliases only when an explicit supported Android release is configured. */
 inline void align_android_version(Profile &profile) {
     std::string release, codename;
@@ -332,6 +353,19 @@ inline void align_android_version(Profile &profile) {
     set_property(profile, "ro.build.version.sdk_full", std::to_string(sdk) + ".0");
     set_property(profile, "ro.build.version.release_or_codename", codename.empty() || codename == "REL" ? release : codename);
     set_property(profile, "ro.build.version.release_or_preview_display", release);
+}
+
+/** Cap runtime API claims after literal overrides; keep the selected release text, identity and source config intact. */
+inline void limit_android_sdk(Profile &profile, const std::string &system_version) {
+    const int ceiling = android_sdk(system_version);
+    if (!ceiling) return;
+    int sdk = 0;
+    for (const auto &property : profile.properties)
+        if (property.first == "ro.build.version.sdk") sdk = android_sdk_number(property.second);
+    if (sdk <= ceiling) return;
+    set_property(profile, "ro.build.version.sdk", std::to_string(ceiling));
+    for (auto &property : profile.properties)
+        if (property.first == "ro.build.version.sdk_full") property.second = std::to_string(ceiling) + ".0";
 }
 
 /** Validate assignments, referenced removal groups and legacy rules without persisting device-specific values. */
@@ -503,7 +537,7 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Resolve replacement identity, then select only the original device's cleanup group while retaining all existing gates. */
+/** Resolve identity and host-compatible API levels, then select only the original device's cleanup group. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
     const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     Profile result;
@@ -610,6 +644,7 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
             set_literal(field.key(), field->get<std::string>());
             result.explicit_properties.insert(field.key());
         }
+    limit_android_sdk(result, system_version);
     // Legacy aliases and derived identity keys need the same app-readable route as literal properties.
     // Register them before runtime vendor cleanup appends any removal-only empty values.
     for (const auto &property : result.properties) result.explicit_properties.insert(property.first);

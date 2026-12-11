@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "ba88de2052d966f791b6414b61fbd46ec2ea3351",
+  "owningHead": "12b452e32ef08ca30199563ab9b432cd7f375e84",
   "uncommittedCandidate": true,
-  "scope": "Preserve the reviewed RedMagic 8 property_info capacity repair and original-brand-only manufacturer cleanup. The ordinary test application now shows iQOO 15T, but Java SDK remains 35 while native, callback and child reads return 37. Production android_sdk only maps releases through 16, so set_build_sdk skips release 17 entirely. Add the official Android 17/API 37 mapping, including existing major-version aliases. The production selector and JNI-boundary regression fail before this mapping and pass after it; cover a real-SDK-35 baseline with an explicit target SDK 37. Preserve unknown release behavior, optional-field compatibility, resource SDK preview offsets, original device initial SDK, cpuinfo, disabled SYS and GPU settings. Build paired 0.6.9/159 Release ABIs and tools. Exclude collector, independent SYS work and unrelated changes. Source tests do not establish ordinary-application device acceptance.",
+  "scope": "Fix original Duck and Device Info startup NoSuchMethodError crashes on NX729J Android 15 API 35, currently selecting the OPPO Android 16 API 36 profile with CPU, SYS and GPU disabled. A same-device original/release-only-lowered/original comparison restores both apps and reintroduces the exact missing NotificationManager.canPostPromotedNotifications and Notification.Builder.setShortCriticalText errors. Production native SDK assignments must not claim an API newer than the real system. Apply the ceiling after literal overrides and let Java/resource SDK gates consume the effective native SDK. Keep configured release labels, model/fingerprint, CPU, all feature switches and signed catalog unchanged. Preserve unknown-release behavior and optional JNI fields. Eight selector and two actual production JNI call-chain assertions fail before the fix and pass after it; existing Build metadata and dense 328-key IQ routing tests pass. Build paired 0.6.10/160 Release ABIs and tools with source-baseline checks. Exclude collector and independent SYS work. No detector changes, framework stubs or seccomp. Device installation and actual app acceptance remain separate and pending.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.9-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.9",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.10-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.10",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "159"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "160"
   },
   "files": [
     {
@@ -114,8 +114,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 39856,
-      "sha256": "245b7837bfe443c14128493a393eed581714363b9d5c7105ac845b86b2943a49"
+      "bytes": 41580,
+      "sha256": "9de021d27f2ae7ea9c00a7defdf260da5607c734278caed2bd7f3df24719af5b"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
@@ -300,8 +300,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 80766,
-      "sha256": "aa9b51981add00d4134fe631f6904934d0f734f15f0ede98bfdd59916e65f0c7"
+      "bytes": 80637,
+      "sha256": "1f1d1ccc26c00ee491723744451439efd8ce396bfde13929e4df537d538739b5"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 14471,
-      "sha256": "e72bc9a8b330f34e268b7bbcc59b138b049d4721d94a4de53c484fbfe9d7b8c7"
+      "bytes": 15233,
+      "sha256": "e0bd355935b0e1eb0ef74c547515e72acc6d8189dbc7b208f8fd0562e7ed2229"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -1080,14 +1080,14 @@
     {
       "path": "runtime-check/nativeprofile/test-property-context-overlay.py",
       "origin": "test-property-context-overlay.py",
-      "bytes": 4014,
-      "sha256": "c478f92bc61749b90afea3dad9a5c49f4f4bd5699b443bb48cb4c4742a0e8ed2"
+      "bytes": 4102,
+      "sha256": "cf348d35594342264154b3af7a85397ba11e2eb100ab9b051fbfba813695cbab"
     },
     {
       "path": "runtime-check/nativeprofile/probe/property-context-overlay-host.cpp",
       "origin": "probe/property-context-overlay-host.cpp",
-      "bytes": 4784,
-      "sha256": "276aba69125aaf1c863d8984bbf2804f712290540af01c6706559ca2fbeea40b"
+      "bytes": 4881,
+      "sha256": "49a640e29def4af7e09d15580bdc39ab40ebf248dc560b267383b864eb14c5aa"
     },
     {
       "path": "runtime-check/nativeprofile/probe/redmagic-brand.cpp",
@@ -1104,14 +1104,14 @@
     {
       "path": "runtime-check/nativeprofile/profile_tests.cpp",
       "origin": "profile_tests.cpp",
-      "bytes": 22102,
-      "sha256": "af6409815b9575831e81b7d002a0127743a9913df7903d8f7099695f8b0ecb4f"
+      "bytes": 24842,
+      "sha256": "888422d18528f5d60afaa54dad7e0514fa5303e98891bfd91105f0917add1001"
     },
     {
       "path": "runtime-check/nativeprofile/probe/build-version-host.cpp",
       "origin": "probe/build-version-host.cpp",
-      "bytes": 8334,
-      "sha256": "ef38c6d516f9baf6beeb9e99d41ad50ec38058f4a29417e48c855ae47e090419"
+      "bytes": 9929,
+      "sha256": "a18aec4ba25b7e24810c3f7f6020abaa4dcae0acc281183e374095eef4a621a3"
     }
   ]
 }

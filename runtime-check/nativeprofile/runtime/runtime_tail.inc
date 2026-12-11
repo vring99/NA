@@ -1268,11 +1268,9 @@ public:
         }
         env_->DeleteLocalRef(cls);
     }
-    /** Align public and derived resource SDK caches; preserve Android's active-codename offset and skip absent optional fields. */
+    /** Apply the effective native API level to Java/resource gates; retain preview offsets and optional-field handling. */
     void set_build_sdk() {
-        int sdk = 0;
-        for (const auto &property : profile_.properties)
-            if (property.first == "ro.build.version.release") sdk = nativeprofile::android_sdk(property.second);
+        const int sdk = nativeprofile::profile_android_sdk(profile_);
         if (!sdk) return;
         jclass cls = env_->FindClass("android/os/Build$VERSION");
         if (!cls) { env_->ExceptionClear(); return; }
