@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <tuple>
 #include "property_context.hpp"
 
 namespace nativeprofile::property_context {
@@ -101,7 +102,7 @@ public:
         std::sort(exact.begin(), exact.end(), [](const Rule &a, const Rule &b) { return a.name < b.name; });
         return true;
     }
-    /** Serialize into the original file capacity, interning names and preserving all context-node pointers. */
+    /** Fit the original capacity by interning names and identical typed rules; retain context/type addresses. */
     bool build(std::string &output) const {
         if (!valid_ || nodes_.empty()) return false;
         std::string bytes(source_.size(), '\0'); memcpy(bytes.data(), source_.data(), prefix_);
@@ -113,7 +114,12 @@ public:
         };
         const auto put = [&](size_t at, uint32_t value) { if (ok && at <= bytes.size() && bytes.size() - at >= 4) memcpy(bytes.data() + at, &value, 4); else ok = false; };
         std::map<std::string, uint32_t> strings;
+        std::map<std::tuple<std::string, uint32_t, uint32_t>, uint32_t> rules;
+        /** Share only immutable records whose name, context and type all agree. */
         const auto emit_rule = [&](const Rule &rule) {
+            const auto identity = std::make_tuple(rule.name, rule.context, rule.type);
+            const auto existing = rules.find(identity);
+            if (existing != rules.end()) return existing->second;
             auto found = strings.find(rule.name);
             uint32_t name;
             if (found == strings.end()) {
@@ -122,6 +128,7 @@ public:
                 strings.emplace(rule.name, name);
             } else name = found->second;
             const auto at = allocate(16); put(at, name); put(at + 4, static_cast<uint32_t>(rule.name.size())); put(at + 8, rule.context); put(at + 12, rule.type);
+            if (ok) rules.emplace(identity, at);
             return at;
         };
         const auto emit = [&](const auto &self, size_t index) -> uint32_t {

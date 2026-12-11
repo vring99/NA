@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "c2e34d1387aff8f990719e9e82d4271013c8165a",
+  "owningHead": "ba88de2052d966f791b6414b61fbd46ec2ea3351",
   "uncommittedCandidate": true,
-  "scope": "Use configurable shared JSON manufacturer groups and at most one original-device group. Capture original brand/manufacturer before application views; prefer brand, use manufacturer only as fallback, and never add other manufacturer rules to per-property traversal. Skip automatic cleanup for same-family or unknown-source profiles, preserving assignments, standalone rules, target/user/model gates, rollback and effective-rule cache keys. 5756 selector/policy, 137 actual planner/verifier, 10 cache-key and 7 substituted-bionic identity-cache host checks pass, as do PHP signed payload round-trips and 15 CPU checks. Preserve default-off SYS, cpuinfo and the original paired Release build. Exclude collector and independent SYS research changes. Device acceptance is unverified.",
+  "scope": "Fix RedMagic 8 NX729J selecting the IQ 15T profile: the original 125884-byte property_info cannot fit the new exact routes. Intern immutable rules only when name, context index and type index all match, preserving original metadata capacity and context/type addresses. The original implementation fails the dense regression; the fix fits all 328 IQ keys, preserves every original typed rule and rejects irreducible overflow and malformed metadata. On NX729J an isolated actual-UID/SELinux reader verifies all 328 properties, transaction ownership and complete original-property rollback; 38 checks pass. The installed ordinary application still uses the old module and is not accepted yet. Preserve source-brand-only cleanup, cpuinfo, SYS default off and existing security boundaries. Build paired 0.6.8/158 Release libraries and tools; exclude collector, independent SYS work and unrelated workspace changes.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.7-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.7",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.8-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.8",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "157"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "158"
   },
   "files": [
     {
@@ -132,8 +132,8 @@
     {
       "path": "runtime-check/nativeprofile/property_context_overlay.hpp",
       "origin": "property_context_overlay.hpp",
-      "bytes": 8155,
-      "sha256": "4456abb5bd878e13acdd69931b1878a51c887c8af6d3820d3b4c022845946639"
+      "bytes": 8749,
+      "sha256": "7e7f088381696d855833278e130e1f0794f86c42d862448de8bc46365e60cf15"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
@@ -1062,26 +1062,38 @@
     {
       "path": "runtime-check/nativeprofile/probe/property-removal-host.cpp",
       "origin": "probe/property-removal-host.cpp",
-      "bytes": 26463,
-      "sha256": "f27759d2110a79158b4933ac989f6ccbd3f9f8be091a0df0db66f7fe243ff610"
+      "bytes": 26075,
+      "sha256": "35a2245f178ab309f266ff6cf6e080b24cc38f82339e5a6843661e8c0c048de5"
     },
     {
       "path": "runtime-check/nativeprofile/probe/property-removal-runtime-host.cpp",
       "origin": "probe/property-removal-runtime-host.cpp",
-      "bytes": 17368,
-      "sha256": "9dfbad94e46767c2f3717d49ee82163d4b4b87062db019290ac7fa2d04916bc7"
+      "bytes": 17103,
+      "sha256": "4ef62fad23c184cd8f9d3fc947a8cb6472895db50b430c1cc38ac3718447abb0"
     },
     {
       "path": "runtime-check/nativeprofile/test-property-removal.py",
       "origin": "test-property-removal.py",
-      "bytes": 17864,
-      "sha256": "34d5d2db1ee4dace6487964d8f3a64f163363555e20b35cbb678713014667226"
+      "bytes": 17593,
+      "sha256": "8db7903a34c141a82df9f7201bbd58029a84348c53d00154020bbe9f4d9aaae5"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-property-context-overlay.py",
+      "origin": "test-property-context-overlay.py",
+      "bytes": 4014,
+      "sha256": "c478f92bc61749b90afea3dad9a5c49f4f4bd5699b443bb48cb4c4742a0e8ed2"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/property-context-overlay-host.cpp",
+      "origin": "probe/property-context-overlay-host.cpp",
+      "bytes": 4784,
+      "sha256": "276aba69125aaf1c863d8984bbf2804f712290540af01c6706559ca2fbeea40b"
     },
     {
       "path": "runtime-check/nativeprofile/probe/redmagic-brand.cpp",
       "origin": "probe/redmagic-brand.cpp",
-      "bytes": 10979,
-      "sha256": "04bf4869be63df1a715a9724181a1567481ebc1f1552de1cd3e59d74b00745f7"
+      "bytes": 10830,
+      "sha256": "96e95736922f799de2138fae1ab9709a80d693dc19604ee67024c53f4595e02c"
     }
   ]
 }
