@@ -412,7 +412,7 @@
     },
     {
       "path": "k60-directory/brand-startup-20261211/source/runtime/RUNTIME_BASELINE.json",
-      "sha256": "77b0215fbebeb297665edc922dae961aea974e2ab272235eabfdc46fcb6a00ec",
+      "sha256": "10a828ef812996333a994165f0f12a98d76a1bb7bbe554911a464557ef4f85cc",
       "bytes": 25231
     },
     {
@@ -1637,8 +1637,8 @@
     },
     {
       "path": "k60-directory/brand-startup-20261211/source/tools/cloud-runtime-build.py",
-      "sha256": "19f83d8a198e0ec9f1c41da091d4a9f8108efce8acdd640f14a6bfce2b0094d3",
-      "bytes": 12400
+      "sha256": "19746c86d200b6a1ba77b4fa5aca0abdfdee35f34428fc9e266d0c163dae618f",
+      "bytes": 14646
     },
     {
       "path": "k60-directory/brand-startup-20261211/source/tools/cloud-runtime-link.yml",
@@ -1676,9 +1676,24 @@
       "bytes": 16329
     },
     {
+      "path": "k60-directory/brand-startup-20261211/pinned-gpu/nativeprofile-gpu-redaction-arm64.so",
+      "sha256": "1a24627c13c2b6620fff79a603533a8eadbaa12dc0f93c0bb8de64878c6731e6",
+      "bytes": 236736
+    },
+    {
+      "path": "k60-directory/brand-startup-20261211/pinned-gpu/nativeprofile-gpu-redaction-armv7.so",
+      "sha256": "6f8930b5a8423c06f9f98f9eae35ea123e8ad3396f61c4032e59909de6821e58",
+      "bytes": 142164
+    },
+    {
+      "path": "k60-directory/brand-startup-20261211/pinned-gpu/manifest.json",
+      "sha256": "81793f5844ea104b7bd5309ad91e6de3ee805546ea0770f2b4d72b536efa690a",
+      "bytes": 1049
+    },
+    {
       "path": ".github/workflows/k60-brand-startup.yml",
-      "sha256": "a0e9deb152c89dd3a2d52a803b0ca4215bedfb1f92b2f8c53592626667b815f8",
-      "bytes": 10392
+      "sha256": "82286c6f5ad12e959c85a816aeedf43fb6a4a5add16031d0dd1f7061a976c171",
+      "bytes": 10459
     }
   ]
 }

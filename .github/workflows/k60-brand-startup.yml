@@ -149,7 +149,7 @@ jobs:
           NA_BUILD_VARIANT: ${{ inputs.variant }}
         run: |
           python3 k60-directory/brand-startup-20261211/source/tools/cloud-runtime-build.py --root k60-directory/brand-startup-20261211/source \
-            --ndk "$NA_RUNTIME_NDK" --output artifacts --variant "$NA_BUILD_VARIANT"
+            --ndk "$NA_RUNTIME_NDK" --output artifacts --variant "$NA_BUILD_VARIANT" --redaction-images k60-directory/brand-startup-20261211/pinned-gpu
       - name: Inspect linked ELF dependencies and load alignment
         run: |
           NA_READELF="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"

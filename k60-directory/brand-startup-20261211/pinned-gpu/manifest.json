@@ -1,0 +1,24 @@
+{
+  "accepted_package_sha256": "6e39825801bbc1e6e801af8f74c8f9f79da4bbc7730cb5a093e4a314e2c73c88",
+  "accepted_apk_sha256": "741224d34ececc357bca7c70b090cea78dbd415a184382e140852803c7494295",
+  "public_sources": {
+    "runtime/gpu-redaction-runtime.cpp": "2c9ced4be6daac9019a251e64bcaa710a8234da175c08ff1d369da0d8db59ec2",
+    "runtime/gpu-redaction-api.hpp": "b86285f290bfbc53c315838af3cc1417e32432a756ef06d5937e4f1e4f423690",
+    "runtime/gpu-redaction.hpp": "8863c0f1cb505b2234675242ab15fc3e1fefeec2b8827e9ba4f2b52aa9c1cf20",
+    "runtime/gpu-redaction-hooks.hpp": "0a1f59e6024b2eaa5008e94f8c5dc4f4ea42f0e46c4afa9fb0b7ef4893115aac"
+  },
+  "images": [
+    {
+      "abi": "arm64",
+      "file": "nativeprofile-gpu-redaction-arm64.so",
+      "bytes": 236736,
+      "sha256": "1a24627c13c2b6620fff79a603533a8eadbaa12dc0f93c0bb8de64878c6731e6"
+    },
+    {
+      "abi": "armv7",
+      "file": "nativeprofile-gpu-redaction-armv7.so",
+      "bytes": 142164,
+      "sha256": "6f8930b5a8423c06f9f98f9eae35ea123e8ad3396f61c4032e59909de6821e58"
+    }
+  ]
+}

@@ -99,7 +99,36 @@ def build_redaction(root, toolchain, output, headers):
     return records
 
 
-def build(root, ndk, output, variant, headers):
+def pinned_redaction(root, directory, output):
+    """Reuse an accepted helper pair only when its complete public source closure and exact ELF bytes still match."""
+    manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+    expected_sources = {'runtime/gpu-redaction-runtime.cpp', 'runtime/gpu-redaction-api.hpp',
+                        'runtime/gpu-redaction.hpp', 'runtime/gpu-redaction-hooks.hpp'}
+    if set(manifest['public_sources']) != expected_sources:
+        raise ValueError('Pinned GPU helper source closure is incomplete')
+    for name, expected in manifest['public_sources'].items():
+        if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+            raise ValueError('Pinned GPU helper source differs: ' + name)
+    rows = manifest['images']
+    if len(rows) != 2 or {row['abi'] for row in rows} != {'arm64', 'armv7'}:
+        raise ValueError('Pinned GPU helper ABI pair is incomplete')
+    records = []
+    for row in rows:
+        filename = 'nativeprofile-gpu-redaction-' + row['abi'] + '.so'
+        if row['file'] != filename:
+            raise ValueError('Unexpected pinned GPU helper filename')
+        image = (directory / filename).read_bytes()
+        machine = 183 if row['abi'] == 'arm64' else 40
+        if (len(image) != row['bytes'] or hashlib.sha256(image).hexdigest() != row['sha256'] or
+                image[:4] != b'\x7fELF' or int.from_bytes(image[18:20], 'little') != machine):
+            raise ValueError('Pinned GPU helper bytes or ELF ABI differ: ' + filename)
+        (output / filename).write_bytes(image)
+        records.append({key: row[key] for key in ('abi', 'file', 'bytes', 'sha256')})
+    (output / 'pinned-gpu-origin.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    return records
+
+
+def build(root, ndk, output, variant, headers, redaction_directory=None):
     """Link both real ABIs and helpers with original flags, retaining matching public-source and output digests."""
     sys.path.insert(0, str(root))
     from runtime_baseline import verify_baseline
@@ -120,7 +149,8 @@ def build(root, ndk, output, variant, headers):
             destination = private / name
             destination.write_text(value, encoding='utf-8')
             destination.chmod(0o600)
-        redaction = build_redaction(root, toolchain, output, headers)
+        redaction = (pinned_redaction(root, redaction_directory, output) if redaction_directory is not None
+                     else build_redaction(root, toolchain, output, headers))
         binding = '#pragma once\n' + ''.join(
             '#define NATIVEPROFILE_GPU_REDACTION_' + row['abi'].upper() + '_SHA256 "' + row['sha256'] + '"\n'
             for row in redaction)
@@ -191,6 +221,8 @@ def main():
     parser.add_argument('--ndk', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--variant', choices=('debug', 'release'), default='debug')
+    parser.add_argument('--redaction-images', type=Path,
+                        help='Accepted immutable helper pair plus manifest.json with its full public source hashes')
     parser.add_argument('--check-inputs', action='store_true')
     args = parser.parse_args()
     runtime, crypto = source_inputs(args.root)
@@ -200,7 +232,8 @@ def main():
         return
     if args.ndk is None or args.output is None:
         parser.error('--ndk and --output are required for a cloud build')
-    build(args.root.resolve(), args.ndk.resolve(), args.output.resolve(), args.variant, private_headers())
+    build(args.root.resolve(), args.ndk.resolve(), args.output.resolve(), args.variant, private_headers(),
+          args.redaction_images.resolve() if args.redaction_images else None)
 
 
 if __name__ == '__main__':
