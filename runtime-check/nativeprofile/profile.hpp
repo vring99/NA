@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 #include <utility>
@@ -28,11 +29,21 @@ struct Profile {
     std::set<std::string> explicit_properties;
     // Extra scheme-owned removals; literal keys and terminal ".*" prefixes stay outside property assignments.
     std::vector<std::string> remove_properties;
+    // Missing retains built-in Nubia keywords; an explicit list replaces them, and [] disables them.
+    std::optional<std::vector<std::string>> remove_property_keywords;
 };
 
-/** Request a private property transaction for assignments or matched removal-only schemes. */
+/** Request a private property transaction for assignments, literal rules or configured keyword rules. */
 inline bool property_view_requested(const Profile &profile) {
-    return !profile.properties.empty() || (profile.matched && !profile.remove_properties.empty());
+    return !profile.properties.empty() || (profile.matched && (!profile.remove_properties.empty() ||
+        (profile.remove_property_keywords && !profile.remove_property_keywords->empty())));
+}
+
+/** Accept bounded literal UTF-8 keywords, excluding control bytes and surrounding ASCII spaces. */
+inline bool property_removal_keyword(const std::string &value) {
+    if (value.empty() || value.size() > 128 || value.front() == ' ' || value.back() == ' ') return false;
+    for (unsigned char ch : value) if (ch < 0x20 || ch == 0x7f) return false;
+    return true;
 }
 
 /** Restrict package names and profile paths to literal identifiers. */
@@ -220,7 +231,7 @@ inline void align_android_version(Profile &profile) {
     set_property(profile, "ro.build.version.release_or_preview_display", release);
 }
 
-/** Validate config and fingerprint templates without resolving or persisting a device-specific release. */
+/** Validate assignments, literal/keyword removals and templates without persisting device-specific values. */
 inline bool valid_document(const nlohmann::ordered_json &document) {
     if (!document.is_object()) return false;
     const auto schema = document.find("schema"), enabled = document.find("enabled");
@@ -259,6 +270,12 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
             if (!removals->is_array() || removals->size() > 512) return false;
             for (const auto &pattern : *removals)
                 if (!pattern.is_string() || !property_removal_pattern(pattern.get_ref<const std::string &>())) return false;
+        }
+        const auto keywords = entry->find("remove_property_keywords");
+        if (keywords != entry->end()) {
+            if (!keywords->is_array() || keywords->size() > 64) return false;
+            for (const auto &keyword : *keywords)
+                if (!keyword.is_string() || !property_removal_keyword(keyword.get_ref<const std::string &>())) return false;
         }
         const auto gpu = entry->find("gpu");
         if (gpu != entry->end()) {
@@ -374,7 +391,7 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Resolve validated assignments and default-off SYS selection without altering saved scheme data; explicit users win. */
+/** Resolve assignments, optional keyword policy and default-off SYS selection; explicit users and values win. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
                               const std::string &system_version = system_android_version()) {
     Profile result;
@@ -489,6 +506,14 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
         for (const auto &pattern : configured["remove_properties"]) {
             const auto &value = pattern.get_ref<const std::string &>();
             if (seen.insert(value).second) result.remove_properties.push_back(value);
+        }
+    }
+    if (configured.contains("remove_property_keywords")) {
+        result.remove_property_keywords.emplace();
+        std::set<std::string> seen;
+        for (const auto &keyword : configured["remove_property_keywords"]) {
+            const auto &value = keyword.get_ref<const std::string &>();
+            if (seen.insert(value).second) result.remove_property_keywords->push_back(value);
         }
     }
     result.sys_enabled = sys_requested(document);

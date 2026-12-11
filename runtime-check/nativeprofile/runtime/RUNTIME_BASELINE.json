@@ -4,13 +4,13 @@
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
-    "runtime/runtime.cpp": "fb2129f84cfdaeaf53c951437436492c88ecde7b08f7eec5bb43cbd82e13dc07",
-    "runtime/runtime_tail.inc": "e5ef001c051f981223d8c46d7d75c5eac685c9290de8b2e896f4db7eae16b4dc",
+    "runtime/runtime.cpp": "eea9231426b2425c5340950a983afa1602e4ab36eeb5c733ad3559f6b8ca0137",
+    "runtime/runtime_tail.inc": "bfb21bddd40c9e3f3cd1a58e8507ec7b4ed6a02fe18840c5f9557cf91bc7d6fb",
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "41d5c818e60ad6d721950d094faabb049f63a5f8aec54062b02b8274583d86f9",
     "runtime/status.cpp": "601d171b7b7c77ed5be3c9d28ab32105bab7e707e8dc2b505670cb9f2cd5dae8",
-    "profile.hpp": "f0bc09e0dd7b4a58789d1b4a3badb432ee825c09b083010060e2dbfa5e0ac14a",
-    "backend_plan.hpp": "98ccc1a9d24c43b036338c9903ec034b020f932715afceb3c350829f94b7a882",
+    "profile.hpp": "90b37bee3a5f6b390410a9ef38e61df2332670e61c3db35398921a6a6b96b9b7",
+    "backend_plan.hpp": "64b6ff433cf50ddc3e91fc5c9a7762e727d3febf56cee7e27a96482dedc0fcd2",
     "build-runtime.ps1": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb",
     "build-apps.ps1": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
     "runtime/initialization-channel.hpp": "29ef8056c4d77b2190d2bd3af2c95d2eb51e191a889e296544cc199c1a9485e6",
@@ -18,7 +18,7 @@
     "runtime/cache_daemon.cpp": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f",
     "process_route.hpp": "affe22d305d3c4b9b5c834d566f8a719d7216f828eef2acb202f4da1878fd0a3",
     "android_version_sync.hpp": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706",
-    "vendor_identity.hpp": "db61aaed40f40e1b30c41ab437be82a4ee96f032790441f253b630d5cf5b47d0",
+    "vendor_identity.hpp": "596bf1ec56ab7bd9f368cfe8a41684ee1470cf4b8b0af780deacde7cfa5d3302",
     "runtime/prepared-properties.hpp": "75ab593d2f878672765cde47eb37299a4815c45e690dad731ac97a75c6c48fa2",
     "build_identity.hpp": "21188ed5aa7928153705903ba7a02dcca8fc991b297400cc1c06996687549c55",
     "property_area.hpp": "a08cb752696bdef1c465325d313e6eca8b37057e0220a00153a2bde5ae6bd1ad",
@@ -34,7 +34,7 @@
     "runtime/auth_protocol.hpp": "089d436b45c6b9bf94c3cbf05e7a08c42b16dfb851294a0f528484f8b3be9b52",
     "compact_json.hpp": "5f864aa235bd9ad7b4a660e9f65a91abfe26bc9a1bd71660f5d67b4d5e9906ff",
     "runtime/cache_ipc.hpp": "71a491e23abce9e5112dbcdcc50c9d9ea07e9bd0d6bcae7b1d3870390e54525d",
-    "runtime/property-edit-plan-cache.hpp": "e52e763bcca745ba1a27518106e076eecf9119c2958eb5f25209932cc4202274"
+    "runtime/property-edit-plan-cache.hpp": "a59cb42803e7e9c0572ca2d9bcec1100801bcdcd7e30a8e0cf2ff87800455031"
   },
   "reviewed_changes": {
     "scope": "Retain accepted startup/Java and visible single-mount CPU fixes; reduce immutable CPU round trips and repeated decoded payload work. Timing acceptance remains pending.",
@@ -52,6 +52,7 @@
     "fuse_mount_activation_candidate": "Current installed 0.6.7 Release reproduces intermittent high timing at 2.573034/4.075000/2.306818/2.741176/2.573034. An owned-process on/off-CPU recording links four 10ms pre-mount sleeps to four matching blocked statfs calls. Send a private mounted notification after successful mount and wait for that event before polling the FUSE descriptor. Application acceptance remains a separate notification; worker cancellation, exact-owner exit, permissions and all 174 states remain enforced. Old lifecycle control fails six new assertions, candidate passes all 69 real-loop/protocol checks on Android; arm64 and armv7 fixtures compile with warnings as errors. Same-boot isolated production-class ABBA mount setup median is 11.682ms versus 2.2805ms, with ten accepted/rejected transactions preserving readback, cross-UID denial, helper reclamation and parent mountinfo. Full Release build and installed whole-application timing acceptance remain pending.",
     "signed_receipt_data_cache_candidate": "Two exact bounded decoded receipt generations with fresh signature/key and per-call size limits. Cache pure data only and copy returned claims. Nonblocking global lock avoids new TLS destructors; contention, inherited fork locks and oversized inputs retain independent parsing. Final real-Ed25519 Android fixture passes 182 checks; both ABI fixtures compile with warnings as errors. Same-boot ABBA warm root verification median 1999us to 139us; first samples and an 8257us RPC spike remain explicit. Complete configuration and 174-state references are preserved. Full Release build, installation and whole-application timing acceptance are pending.",
     "live_property_plan_cache_candidate": "Cache one bounded exact property-edit plan in the companion parent only. Key all consumed profile fields, live Android property generation, full property routing bytes, actual namespace and original PID. Recheck after copying; missing/invalid observations, size/count limits, concurrency and inherited locks retain independent original computation. Every signature, binding, live source registration and application property/CPU verification stays at its original boundary. Final Android real-cache fixture passes its generation, ownership, race, independent-data, limit, concurrency and fork checks; uncached control fails only repeated enumeration. Direct production-function comparison preserves all 174 CPU states and current configuration, with component timing separate from whole-application acceptance. No installed timing claim yet.",
-    "sys_default_off": "SYS opt-in defaults false even for older catalogs; preserve cpuinfo/properties and saved CPU sysfs data, skip CPU directory views and SoC sysfs mapping while disabled. Independent kernel continuation is on na and K60; this is temporary functional fallback, not Duck acceptance."
+    "sys_default_off": "SYS opt-in defaults false even for older catalogs; preserve cpuinfo/properties and saved CPU sysfs data, skip CPU directory views and SoC sysfs mapping while disabled. Independent kernel continuation is on na and K60; this is temporary functional fallback, not Duck acceptance.",
+    "vendor_keyword_config_candidate": "Add optional per-profile remove_property_keywords, with case-insensitive ASCII substring matching in source names or values. Omitted lists retain compatible Nubia defaults; explicit lists replace that keyword default, and empty lists disable it. Preserve all resolved assignments, matched target/user scope, model switch, other vendor rules and rollback. Include keyword presence and contents in the property-plan cache. Host selector and extracted production planner/verifier checks and PHP signed encrypted configuration round-trips pass. Full Release build, publication and device acceptance remain pending."
   }
 }

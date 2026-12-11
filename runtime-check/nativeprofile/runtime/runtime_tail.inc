@@ -1070,6 +1070,7 @@ public:
             original_.matched = false;
             original_.explicit_properties.clear();
             original_.remove_properties.clear();
+            original_.remove_property_keywords.reset();
             // Added scheme keys had no original prop_info record and must disappear on rollback.
             original_.properties.erase(std::remove_if(original_.properties.begin(), original_.properties.end(),
                 [](const auto &property) { return !__system_property_find(property.first.c_str()); }), original_.properties.end());

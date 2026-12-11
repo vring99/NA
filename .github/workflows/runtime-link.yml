@@ -67,6 +67,9 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
             runtime-check/nativeprofile/probe/redmagic-brand.cpp -o artifacts/vendor-keywords-host
           artifacts/vendor-keywords-host 2>&1 | tee artifacts/vendor-keywords-host.log
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/property-removal-host.cpp -o artifacts/vendor-keyword-config-host
+          artifacts/vendor-keyword-config-host 2>&1 | tee artifacts/vendor-keyword-config-host.log
       - name: Check signed receipt decoding and fork safety
         run: |
           set -o pipefail
@@ -93,6 +96,9 @@ jobs:
             "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -static-libstdc++ \
               -I runtime-check/nativeprofile runtime-check/nativeprofile/probe/redmagic-brand.cpp \
               -o "artifacts/vendor-keywords-$NA_VENDOR_TARGET"
+            "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -Wall -Wextra -Werror -static-libstdc++ \
+              -I runtime-check/nativeprofile runtime-check/nativeprofile/probe/property-removal-host.cpp \
+              -o "artifacts/vendor-keyword-config-$NA_VENDOR_TARGET"
           done
       - name: Check property-plan generations, contention and fork safety
         run: |

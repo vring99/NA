@@ -128,18 +128,26 @@ inline bool property_component(std::string_view key, std::string_view component)
     return false;
 }
 
-/** Match manufacturer keywords anywhere in a property name or value, folding ASCII case without allocations. */
+/** Match literal keywords anywhere in a name or value, folding both ASCII inputs without allocations. */
+template <typename Keywords>
+inline bool property_keywords_match(const Keywords &keywords, std::string_view key, std::string_view value = {}) {
+    for (const auto text : {key, value})
+        for (const std::string_view keyword : keywords)
+            if (!keyword.empty() &&
+                std::search(text.begin(), text.end(), keyword.begin(), keyword.end(),
+                /** Fold ASCII letters on both sides while leaving UTF-8 bytes unchanged. */
+                [](unsigned char actual, unsigned char expected) {
+                    return (actual >= 'A' && actual <= 'Z' ? actual - 'A' + 'a' : actual) ==
+                        (expected >= 'A' && expected <= 'Z' ? expected - 'A' + 'a' : expected);
+                }) != text.end()) return true;
+    return false;
+}
+
+/** Retain the default manufacturer keyword policy for profiles without a configured replacement list. */
 inline bool nubia_vendor_property(std::string_view key, std::string_view value = {}) {
     constexpr std::string_view keywords[] = {"nubia", "zte", "redmagic", "red magic", "red_magic", "red-magic",
         "mifavor", "mfv_", "红魔", "努比亚", "中兴"};
-    for (const auto text : {key, value})
-        for (const auto keyword : keywords)
-            if (std::search(text.begin(), text.end(), keyword.begin(), keyword.end(),
-                /** Fold ASCII letters while leaving UTF-8 bytes unchanged. */
-                [](unsigned char actual, unsigned char expected) {
-                    return (actual >= 'A' && actual <= 'Z' ? actual - 'A' + 'a' : actual) == expected;
-                }) != text.end()) return true;
-    return false;
+    return property_keywords_match(keywords, key, value);
 }
 
 /** Match bounded Xiaomi namespaces and observed MIUI feature names without matching unrelated words. */
@@ -175,15 +183,16 @@ inline bool configured_property_removal(const std::vector<std::string> &patterns
     return false;
 }
 
-/** Apply scheme removals then compatible vendor defaults, retaining every explicit assignment and rollback. */
+/** Apply configured literal/keyword removals before compatible vendor defaults; explicit assignments always win. */
 inline bool remove_vendor_property(const Profile &profile, const std::string &key, const std::string &value = {}) {
     if (!profile.matched || profile.explicit_properties.count(key)) return false;
     if (configured_property_removal(profile.remove_properties, key)) return true;
+    if (profile.remove_property_keywords && property_keywords_match(*profile.remove_property_keywords, key, value)) return true;
     const bool oplus = property_component(key, "oplus") || property_component(key, "oppo") || key == "ro.product.oppo_model";
     const bool vivo = property_component(key, "vivo") || key == "persist.sys.identifierid" || key.rfind("persist.sys.identifierid.", 0) == 0;
     return (oplus && vendor_policy(profile) == VendorPolicy::clear_oplus_identity) ||
         (vivo && vivo_policy(profile) == VivoPolicy::clear_vivo_identity) ||
-        (nubia_vendor_property(key, value) && nubia_policy(profile) == NubiaPolicy::clear_nubia_identity) ||
+        (!profile.remove_property_keywords && nubia_vendor_property(key, value) && nubia_policy(profile) == NubiaPolicy::clear_nubia_identity) ||
         ((xiaomi_property_name(key) || xiaomi_identity_value(key, value)) && xiaomi_policy(profile) == XiaomiPolicy::clear_xiaomi_identity);
 }
 
@@ -196,23 +205,25 @@ struct VendorRemovalPolicy {
     const XiaomiPolicy xiaomi;
     std::set<std::string, std::less<>> configured;
     const std::vector<std::string> removals;
+    const std::optional<std::vector<std::string>> keywords;
 
-    /** Snapshot this profile's assignments, removal rules and legacy decisions for exactly one traversal. */
+    /** Snapshot assignments, literal/keyword rules and legacy decisions for exactly one traversal. */
     explicit VendorRemovalPolicy(const Profile &profile)
         : matched(profile.matched), oplus(vendor_policy(profile)), vivo(vivo_policy(profile)), nubia(nubia_policy(profile)),
-          xiaomi(xiaomi_policy(profile)), removals(profile.remove_properties) {
+          xiaomi(xiaomi_policy(profile)), removals(profile.remove_properties), keywords(profile.remove_property_keywords) {
         configured.insert(profile.explicit_properties.begin(), profile.explicit_properties.end());
     }
 
-    /** Preserve explicit values and unmatched restoration views before scheme and cached legacy removals. */
+    /** Preserve explicit values and restoration views before configured rules and cached vendor defaults. */
     bool removes(std::string_view key, std::string_view value = {}) const {
         if (!matched || configured.find(key) != configured.end()) return false;
         if (configured_property_removal(removals, key)) return true;
+        if (keywords && property_keywords_match(*keywords, key, value)) return true;
         return (oplus == VendorPolicy::clear_oplus_identity &&
                 (property_component(key, "oplus") || property_component(key, "oppo") || key == "ro.product.oppo_model")) ||
             (vivo == VivoPolicy::clear_vivo_identity &&
                 (property_component(key, "vivo") || key == "persist.sys.identifierid" || key.rfind("persist.sys.identifierid.", 0) == 0)) ||
-            (nubia == NubiaPolicy::clear_nubia_identity &&
+            (!keywords && nubia == NubiaPolicy::clear_nubia_identity &&
                 nubia_vendor_property(key, value)) ||
             (xiaomi == XiaomiPolicy::clear_xiaomi_identity &&
                 (xiaomi_property_name(key) || xiaomi_identity_value(key, value)));

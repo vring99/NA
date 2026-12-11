@@ -222,7 +222,7 @@ bool private_property_routes(const std::string &contexts, const std::set<std::st
     return true;
 }
 
-/** Group assignments and configured/legacy removals by live mappings and app-readable contexts. */
+/** Group assignments and configured literal/keyword or legacy removals by live property mappings. */
 std::map<std::string, std::vector<Edit>> profile_edits(const nativeprofile::Profile &profile,
                                                    const std::vector<Mapping> &saved_mappings = {}) {
     std::vector<std::pair<const prop_info *, Edit>> pointers;
@@ -262,7 +262,8 @@ std::map<std::string, std::vector<Edit>> profile_edits(const nativeprofile::Prof
             else __android_log_print(ANDROID_LOG_WARN, kTag, "property_config_unresolved key=%s reason=context_unavailable", property.first.c_str());
         }
     }
-    if ((profile.matched && !profile.remove_properties.empty()) ||
+    if ((profile.matched && (!profile.remove_properties.empty() ||
+            (profile.remove_property_keywords && !profile.remove_property_keywords->empty()))) ||
         nativeprofile::vendor_policy(profile) == nativeprofile::VendorPolicy::clear_oplus_identity ||
         nativeprofile::vivo_policy(profile) == nativeprofile::VivoPolicy::clear_vivo_identity ||
         nativeprofile::nubia_policy(profile) == nativeprofile::NubiaPolicy::clear_nubia_identity ||

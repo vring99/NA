@@ -46,7 +46,7 @@ struct BusyMutex {
 };
 bool BusyMutex::busy = false;
 
-/** Exercise actual generation checks, ownership, independent returns, limits, contention and fork behavior. */
+/** Exercise generation and keyword-policy changes, ownership, bounds, contention and fork behavior. */
 int main() {
     nativeprofile::Profile profile;
     profile.matched = true; profile.key = "original";
@@ -76,6 +76,10 @@ int main() {
     profile.explicit_properties.clear(); expect_miss("explicit_property_precedence_changes_invalidate");
     std::reverse(profile.remove_properties.begin(), profile.remove_properties.end()); expect_miss("removal_order_changes_invalidate");
     profile.remove_properties.push_back("ro.new"); expect_miss("removal_rule_changes_invalidate");
+    profile.remove_property_keywords.emplace(); expect_miss("missing_to_empty_keywords_invalidates");
+    profile.remove_property_keywords->push_back("nubia"); expect_miss("keyword_rule_changes_invalidate");
+    profile.remove_property_keywords->front() = "custombrand"; expect_miss("keyword_value_changes_invalidate");
+    profile.remove_property_keywords.reset(); expect_miss("keywords_to_legacy_defaults_invalidates");
     profile.key = "another"; expect_miss("profile_identity_changes_invalidate");
     profile.matched = false; expect_miss("restoration_or_unmatched_profiles_do_not_reuse_matched_edits");
     profile.matched = true; expect_miss("returning_to_matched_profile_recomputes");

@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "c2e34d1387aff8f990719e9e82d4271013c8165a",
   "uncommittedCandidate": true,
-  "scope": "Replace per-property Nubia/RedMagic declarations with a shared case-insensitive manufacturer keyword matcher for property names and values. Selected explicit scheme properties, including empty values, retain priority; same-family, unmatched, disabled and identity-free behavior is preserved. No global Android property writes. Both phones were read only; 513 and 437 manufacturer fields replay against four production schemes with zero misses, but this is not real-app acceptance. Preserve default-off SYS, cpuinfo and existing authorization. Build both original Release ABIs and paired entry points. Exclude unrelated working-tree changes.",
+  "scope": "Add optional per-profile remove_property_keywords, matching literal source property names and values with ASCII case folding. Omission preserves compatible Nubia defaults; explicit lists replace that keyword default and empty lists disable it. Preserve resolved assignments including empty values, package/user/model scope, unrelated vendor defaults and rollback. Include keyword presence and contents in the live property-plan cache and update only the six changed runtime input hashes. Host selector 135 and actual extracted planner/verifier 30 checks pass; PHP validation and signed encrypted configuration round-trip pass. Captured 513+437 device fields replay against four current schemes in 7991 passing checks. Host tests are not device acceptance. Preserve default-off SYS and cpuinfo. Build the original paired Release ABIs; exclude unrelated worktree changes.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -114,8 +114,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 31764,
-      "sha256": "f0bc09e0dd7b4a58789d1b4a3badb432ee825c09b083010060e2dbfa5e0ac14a"
+      "bytes": 33228,
+      "sha256": "90b37bee3a5f6b390410a9ef38e61df2332670e61c3db35398921a6a6b96b9b7"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
@@ -294,14 +294,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime.cpp",
       "origin": "runtime/runtime.cpp",
-      "bytes": 49222,
-      "sha256": "fb2129f84cfdaeaf53c951437436492c88ecde7b08f7eec5bb43cbd82e13dc07"
+      "bytes": 49322,
+      "sha256": "eea9231426b2425c5340950a983afa1602e4ab36eeb5c733ad3559f6b8ca0137"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 80543,
-      "sha256": "e5ef001c051f981223d8c46d7d75c5eac685c9290de8b2e896f4db7eae16b4dc"
+      "bytes": 80599,
+      "sha256": "bfb21bddd40c9e3f3cd1a58e8507ec7b4ed6a02fe18840c5f9557cf91bc7d6fb"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -846,8 +846,8 @@
     {
       "path": "runtime-check/nativeprofile/vendor_identity.hpp",
       "origin": "vendor_identity.hpp",
-      "bytes": 14237,
-      "sha256": "669d9cf8b1146bc305c0f82626678d64ea54f1a1aba88ee5323066144b9a8412"
+      "bytes": 15066,
+      "sha256": "596bf1ec56ab7bd9f368cfe8a41684ee1470cf4b8b0af780deacde7cfa5d3302"
     },
     {
       "path": "runtime-check/nativeprofile/zygisk.hpp",
@@ -864,8 +864,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 7773,
-      "sha256": "8f7d2730623a24db15f10261925b179ca6d218bd3d4d01eeac86ed3eb4efcc1b"
+      "bytes": 8359,
+      "sha256": "7e7e91796af836581578093e08c0590d91e0598e3df547cde51968b4aa08c9ba"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 12443,
-      "sha256": "f33f89b6ea67e2f8f483040deff12543d61f6892950299a763578668fdc163af"
+      "bytes": 13096,
+      "sha256": "b89884b9a365090a2d134d46ca9e125b2488dcf19eff67c1c8006a5604dd6800"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -918,8 +918,8 @@
     {
       "path": "runtime-check/nativeprofile/backend_plan.hpp",
       "origin": "backend_plan.hpp",
-      "bytes": 1540,
-      "sha256": "98ccc1a9d24c43b036338c9903ec034b020f932715afceb3c350829f94b7a882"
+      "bytes": 1679,
+      "sha256": "64b6ff433cf50ddc3e91fc5c9a7762e727d3febf56cee7e27a96482dedc0fcd2"
     },
     {
       "path": "runtime-check/nativeprofile/build-runtime.ps1",
@@ -948,8 +948,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/property-edit-plan-cache.hpp",
       "origin": "runtime/property-edit-plan-cache.hpp",
-      "bytes": 5660,
-      "sha256": "e52e763bcca745ba1a27518106e076eecf9119c2958eb5f25209932cc4202274"
+      "bytes": 6095,
+      "sha256": "a59cb42803e7e9c0572ca2d9bcec1100801bcdcd7e30a8e0cf2ff87800455031"
     },
     {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",
@@ -1050,14 +1050,20 @@
     {
       "path": "runtime-check/nativeprofile/probe/property-edit-plan-cache-host.cpp",
       "origin": "probe/property-edit-plan-cache-host.cpp",
-      "bytes": 9903,
-      "sha256": "1b5de9212e7a788a4af5b9b8254c3faadfc468896034cd161ad4647768eef132"
+      "bytes": 10317,
+      "sha256": "86785bbfb5fd3454696c97347a9ea99b4d48b52a15caeb7acb03080906ed2be2"
     },
     {
       "path": "runtime-check/nativeprofile/probe/sys-switch-host.cpp",
       "origin": "probe/sys-switch-host.cpp",
       "bytes": 3880,
       "sha256": "862869e540916e5a0087f457e9fe36260b2b8f2767b7e8a0a3558d1c44b3d0ce"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/property-removal-host.cpp",
+      "origin": "probe/property-removal-host.cpp",
+      "bytes": 11003,
+      "sha256": "9e069c0c0fccce61d931258c2751abce4bdd1daae111d73d57c88f5a0ea8449e"
     },
     {
       "path": "runtime-check/nativeprofile/probe/redmagic-brand.cpp",
