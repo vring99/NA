@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 managed provider with unchanged CPU payload and full CFI",
+  "scope": "K60 provider compiler receipt directory ownership fix",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -104,8 +104,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-k60.sh"
     },
     "cpu-directory/cloud/k60-workflow.yml": {
-      "sha256": "9c0c87a17ab6e1590709e1d2005292f3f34ce99c411d695a42d58953abae3dcf",
-      "bytes": 3102,
+      "sha256": "30aa075bb546f3f31f0c6d04c1ada34dcef05baf986e77a341bc0115030c316c",
+      "bytes": 3140,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/k60-workflow.yml"
     },
     "cpu-directory/cloud/verify-kernel.py": {

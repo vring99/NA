@@ -19,7 +19,7 @@ jobs:
         run: |
           cd k60-directory
           sha256sum -c source-inputs.sha256
-          mkdir -p artifacts/android12-5.10 artifacts/file-view/android12-5.10
+          mkdir -p artifacts/android12-5.10 artifacts/file-view/android12-5.10 artifacts/cpu-provider/android12-5.10
           cp source-origin.json artifacts/
           git rev-parse HEAD > artifacts/cloud-commit.txt
       - name: Build using pinned 5.10 DDK with normal checks
