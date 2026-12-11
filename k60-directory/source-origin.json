@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 public exported VFS APIs and caller-checked SOURCE",
+  "scope": "K60 allocator and available file operations without missing imports",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
