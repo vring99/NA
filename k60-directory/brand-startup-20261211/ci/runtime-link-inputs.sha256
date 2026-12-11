@@ -141,7 +141,7 @@ e62bfdd5925b8afc7ad074720a5def9608e9eb920983f41682cb9669b8234407  k60-directory/
 a4885610655a822b25f377b037a784990416a303dc8c0c18aa9bcdf444291741  k60-directory/brand-startup-20261211/source/test-compact-json.py
 182e707c9e1c7affcbeb86158a3535a7b5d7f854300f76fa8fb288d78527f622  k60-directory/brand-startup-20261211/source/test-deferred-brand.py
 fb61857b48c8c9d238b04adac30b4b0f8cc57886796c93b0ecf53624c85977f1  k60-directory/brand-startup-20261211/source/test-initialization-channel.py
-af1fd7ffcca98b9c95418c3d5f18b4490060fbcb39c66d0a0e398e4534fad671  k60-directory/brand-startup-20261211/source/test-namespace-content-view.py
+20ddd5cf0273b071d9e0b3ea73391802c3de9002537c155e558c87bdacfafcdd  k60-directory/brand-startup-20261211/source/test-namespace-content-view.py
 0fbb0410ea2bc20096bbee501d849b99412d17269d3a039ab19fe6da20790dfb  k60-directory/brand-startup-20261211/source/test-parsed-snapshot-cache.py
 981ef3f6bea75787e0867a28af4e7194f55ac9b23e9bb1c38d04e5b41befb3c5  k60-directory/brand-startup-20261211/source/test-profile.cjs
 cf348d35594342264154b3af7a85397ba11e2eb100ab9b051fbfba813695cbab  k60-directory/brand-startup-20261211/source/test-property-context-overlay.py
@@ -333,4 +333,4 @@ f2fc285044dc813d840db3cca305af42b5447e7dd5d6ab4030304da040feff5f  k60-directory/
 5f96aa039bb82dd532207d38758ef9bdb767c92175f6596a57c808cd62635d93  k60-directory/brand-startup-20261211/source/worker-affinity.hpp
 f91340a574710748bc0eff1665563e4859f009ba095e6dab31eba7736e8aaea6  k60-directory/brand-startup-20261211/source/zygisk.hpp
 a0e9deb152c89dd3a2d52a803b0ca4215bedfb1f92b2f8c53592626667b815f8  .github/workflows/k60-brand-startup.yml
-50c6d657a5beeb845c04c1f6c08501841794ceed3565d2fde766ba17f0bf4894  k60-directory/brand-startup-20261211/ci/runtime-link-origin.json
+2d70f179efc11e97f276c24155eba76467bde427732c6ddbe502113bcb99115c  k60-directory/brand-startup-20261211/ci/runtime-link-origin.json

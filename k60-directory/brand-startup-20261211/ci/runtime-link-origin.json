@@ -722,8 +722,8 @@
     },
     {
       "path": "k60-directory/brand-startup-20261211/source/test-namespace-content-view.py",
-      "sha256": "af1fd7ffcca98b9c95418c3d5f18b4490060fbcb39c66d0a0e398e4534fad671",
-      "bytes": 10023
+      "sha256": "20ddd5cf0273b071d9e0b3ea73391802c3de9002537c155e558c87bdacfafcdd",
+      "bytes": 10028
     },
     {
       "path": "k60-directory/brand-startup-20261211/source/test-parsed-snapshot-cache.py",

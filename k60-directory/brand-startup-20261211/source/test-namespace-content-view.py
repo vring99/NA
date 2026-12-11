@@ -37,7 +37,7 @@ class NamespaceContentViewTest(unittest.TestCase):
         closing = source.index("\n        };", opening) + len("\n        };")
         route = source[opening:closing].replace("const auto enter = [&]", "const auto enter_route = [&]")
         # The mount decision is part of the actual worker call site, rather than duplicated in the fixture.
-        plan_start = source.find("        const bool cpu_sysfs_requested =")
+        plan_start = source.find("        const bool legacy_namespace_mounts =")
         if plan_start < 0:
             plan_start = source.find("        const bool namespace_mounts_required =")
         plan = source[plan_start:opening] if plan_start >= 0 else ""
@@ -120,12 +120,12 @@ int main() {
     check(!mount_calls&&!domain_calls,"failed setns makes no mount mutation");
     reset();fail_mount=true;check(run_route(true,true,true,false)==-13,"legacy isolation failure retained");
     check(!domain_calls,"failed legacy isolation never changes domain");
-    reset();check(run_route(true,true,true,true,true,true)>0,"CPU sysfs scope accepted");
-    check(namespace_calls==1&&cpu_parent_calls==1&&!mount_calls&&domain_calls==1,
-          "CPU tree confines propagation to staging and publication parents");
-    reset();check(run_route(false,false,true,true,true,true)>0,"CPU-only sysfs scope accepted");
-    check(namespace_calls==1&&cpu_parent_calls==1&&!mount_calls&&domain_calls==1,
-          "CPU-only tree avoids recursive root privatization");
+    reset();check(run_route(true,true,true,true,true,true)>0,"kernel CPU sysfs scope accepted");
+    check(!namespace_calls&&!cpu_parent_calls&&!mount_calls&&!domain_calls,
+          "kernel CPU tree adds no namespace or propagation mutation");
+    reset();check(run_route(false,false,true,true,true,true)>0,"kernel CPU-only sysfs scope accepted");
+    check(!namespace_calls&&!cpu_parent_calls&&!mount_calls&&!domain_calls,
+          "kernel CPU-only tree avoids staging and root privatization");
     reset();check(run_route(true,true,true,false,true,true)>0,"CPU tree with legacy proc accepted");
     check(namespace_calls==1&&mount_calls==1&&!cpu_parent_calls&&domain_calls==1,
           "legacy proc keeps its existing isolation scope");
@@ -138,11 +138,11 @@ int main() {
     reset();valid_owner=false;check(run_route(true,true,true,true,true,true)<0,"CPU tree rejects stale owner");
     check(!namespace_calls&&!mount_calls&&!cpu_parent_calls&&!domain_calls,
           "stale CPU tree owner makes no propagation change");
-    reset();fail_enter=true;check(run_route(true,true,true,true,true,true)==-12,"CPU tree retains setns failure");
+    reset();fail_enter=true;check(run_route(true,true,true,false,true,true)==-12,"legacy CPU retains setns failure");
     check(!mount_calls&&!cpu_parent_calls&&!domain_calls,"failed CPU tree entry makes no propagation change");
-    reset();fail_mount=true;check(run_route(true,true,true,true,true,true)==-13,"CPU parent preflight failure retained");
-    check(cpu_parent_calls==1&&!mount_calls&&!domain_calls,
-          "failed CPU parent isolation never falls back to root privatization");
+    reset();fail_mount=true;check(run_route(true,true,true,true,true,true)>0,"kernel CPU route needs no mount syscall");
+    check(!cpu_parent_calls&&!mount_calls&&!domain_calls,
+          "mount failure cannot trigger an unnecessary kernel CPU fallback");
     std::puts("PASS real worker routes: content views preserve mount propagation; legacy isolation and failure checks retained");
 }
 '''
