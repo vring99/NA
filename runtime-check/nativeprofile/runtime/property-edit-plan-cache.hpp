@@ -30,19 +30,22 @@ struct Generation {
 /** Retain only profile fields consumed by property editing; CPU and authorization state stay with their caller. */
 struct Key {
     bool matched;
+    bool grouped;
     std::string profile;
     std::vector<std::pair<std::string, std::string>> properties;
     std::set<std::string> explicit_properties;
     std::vector<std::string> removals;
     std::optional<std::vector<std::string>> keywords;
 
-    /** Own exact edits and removal policy, distinguishing missing, empty and nonempty keyword lists. */
-    explicit Key(const Profile &input) : matched(input.matched), profile(input.key), properties(input.properties),
+    /** Own resolved edits and group mode, distinguishing legacy defaults and missing or empty keyword lists. */
+    explicit Key(const Profile &input) : matched(input.matched), grouped(input.grouped_property_removal),
+        profile(input.key), properties(input.properties),
         explicit_properties(input.explicit_properties), removals(input.remove_properties), keywords(input.remove_property_keywords) {}
 
     /** Include every assignment and removal policy input when deciding whether a cached plan is reusable. */
     bool matches(const Profile &input) const {
-        return matched == input.matched && profile == input.key && properties == input.properties &&
+        return matched == input.matched && grouped == input.grouped_property_removal &&
+            profile == input.key && properties == input.properties &&
             explicit_properties == input.explicit_properties && removals == input.remove_properties &&
             keywords == input.remove_property_keywords;
     }
@@ -55,13 +58,13 @@ class Cache {
     Mutex mutex_;
     std::shared_ptr<const Entry> current_;
 
-    /** Bound retained profile keys and optional keywords even for standalone callers bypassing validation. */
+    /** Bound retained profile keys, including one resolved source group plus standalone keywords. */
     static bool bounded_profile(const Profile &profile) {
         size_t bytes = profile.key.size();
         constexpr size_t limit = 65536;
         if (bytes > limit || profile.properties.size() > 4096 || profile.explicit_properties.size() > 4096 ||
             profile.remove_properties.size() > 4096 ||
-            (profile.remove_property_keywords && profile.remove_property_keywords->size() > 64)) return false;
+            (profile.remove_property_keywords && profile.remove_property_keywords->size() > 2 * 64)) return false;
         /** Add one existing string without overflow or allocating an encoded copy. */
         const auto add = [&](const std::string &value) {
             if (value.size() > limit - bytes) return false;

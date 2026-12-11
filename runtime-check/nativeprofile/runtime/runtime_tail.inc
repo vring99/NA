@@ -1033,8 +1033,12 @@ class NativeProfile final : public zygisk::ModuleBase {
         return true;
     }
 public:
-    /** Retain initialization callbacks while the module library is loaded. */
-    void onLoad(zygisk::Api *api, JNIEnv *env) override { api_ = api; env_ = env; }
+    /** Cache original device identity before any application view, and retain module initialization callbacks. */
+    void onLoad(zygisk::Api *api, JNIEnv *env) override {
+        (void)nativeprofile::system_device_identity();
+        api_ = api;
+        env_ = env;
+    }
     /** Leave unmatched apps untouched after selection; probe CPU only when this process requests it. */
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
         const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
@@ -1071,6 +1075,7 @@ public:
             original_.explicit_properties.clear();
             original_.remove_properties.clear();
             original_.remove_property_keywords.reset();
+            original_.grouped_property_removal = false;
             // Added scheme keys had no original prop_info record and must disappear on rollback.
             original_.properties.erase(std::remove_if(original_.properties.begin(), original_.properties.end(),
                 [](const auto &property) { return !__system_property_find(property.first.c_str()); }), original_.properties.end());

@@ -80,6 +80,8 @@ int main() {
     profile.remove_property_keywords->push_back("nubia"); expect_miss("keyword_rule_changes_invalidate");
     profile.remove_property_keywords->front() = "custombrand"; expect_miss("keyword_value_changes_invalidate");
     profile.remove_property_keywords.reset(); expect_miss("keywords_to_legacy_defaults_invalidates");
+    profile.grouped_property_removal = true; expect_miss("group_mode_disables_legacy_defaults_and_invalidates");
+    profile.grouped_property_removal = false; expect_miss("returning_to_legacy_defaults_invalidates");
     profile.key = "another"; expect_miss("profile_identity_changes_invalidate");
     profile.matched = false; expect_miss("restoration_or_unmatched_profiles_do_not_reuse_matched_edits");
     profile.matched = true; expect_miss("returning_to_matched_profile_recomputes");

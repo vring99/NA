@@ -14,6 +14,29 @@
 #endif
 
 namespace nativeprofile {
+/** Keep the original device identity separate from the selected profile's replacement identity. */
+struct DeviceIdentity {
+    std::string brand;
+    std::string manufacturer;
+};
+
+/** Capture original read-only identity once, before any selected application property view is installed. */
+inline const DeviceIdentity &system_device_identity() {
+    /** Cache the source device rather than reading an application's later replacement values. */
+    static const DeviceIdentity identity = [] {
+        DeviceIdentity result;
+#ifdef __ANDROID__
+        char brand[PROP_VALUE_MAX] = {}, manufacturer[PROP_VALUE_MAX] = {};
+        __system_property_get("ro.product.brand", brand);
+        __system_property_get("ro.product.manufacturer", manufacturer);
+        result.brand = brand;
+        result.manufacturer = manufacturer;
+#endif
+        return result;
+    }();
+    return identity;
+}
+
 struct Profile {
     bool matched = false;
     bool sys_enabled = false;
@@ -31,6 +54,8 @@ struct Profile {
     std::vector<std::string> remove_properties;
     // Missing retains built-in Nubia keywords; an explicit list replaces them, and [] disables them.
     std::optional<std::vector<std::string>> remove_property_keywords;
+    // Grouped rules own vendor cleanup; active groups resolve into the existing removal vectors.
+    bool grouped_property_removal = false;
 };
 
 /** Request a private property transaction for assignments, literal rules or configured keyword rules. */
@@ -138,6 +163,84 @@ inline bool property_removal_pattern(const std::string &pattern) {
     return property_name(prefix ? pattern.substr(0, pattern.size() - 2) : pattern);
 }
 
+/** Validate shared group aliases, keywords and property rules without recognizing any fixed vendor names. */
+inline bool valid_property_removal_groups(const nlohmann::ordered_json &groups) {
+    if (!groups.is_object() || groups.size() > 16) return false;
+    for (auto group = groups.begin(); group != groups.end(); ++group) {
+        if (!identifier(group.key()) || !group->is_object() || !group->contains("brands")) return false;
+        for (auto field = group->begin(); field != group->end(); ++field) {
+            const bool patterns = field.key() == "properties";
+            if (field.key() != "brands" && field.key() != "keywords" && !patterns) return false;
+            if (!field->is_array() || field->size() > (patterns ? 512U : 64U)) return false;
+            for (const auto &value : *field)
+                if (!value.is_string() || (patterns ? !property_removal_pattern(value.get_ref<const std::string &>()) :
+                    !property_removal_keyword(value.get_ref<const std::string &>()))) return false;
+        }
+    }
+    return true;
+}
+
+/** Compare one nonempty identity to configured aliases without allocations or fixed vendor names. */
+inline bool property_removal_brand_matches(const std::string &value, const nlohmann::ordered_json &brands) {
+    if (value.empty()) return false;
+    for (const auto &alias : brands) {
+        const auto &name = alias.get_ref<const std::string &>();
+        if (name.size() == value.size() &&
+            std::equal(name.begin(), name.end(), value.begin(),
+            /** Preserve UTF-8 bytes while comparing ASCII letters without case. */
+            [](unsigned char actual, unsigned char expected) {
+                return (actual >= 'A' && actual <= 'Z' ? actual - 'A' + 'a' : actual) ==
+                    (expected >= 'A' && expected <= 'Z' ? expected - 'A' + 'a' : expected);
+            })) return true;
+    }
+    return false;
+}
+
+/** Locate only the source device's referenced group, preferring its actual brand over a manufacturer fallback. */
+inline const nlohmann::ordered_json *source_property_removal_group(const nlohmann::ordered_json &document,
+    const nlohmann::ordered_json &configured, const DeviceIdentity &source) {
+    if (!configured.contains("remove_property_groups")) return nullptr;
+    for (const auto *identity : {&source.brand, &source.manufacturer}) {
+        if (identity->empty()) continue;
+        for (const auto &reference : configured["remove_property_groups"]) {
+            const auto &group = document["property_removal_groups"][reference.get_ref<const std::string &>()];
+            if (property_removal_brand_matches(*identity, group["brands"])) return &group;
+        }
+    }
+    return nullptr;
+}
+
+/** Check whether the selected replacement identity belongs to the source device's group. */
+inline bool property_removal_group_is_own(const Profile &profile, const nlohmann::ordered_json &brands) {
+    for (const auto &property : profile.properties) {
+        if (property.first != "ro.product.brand" && property.first != "ro.product.manufacturer") continue;
+        if (property_removal_brand_matches(property.second, brands)) return true;
+    }
+    return false;
+}
+
+/** Resolve only the source group once; same-family replacements and unknown source identities add no automatic rules. */
+inline void resolve_property_removal_groups(Profile &profile, const nlohmann::ordered_json &document,
+    const nlohmann::ordered_json &configured, const DeviceIdentity &source = system_device_identity()) {
+    if (!configured.contains("remove_property_groups")) return;
+    profile.grouped_property_removal = true;
+    if (!profile.remove_property_keywords) profile.remove_property_keywords.emplace();
+    const auto *group = source_property_removal_group(document, configured, source);
+    if (!group || property_removal_group_is_own(profile, (*group)["brands"])) return;
+    std::set<std::string> patterns(profile.remove_properties.begin(), profile.remove_properties.end());
+    std::set<std::string> keywords(profile.remove_property_keywords->begin(), profile.remove_property_keywords->end());
+    if (group->contains("properties"))
+        for (const auto &pattern : (*group)["properties"]) {
+            const auto &value = pattern.get_ref<const std::string &>();
+            if (patterns.insert(value).second) profile.remove_properties.push_back(value);
+        }
+    if (group->contains("keywords"))
+        for (const auto &keyword : (*group)["keywords"]) {
+            const auto &value = keyword.get_ref<const std::string &>();
+            if (keywords.insert(value).second) profile.remove_property_keywords->push_back(value);
+        }
+}
+
 /** Read the system release before profile properties are applied; host callers supply it explicitly. */
 inline std::string system_android_version() {
 #ifdef __ANDROID__
@@ -231,7 +334,7 @@ inline void align_android_version(Profile &profile) {
     set_property(profile, "ro.build.version.release_or_preview_display", release);
 }
 
-/** Validate assignments, literal/keyword removals and templates without persisting device-specific values. */
+/** Validate assignments, referenced removal groups and legacy rules without persisting device-specific values. */
 inline bool valid_document(const nlohmann::ordered_json &document) {
     if (!document.is_object()) return false;
     const auto schema = document.find("schema"), enabled = document.find("enabled");
@@ -247,6 +350,8 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
     const auto gpu_enabled = document.find("gpu_enabled");
     if (gpu_enabled != document.end() && !gpu_enabled->is_boolean()) return false;
     if (profiles->size() > 64 || targets->size() > 512) return false;
+    const auto groups = document.find("property_removal_groups");
+    if (groups != document.end() && !valid_property_removal_groups(*groups)) return false;
     const std::set<std::string> fields = {"MODEL", "BRAND", "MANUFACTURER", "DEVICE", "BOARD", "HARDWARE", "PLATFORM", "PRODUCT", "FINGERPRINT",
         "SOC_MANUFACTURER", "SOC_MODEL", "GPU_MODEL", "GPU_VENDOR", "TYPE", "TAGS", "DISPLAY", "ID", "BOOTLOADER", "INCREMENTAL", "SECURITY_PATCH", "ANDROID_VERSION", "CODENAME",
         "VENDOR_BRAND", "VENDOR_DEVICE", "VENDOR_MANUFACTURER", "VENDOR_MODEL", "VENDOR_NAME", "VENDOR_FINGERPRINT",
@@ -276,6 +381,13 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
             if (!keywords->is_array() || keywords->size() > 64) return false;
             for (const auto &keyword : *keywords)
                 if (!keyword.is_string() || !property_removal_keyword(keyword.get_ref<const std::string &>())) return false;
+        }
+        const auto references = entry->find("remove_property_groups");
+        if (references != entry->end()) {
+            if (!references->is_array() || references->size() > 16) return false;
+            for (const auto &reference : *references)
+                if (!reference.is_string() || !identifier(reference.get_ref<const std::string &>()) ||
+                    groups == document.end() || !groups->contains(reference.get_ref<const std::string &>())) return false;
         }
         const auto gpu = entry->find("gpu");
         if (gpu != entry->end()) {
@@ -391,9 +503,9 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Resolve assignments, optional keyword policy and default-off SYS selection; explicit users and values win. */
+/** Resolve replacement identity, then select only the original device's cleanup group while retaining all existing gates. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
-                              const std::string &system_version = system_android_version()) {
+    const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     Profile result;
     if (!valid_document(document) || !document["enabled"].get<bool>()) return result;
     process.resize(process.find(':') == std::string::npos ? process.size() : process.find(':'));
@@ -516,6 +628,7 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
             if (seen.insert(value).second) result.remove_property_keywords->push_back(value);
         }
     }
+    resolve_property_removal_groups(result, document, configured, source);
     result.sys_enabled = sys_requested(document);
     if (profile_cpu_requested(document, configured, *selected)) {
         result.cpu_file = configured["cpu"].get<std::string>();
@@ -530,10 +643,10 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
     return result;
 }
 
-/** Retain the text entry point and the same validation, precedence, ordering and version defaults. */
+/** Retain the text entry point while forwarding the cached original device identity separately from replacement values. */
 inline Profile select_profile(const std::string &text, std::string process, int user,
-                              const std::string &system_version = system_android_version()) {
+    const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     const auto document = nlohmann::ordered_json::parse(text, nullptr, false);
-    return select_profile_document(document, std::move(process), user, system_version);
+    return select_profile_document(document, std::move(process), user, system_version, source);
 }
 } // namespace nativeprofile

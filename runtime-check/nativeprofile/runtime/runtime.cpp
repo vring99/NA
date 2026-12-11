@@ -222,7 +222,7 @@ bool private_property_routes(const std::string &contexts, const std::set<std::st
     return true;
 }
 
-/** Group assignments and configured literal/keyword or legacy removals by live property mappings. */
+/** Plan resolved source-group rules, bypassing other vendor decisions when grouped cleanup owns the view. */
 std::map<std::string, std::vector<Edit>> profile_edits(const nativeprofile::Profile &profile,
                                                    const std::vector<Mapping> &saved_mappings = {}) {
     std::vector<std::pair<const prop_info *, Edit>> pointers;
@@ -264,10 +264,11 @@ std::map<std::string, std::vector<Edit>> profile_edits(const nativeprofile::Prof
     }
     if ((profile.matched && (!profile.remove_properties.empty() ||
             (profile.remove_property_keywords && !profile.remove_property_keywords->empty()))) ||
-        nativeprofile::vendor_policy(profile) == nativeprofile::VendorPolicy::clear_oplus_identity ||
+        (!profile.grouped_property_removal &&
+        (nativeprofile::vendor_policy(profile) == nativeprofile::VendorPolicy::clear_oplus_identity ||
         nativeprofile::vivo_policy(profile) == nativeprofile::VivoPolicy::clear_vivo_identity ||
         nativeprofile::nubia_policy(profile) == nativeprofile::NubiaPolicy::clear_nubia_identity ||
-        nativeprofile::xiaomi_policy(profile) == nativeprofile::XiaomiPolicy::clear_xiaomi_identity) {
+        nativeprofile::xiaomi_policy(profile) == nativeprofile::XiaomiPolicy::clear_xiaomi_identity))) {
         struct Enumeration { nativeprofile::VendorRemovalPolicy policy; decltype(pointers) *pointers; }
             enumeration{nativeprofile::VendorRemovalPolicy(profile), &pointers};
         __system_property_foreach([](const prop_info *pi, void *cookie) {
@@ -295,8 +296,10 @@ std::map<std::string, std::vector<Edit>> profile_edits(const nativeprofile::Prof
     return result;
 }
 
-/** Require real bionic enumeration to agree with the private view before reporting initialization success. */
+/** Enumerate requested cleanup through bionic; an empty resolved group policy needs no property scan. */
 bool vendor_properties_match(const nativeprofile::Profile &profile) {
+    if (profile.grouped_property_removal && profile.remove_properties.empty() &&
+        (!profile.remove_property_keywords || profile.remove_property_keywords->empty())) return true;
     struct Verification { nativeprofile::VendorRemovalPolicy policy; size_t remaining = 0; }
         verification{nativeprofile::VendorRemovalPolicy(profile)};
     const int result = __system_property_foreach([](const prop_info *pi, void *cookie) {

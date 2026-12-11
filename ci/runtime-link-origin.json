@@ -3,7 +3,7 @@
   "owningBranch": "master-dev",
   "owningHead": "c2e34d1387aff8f990719e9e82d4271013c8165a",
   "uncommittedCandidate": true,
-  "scope": "Add optional per-profile remove_property_keywords, matching literal source property names and values with ASCII case folding. Omission preserves compatible Nubia defaults; explicit lists replace that keyword default and empty lists disable it. Preserve resolved assignments including empty values, package/user/model scope, unrelated vendor defaults and rollback. Include keyword presence and contents in the live property-plan cache and update only the six changed runtime input hashes. Host selector 135 and actual extracted planner/verifier 30 checks pass; PHP validation and signed encrypted configuration round-trip pass. Captured 513+437 device fields replay against four current schemes in 7991 passing checks. Host tests are not device acceptance. Preserve default-off SYS and cpuinfo. Build the original paired Release ABIs; exclude unrelated worktree changes.",
+  "scope": "Use configurable shared JSON manufacturer groups and at most one original-device group. Capture original brand/manufacturer before application views; prefer brand, use manufacturer only as fallback, and never add other manufacturer rules to per-property traversal. Skip automatic cleanup for same-family or unknown-source profiles, preserving assignments, standalone rules, target/user/model gates, rollback and effective-rule cache keys. 5756 selector/policy, 137 actual planner/verifier, 10 cache-key and 7 substituted-bionic identity-cache host checks pass, as do PHP signed payload round-trips and 15 CPU checks. Preserve default-off SYS, cpuinfo and the original paired Release build. Exclude collector and independent SYS research changes. Device acceptance is unverified.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -114,8 +114,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 33228,
-      "sha256": "90b37bee3a5f6b390410a9ef38e61df2332670e61c3db35398921a6a6b96b9b7"
+      "bytes": 39844,
+      "sha256": "7952c4570e81861f34a2d1d90a4a3e179dbc8fb32950b3b1785f546cedba8cc1"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
@@ -294,14 +294,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime.cpp",
       "origin": "runtime/runtime.cpp",
-      "bytes": 49322,
-      "sha256": "eea9231426b2425c5340950a983afa1602e4ab36eeb5c733ad3559f6b8ca0137"
+      "bytes": 49558,
+      "sha256": "7b95fa8d36cfb958990d6d0e59c49c8d1f0c4980a770f5e03935a05e073ad5bd"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 80599,
-      "sha256": "bfb21bddd40c9e3f3cd1a58e8507ec7b4ed6a02fe18840c5f9557cf91bc7d6fb"
+      "bytes": 80766,
+      "sha256": "aa9b51981add00d4134fe631f6904934d0f734f15f0ede98bfdd59916e65f0c7"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -846,8 +846,8 @@
     {
       "path": "runtime-check/nativeprofile/vendor_identity.hpp",
       "origin": "vendor_identity.hpp",
-      "bytes": 15066,
-      "sha256": "596bf1ec56ab7bd9f368cfe8a41684ee1470cf4b8b0af780deacde7cfa5d3302"
+      "bytes": 15576,
+      "sha256": "cbe02623a7b16b12321acdb1ca60b8ab553a9e918a8c042c922ccf52d5020639"
     },
     {
       "path": "runtime-check/nativeprofile/zygisk.hpp",
@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 13096,
-      "sha256": "b89884b9a365090a2d134d46ca9e125b2488dcf19eff67c1c8006a5604dd6800"
+      "bytes": 13913,
+      "sha256": "5f2230b3603075a792d648008b30bcef189ad7af3e7bd0b3029c82a5f97c1355"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -918,8 +918,8 @@
     {
       "path": "runtime-check/nativeprofile/backend_plan.hpp",
       "origin": "backend_plan.hpp",
-      "bytes": 1679,
-      "sha256": "64b6ff433cf50ddc3e91fc5c9a7762e727d3febf56cee7e27a96482dedc0fcd2"
+      "bytes": 2048,
+      "sha256": "e515f31c69acc661313efd270424025ad25cf5d948ecfb5b415020f263e905da"
     },
     {
       "path": "runtime-check/nativeprofile/build-runtime.ps1",
@@ -948,8 +948,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/property-edit-plan-cache.hpp",
       "origin": "runtime/property-edit-plan-cache.hpp",
-      "bytes": 6095,
-      "sha256": "a59cb42803e7e9c0572ca2d9bcec1100801bcdcd7e30a8e0cf2ff87800455031"
+      "bytes": 6222,
+      "sha256": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c"
     },
     {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",
@@ -1050,8 +1050,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/property-edit-plan-cache-host.cpp",
       "origin": "probe/property-edit-plan-cache-host.cpp",
-      "bytes": 10317,
-      "sha256": "86785bbfb5fd3454696c97347a9ea99b4d48b52a15caeb7acb03080906ed2be2"
+      "bytes": 10533,
+      "sha256": "ce5dc2a74d82bdb4dbf931532651ccc7d8a6f598f88fbaaf8342fce2eb28dc15"
     },
     {
       "path": "runtime-check/nativeprofile/probe/sys-switch-host.cpp",
@@ -1062,8 +1062,20 @@
     {
       "path": "runtime-check/nativeprofile/probe/property-removal-host.cpp",
       "origin": "probe/property-removal-host.cpp",
-      "bytes": 11003,
-      "sha256": "9e069c0c0fccce61d931258c2751abce4bdd1daae111d73d57c88f5a0ea8449e"
+      "bytes": 26463,
+      "sha256": "f27759d2110a79158b4933ac989f6ccbd3f9f8be091a0df0db66f7fe243ff610"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/property-removal-runtime-host.cpp",
+      "origin": "probe/property-removal-runtime-host.cpp",
+      "bytes": 17368,
+      "sha256": "9dfbad94e46767c2f3717d49ee82163d4b4b87062db019290ac7fa2d04916bc7"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-property-removal.py",
+      "origin": "test-property-removal.py",
+      "bytes": 17864,
+      "sha256": "34d5d2db1ee4dace6487964d8f3a64f163363555e20b35cbb678713014667226"
     },
     {
       "path": "runtime-check/nativeprofile/probe/redmagic-brand.cpp",
