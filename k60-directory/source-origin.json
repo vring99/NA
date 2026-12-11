@@ -3,11 +3,36 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "k60-file-view-host-owned-receipt-directory",
+  "scope": "K60 managed provider with unchanged CPU payload and full CFI",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
   "files": {
+    "cpu-provider/na_cpu_provider.c": {
+      "sha256": "b2a8edf83f8f8297b8236b06060d2e0d2f497779646242184802276381afcb55",
+      "bytes": 16601,
+      "source": "moudule-lib/nativeprofile/cpu-provider/na_cpu_provider.c"
+    },
+    "cpu-provider/Makefile": {
+      "sha256": "3746db2e96d40d4d196856babe26568181a296ae832888df919e4e7adf984360",
+      "bytes": 28,
+      "source": "moudule-lib/nativeprofile/cpu-provider/Makefile"
+    },
+    "cpu_provider_protocol.h": {
+      "sha256": "20f9dc82ae2e02efda8f537b51865c437182114e7bbdd8f0d8e18a598b7da9a2",
+      "bytes": 1302,
+      "source": "moudule-lib/nativeprofile/cpu_provider_protocol.h"
+    },
+    "cpu-directory/cloud/build-provider-k60.sh": {
+      "sha256": "5b4b20eca191da3758ba5bb7b5277afb1b3774bbf7811614f73b39865d9f84f7",
+      "bytes": 2840,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-provider-k60.sh"
+    },
+    "cpu-directory/cloud/verify-provider-k60.py": {
+      "sha256": "69c59ca1871c65bcb491a2043ed8aa424889dcebfa31757dfd27c8786db110ae",
+      "bytes": 2304,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/verify-provider-k60.py"
+    },
     "cpu-directory/model.h": {
       "sha256": "d74ed401d45c3eca421771ca37df2cc9368f1df0db2886fa7df758386778a3c6",
       "bytes": 2985,
@@ -79,8 +104,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-k60.sh"
     },
     "cpu-directory/cloud/k60-workflow.yml": {
-      "sha256": "17f715af769d05042c08962f9d2edf4efb1e582a8a03e4f923c3d012472efc27",
-      "bytes": 2421,
+      "sha256": "9c0c87a17ab6e1590709e1d2005292f3f34ce99c411d695a42d58953abae3dcf",
+      "bytes": 3102,
       "source": "moudule-lib/nativeprofile/cpu-directory/cloud/k60-workflow.yml"
     },
     "cpu-directory/cloud/verify-kernel.py": {
@@ -119,8 +144,8 @@
       "source": "moudule-lib/nativeprofile/file-view/cpu-path.h"
     },
     "cpu_artifacts.py": {
-      "sha256": "379b5612563164ba9431615bb3e478f635b7f3287caea6efd5465a79198872b9",
-      "bytes": 14874,
+      "sha256": "b55429137216c5ca48e327d3eba0593e233c54e2d97ab28284159e3b7032f821",
+      "bytes": 15039,
       "source": "moudule-lib/nativeprofile/cpu_artifacts.py"
     },
     "abi/kernel.config": {

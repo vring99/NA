@@ -185,11 +185,13 @@ def verify_build_tree(directory):
 
 
 def verify_cpu_payloads(read, names, signed_files=None):
-    """Check a directory or ZIP's full CPU matrix and transitive program-signature chain."""
+    """Check the complete CPU matrix or explicit K60 rebuild and its transitive program-signature chain."""
     prefix = 'cpu-provider/'
-    if json.loads(read(prefix + 'provenance.json')).get('protocol') == 'nativeprofile.install-control.build.v1':
+    metadata = json.loads(read(prefix + 'provenance.json'))
+    if metadata.get('protocol') == 'nativeprofile.install-control.build.v1':
         from install_control_artifacts import verify_group
-        return verify_group(read, names, 'cpu-provider', signed_files)
+        return verify_group(read, names, 'cpu-provider', signed_files,
+            lock_override=metadata if metadata.get('acceptance_protocol') == 'nativeprofile.cpu-provider.k60.v1' else None)
     expected_kos = {prefix + 'na_cpu_provider-' + kmi + '.ko' for kmi in KMIS}
     actual_kos = {name for name in names if name.startswith(prefix) and name.endswith('.ko')}
     require(actual_kos == expected_kos, 'full KMI matrix required')

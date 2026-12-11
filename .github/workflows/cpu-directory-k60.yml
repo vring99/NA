@@ -44,6 +44,17 @@ jobs:
         run: |
           python3 k60-directory/cpu-directory/cloud/verify-file-view-k60.py \
             --artifacts k60-directory/artifacts/file-view/android12-5.10
+      - name: Build optional managed CPU provider
+        run: |
+          docker run --rm --user 0 --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --env NA_DIRECTORY_SOURCE=/workspace/k60-directory \
+            ghcr.io/ylarod/ddk-min@sha256:272ada1e61c525116032246df2a790d1ccec1804b7a9e0b09203c5e650dcb78e \
+            /workspace/k60-directory/cpu-directory/cloud/build-provider-k60.sh
+      - name: Verify raw provider ELF, CRCs and classic CFI
+        run: |
+          python3 k60-directory/cpu-directory/cloud/verify-provider-k60.py \
+            --artifacts k60-directory/artifacts/cpu-provider/android12-5.10
       - name: Preserve complete build diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
