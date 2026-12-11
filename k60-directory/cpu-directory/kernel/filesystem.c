@@ -3,6 +3,7 @@
 #include <linux/err.h>
 #include <linux/capability.h>
 #include <linux/file.h>
+#include <linux/fdtable.h>
 #include <linux/fs.h>
 #include <linux/fs_context.h>
 #include <linux/idr.h>
@@ -31,6 +32,25 @@ static const struct inode_operations na_cpu_fs_source_operations;
 static const struct inode_operations na_cpu_fs_source_directory_operations;
 static const struct inode_operations na_cpu_fs_source_link_operations;
 static struct file *na_cpu_fs_source_open(struct inode *inode, const char *relative, int flags);
+
+/** Pin normal or O_PATH descriptors under the owning process's public fdtable lock. */
+static struct file *na_cpu_fs_pin_descriptor(int descriptor)
+{
+    struct files_struct *files = current->files;
+    struct fdtable *table;
+    struct file *file = NULL;
+    if (descriptor < 0)
+        return NULL;
+    spin_lock(&files->file_lock);
+    table = files_fdtable(files);
+    if ((unsigned int)descriptor < table->max_fds) {
+        file = rcu_dereference_raw(table->fd[descriptor]);
+        if (file)
+            get_file(file);
+    }
+    spin_unlock(&files->file_lock);
+    return file;
+}
 
 /** Acquire only a fully published immutable generation; the source reference is initialized before publication. */
 static const struct na_cpu_directory_tree *na_cpu_fs_tree(struct super_block *super)
@@ -821,7 +841,7 @@ int na_cpu_filesystem_attach_source(const struct na_cpu_directory_tree *tree, in
     int result;
     if (!tree)
         return -ENODATA;
-    root = fget(root_fd);
+    root = na_cpu_fs_pin_descriptor(root_fd);
     if (!root)
         return -EBADF;
     super = file_inode(root)->i_sb;
@@ -832,7 +852,7 @@ int na_cpu_filesystem_attach_source(const struct na_cpu_directory_tree *tree, in
     }
     snapshot = super->s_fs_info;
     if (source_fd >= 0) {
-        source = fget(source_fd);
+        source = na_cpu_fs_pin_descriptor(source_fd);
         if (!source) { result = -EBADF; goto done; }
         if (!S_ISDIR(file_inode(source)->i_mode) ||
             file_inode(source)->i_sb->s_magic != SYSFS_MAGIC) {

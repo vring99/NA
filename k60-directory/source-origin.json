@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 allocator and available file operations without missing imports",
+  "scope": "SOURCE pins O_PATH under existing public fdtable locking",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -59,8 +59,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.h"
     },
     "cpu-directory/kernel/filesystem.c": {
-      "sha256": "01e17f20b76d29a6d11d6631fe58f7da28adffb2a0ed9e1d0dbf33019025c096",
-      "bytes": 33153,
+      "sha256": "90f366c75c0a626c177cebb65d44f75bf1717f8f7e856fdc522536ae02ae7178",
+      "bytes": 33830,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/cloud/build-k60.sh": {
