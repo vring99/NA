@@ -11,6 +11,7 @@
 #include <linux/slab.h>
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
+#include <linux/version.h>
 #include "../model-protocol.h"
 #include "../transaction.h"
 #include "filesystem.h"
@@ -230,11 +231,21 @@ static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned
     struct na_cpu_model_status status;
     struct na_cpu_model_attach_tree attach;
     struct na_cpu_model_source_tree source_tree;
+    struct na_cpu_model_features features;
     long result = -ENOTTY;
     if (!na_cpu_model_admin())
         return -EPERM;
     mutex_lock(&session->lock);
     switch (command) {
+    case NA_CPU_MODEL_FEATURES:
+        memset(&features, 0, sizeof(features));
+        features.version = NA_CPU_MODEL_VERSION;
+        features.flags = NA_CPU_MODEL_FEATURE_SOURCE_TREE;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
+        features.flags |= NA_CPU_MODEL_FEATURE_OPEN_TREE;
+#endif
+        result = copy_to_user(argument, &features, sizeof(features)) ? -EFAULT : 0;
+        break;
     case NA_CPU_MODEL_BEGIN:
         result = value ? -EINVAL : na_cpu_directory_transaction_begin(session->transaction);
         break;
@@ -337,6 +348,7 @@ static int __init na_cpu_model_init(void)
     BUILD_BUG_ON(sizeof(struct na_cpu_model_status) != 32);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_attach_tree) != 16);
     BUILD_BUG_ON(sizeof(struct na_cpu_model_source_tree) != 16);
+    BUILD_BUG_ON(sizeof(struct na_cpu_model_features) != 16);
     result = na_cpu_filesystem_init();
     if (result)
         return result;

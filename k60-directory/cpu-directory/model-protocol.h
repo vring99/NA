@@ -56,6 +56,11 @@ struct na_cpu_model_source_tree {
     __s32 root_fd, source_fd;
     __u32 reserved;
 };
+struct na_cpu_model_features {
+    __u32 version, flags, reserved[2];
+};
+#define NA_CPU_MODEL_FEATURE_OPEN_TREE 1U
+#define NA_CPU_MODEL_FEATURE_SOURCE_TREE 2U
 
 /* This independent device does not bind a PID or route a system path. */
 #define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
@@ -73,4 +78,6 @@ struct na_cpu_model_source_tree {
 #define NA_CPU_MODEL_ATTACH_TREE _IOW(0xBD, 0x0B, struct na_cpu_model_attach_tree)
 /* Attach a live sysfs source directory; file access uses the actual caller, never the control's root credentials. */
 #define NA_CPU_MODEL_ATTACH_SOURCE_TREE _IOW(0xBD, 0x0C, struct na_cpu_model_source_tree)
+/* Report real available APIs, including kernels that support only normally mounted snapshot attachment. */
+#define NA_CPU_MODEL_FEATURES _IOR(0xBD, 0x0D, struct na_cpu_model_features)
 #endif

@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "SOURCE pins O_PATH under existing public fdtable locking",
+  "scope": "Report honest 5.10 mounted-tree capabilities",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -29,8 +29,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/transaction.c"
     },
     "cpu-directory/model-protocol.h": {
-      "sha256": "b6f927257848788ea0003ed57e5e0d5ccf973a653b2db2e039d363c7fc35e3b4",
-      "bytes": 2811,
+      "sha256": "6e4be2249b3cf77675bd67bae9b9d0157ae16021df0d21d92c46c666099faec3",
+      "bytes": 3162,
       "source": "moudule-lib/nativeprofile/cpu-directory/model-protocol.h"
     },
     "cpu-directory/kernel/Makefile": {
@@ -39,8 +39,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "8839fb84890b9321e5ec87cb7d1979fb156354399116f5214f872a94c67469f9",
-      "bytes": 14908,
+      "sha256": "f9be260a0fb01a6c813af4bd407204b59432c81ca1bee78e797f788e653392d6",
+      "bytes": 15455,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {
