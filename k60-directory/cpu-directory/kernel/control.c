@@ -225,7 +225,7 @@ static int na_cpu_model_release(struct inode *inode, struct file *file)
     return 0;
 }
 
-/** Serialize the fixed-width model ABI and explicit snapshot FD; no request selects a PID or redirects a system path. */
+/** Serialize fixed-width snapshot operations and root-authorized routing to a tree FD already owned by the exact target. */
 static long na_cpu_model_ioctl(struct file *file, unsigned int command, unsigned long value)
 {
     struct na_cpu_model_session *session = file->private_data;

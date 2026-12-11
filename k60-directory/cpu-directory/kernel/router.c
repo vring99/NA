@@ -2,9 +2,11 @@
 #include <linux/module.h>
 #include <linux/cred.h>
 #include <linux/fdtable.h>
+#include <linux/file.h>
 #include <linux/fs.h>
 #include <linux/hashtable.h>
 #include <linux/kprobes.h>
+#include <linux/magic.h>
 #include <linux/math64.h>
 #include <linux/mutex.h>
 #include <linux/ns_common.h>
@@ -164,9 +166,14 @@ int na_cpu_router_bind(const struct na_cpu_model_route *request, struct na_cpu_r
     if (target_tree != route->tree)
         goto failed;
     route->namespace_file = na_cpu_route_descriptor(current, request->namespace_fd);
-    if (!route->namespace_file || !proc_ns_file(route->namespace_file))
+    if (!route->namespace_file ||
+        file_inode(route->namespace_file)->i_sb->s_magic != NSFS_MAGIC ||
+        !S_ISREG(file_inode(route->namespace_file)->i_mode))
         goto failed;
-    route->space = route->namespace_file->private_data;
+    route->space = get_proc_ns(file_inode(route->namespace_file));
+    if (!route->space || !route->space->ops || !route->space->ops->get ||
+        !route->space->ops->put || route->space->inum != file_inode(route->namespace_file)->i_ino)
+        goto failed;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
     if (route->space->ns_type != CLONE_NEWNS)
 #else

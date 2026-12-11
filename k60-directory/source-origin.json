@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 caller-owned FD system-path router candidate",
+  "scope": "K60 normal nsfs validation and absolute-path router",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -39,8 +39,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "fb5ee24e9322aa98512082168213d5d82a1b6217142f9e531c62ac3aee66fe1c",
-      "bytes": 16456,
+      "sha256": "8b58fef19c4e67fbcf3814a033a73e1253cc372eee6b50b69fbedd8f154e6dd0",
+      "bytes": 16459,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {
@@ -64,8 +64,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/kernel/router.c": {
-      "sha256": "9b4bad94f3401fc7817a960c562935989c296ec7996df5d08ffe6426d8837333",
-      "bytes": 8782,
+      "sha256": "b530eaf98335b27c1367d5e4aade1840cd3a040655d2b8289d4de705cb9a72d2",
+      "bytes": 9133,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/router.c"
     },
     "cpu-directory/kernel/router.h": {
