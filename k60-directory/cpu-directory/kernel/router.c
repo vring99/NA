@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include <linux/module.h>
 #include <linux/cred.h>
+#include <linux/err.h>
 #include <linux/fdtable.h>
 #include <linux/file.h>
 #include <linux/fs.h>
@@ -153,7 +154,7 @@ static bool na_cpu_route_matches(const struct na_cpu_route *route)
     return matches;
 }
 
-/** Rebase copied absolute or native-directory-relative CPU names onto the caller's tree before normal VFS checks. */
+/** Rebase only a bound caller's valid copied CPU name; failed getname results retain their native VFS errno. */
 static int na_cpu_route_path(struct kprobe *probe, struct pt_regs *registers)
 {
     static const char prefix[] = "/sys/devices/system/cpu";
@@ -163,12 +164,14 @@ static int na_cpu_route_path(struct kprobe *probe, struct pt_regs *registers)
     const char *relative, *base;
     size_t length, base_length, capacity;
     bool scratch_locked = false;
-    if (!READ_ONCE(na_cpu_route_count) || !name || !name->name || !name->uptr || !name->name[0])
+    if (!READ_ONCE(na_cpu_route_count) || IS_ERR_OR_NULL(name))
         return 0;
     rcu_read_lock();
     hash_for_each_possible_rcu(na_cpu_routes, route, active, (unsigned long)current->group_leader) {
         if (!na_cpu_route_matches(route))
             continue;
+        if (!name->name || !name->uptr || !name->name[0])
+            break;
         raw_spin_lock(&na_cpu_route_scratch_lock);
         scratch_locked = true;
         scratch = &na_cpu_route_scratch;

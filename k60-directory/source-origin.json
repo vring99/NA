@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "K60 provider compiler receipt directory ownership fix",
+  "scope": "route6-ERR_PTR-filename-guard",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -89,8 +89,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
     },
     "cpu-directory/kernel/router.c": {
-      "sha256": "cb4cebcc2ef0ad3d28f0045780f980b5269585f990c461c37682437e387b3a53",
-      "bytes": 12666,
+      "sha256": "69fa6f32454f18747968194ea5bb91d39778be7050a4a0a0186997137591f014",
+      "bytes": 12728,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/router.c"
     },
     "cpu-directory/kernel/router.h": {
