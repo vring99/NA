@@ -858,14 +858,14 @@
     {
       "path": "tools/cloud-runtime-build.py",
       "origin": "tools/cloud-runtime-build.py",
-      "bytes": 8856,
-      "sha256": "3dd59fa11ed1f61c40feac303c5565d77359fa896966c9534452bdec1741f04f"
+      "bytes": 9009,
+      "sha256": "7b017c74eeaee97ac7000cf12e59f9f9b80a22a6d1d2309037796efa02f9cb90"
     },
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 8359,
-      "sha256": "7e7e91796af836581578093e08c0590d91e0598e3df547cde51968b4aa08c9ba"
+      "bytes": 9105,
+      "sha256": "c7de514490ed7c30a0dbbf9631b8b9ac87e64058b2c48d2ded48ce3d07d7878c"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -888,14 +888,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 3067,
-      "sha256": "ef07423b28c9595b56ab6b66800e8eb9dae6d8a289c2dd8ad9ff1516230cecb1"
+      "bytes": 3136,
+      "sha256": "3bc30315672bc99991ddb7d34e55f53b4dacf9e5d82b4cc1a31342e5aa0f8a1e"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 17101,
-      "sha256": "f46187abb28305f5057fc6a69317e03c52dfb2c50f6cd1ccd317efb835444172"
+      "bytes": 17309,
+      "sha256": "5f645092710fbf845f5d8239d28310138bddd3f6a8ec343d60ed2246684d6dc6"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -1016,6 +1016,18 @@
       "origin": "module/sepolicy.rule",
       "bytes": 6480,
       "sha256": "1545634a8f5758726e422e3776f28edd3e87fb58ef7507ba87f39de799c90db1"
+    },
+    {
+      "path": "runtime-check/nativeprofile/tools/cloud-runtime-link.yml",
+      "origin": "tools/cloud-runtime-link.yml",
+      "bytes": 9105,
+      "sha256": "c7de514490ed7c30a0dbbf9631b8b9ac87e64058b2c48d2ded48ce3d07d7878c"
+    },
+    {
+      "path": "runtime-check/nativeprofile/tools/cloud-runtime-build.py",
+      "origin": "tools/cloud-runtime-build.py",
+      "bytes": 9009,
+      "sha256": "7b017c74eeaee97ac7000cf12e59f9f9b80a22a6d1d2309037796efa02f9cb90"
     },
     {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",

@@ -1,0 +1,153 @@
+"""Build the real runtime on a Linux NDK runner; keep generated headers outside public inputs."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+
+def source_inputs(root):
+    """Select the same runtime and crypto sources as the existing owning build scripts."""
+    runtime = []
+    for name in ('runtime.cpp', 'auth.cpp', 'auth_device.cpp', 'auth_boot.cpp', 'cache_client.cpp', 'cache_daemon.cpp'):
+        reviewed = root / 'runtime' / name
+        runtime.append(reviewed if reviewed.is_file() else root / name)
+    crypto = [root / 'third_party/mbedtls/library' / (name + '.c')
+              for name in ('sha256', 'md5', 'md', 'platform_util', 'platform')]
+    crypto.extend(root / 'third_party/monocypher' / name
+                  for name in ('monocypher.c', 'monocypher-ed25519.c'))
+    for source in runtime + crypto + [root / 'auth_exports.map']:
+        if not source.is_file():
+            raise ValueError('Missing public build input: ' + str(source.relative_to(root)))
+    return runtime, crypto
+
+
+def private_headers():
+    """Consume only the two generated headers, without leaving their environment value for child processes."""
+    raw = os.environ.pop('NA_BUILD_HEADERS', '')
+    if not raw or len(raw) > 65536:
+        raise ValueError('Generated build headers are unavailable or oversized')
+    headers = json.loads(raw)
+    if not isinstance(headers, dict) or set(headers) != {'auth_build.hpp', 'config_key.hpp'}:
+        raise ValueError('Unexpected generated header set')
+    if any(not isinstance(value, str) or not value or len(value) > 16384 or '\0' in value
+           for value in headers.values()):
+        raise ValueError('Invalid generated header data')
+    return headers
+
+
+def redact(text, headers):
+    """Remove generated header lines and quoted values from diagnostics before storing or displaying them."""
+    needles = set()
+    for content in headers.values():
+        needles.update(line.strip() for line in content.splitlines() if len(line.strip()) >= 8)
+        needles.update(re.findall(r'"([^"\n]{8,})"', content))
+    for needle in sorted(needles, key=len, reverse=True):
+        text = text.replace(needle, '<private build header>')
+    return text
+
+
+def execute(command, log, headers):
+    """Run one build step, retain redacted diagnostics, and stop on a real compiler or linker error."""
+    result = subprocess.run([str(value) for value in command], capture_output=True, text=True,
+                            encoding='utf-8', errors='replace')
+    diagnostic = redact(result.stdout + result.stderr, headers)
+    log.write_text(diagnostic, encoding='utf-8')
+    if result.returncode:
+        print(diagnostic, flush=True)
+        raise RuntimeError('Build step failed: ' + log.name)
+
+
+def build(root, ndk, output, variant, headers):
+    """Link both actual runtime ABIs using original flags and temporary private-header storage."""
+    runtime, crypto = source_inputs(root)
+    toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
+    cc, cxx, ar = (toolchain / name for name in ('clang', 'clang++', 'llvm-ar'))
+    if not all(tool.is_file() for tool in (cc, cxx, ar)):
+        raise ValueError('The pinned Linux NDK toolchain is unavailable')
+    output.mkdir(parents=True, exist_ok=True)
+    records, tools = [], []
+    with tempfile.TemporaryDirectory(prefix='na-runtime-build-') as temporary:
+        private = Path(temporary)
+        for name, value in headers.items():
+            destination = private / name
+            destination.write_text(value, encoding='utf-8')
+            destination.chmod(0o600)
+        for abi, target, basename in (('arm64', 'aarch64-linux-android26', 'arm64-v8a.so'),
+                                      ('armv7', 'armv7a-linux-androideabi26', 'armeabi-v7a.so')):
+            objects = []
+            common = ['--target=' + target, '-O2', '-fPIC', '-fvisibility=hidden',
+                      '-ffunction-sections', '-fdata-sections', '-DMBEDTLS_CONFIG_FILE="auth_tls_config.h"',
+                      '-I', root, '-I', root / 'third_party/mbedtls/include',
+                      '-I', root / 'third_party/mbedtls/library', '-I', root / 'third_party/monocypher']
+            for source in crypto:
+                obj = private / (abi + '-' + source.stem + '.o')
+                execute([cc, '-std=c99', *common, '-c', source, '-o', obj],
+                        output / ('crypto-' + abi + '-' + source.stem + '.log'), headers)
+                objects.append(obj)
+            archive = private / ('libauthcrypto-' + abi + '.a')
+            execute([ar, 'rcs', archive, *objects], output / ('archive-' + abi + '.log'), headers)
+            library = output / basename
+            flags = ['-std=c++17', '-static-libstdc++', '-fno-exceptions', '-DJSON_NOEXCEPTION',
+                     '-I', private, '-I', root / 'runtime', '-Wl,--gc-sections',
+                     '-Wl,-z,relro,-z,now', '-Wl,--exclude-libs,ALL', '-Wl,--no-undefined', '-shared',
+                     '-Wl,--version-script=' + str(root / 'auth_exports.map'),
+                     '-DNATIVEPROFILE_DEBUG=' + ('1' if variant == 'debug' else '0')]
+            if abi == 'arm64':
+                flags.append('-Wl,-z,max-page-size=16384')
+            flags.extend(['-g1'] if variant == 'debug' else ['-flto=thin'])
+            execute([cxx, *common, *flags, '-o', library, *runtime, archive, '-llog', '-ldl'],
+                    output / ('runtime-' + abi + '-' + variant + '.log'), headers)
+            if variant == 'release':
+                execute([toolchain / 'llvm-strip', '--strip-unneeded', library],
+                        output / ('strip-' + abi + '.log'), headers)
+                # Release changes the local socket/build identity, so its two paired entry points must match.
+                helper_flags = ['-std=c++17', '-static-libstdc++', '-fno-exceptions', '-DJSON_NOEXCEPTION',
+                    '-I', private, '-I', root / 'runtime', '-Wl,--gc-sections', '-Wl,-z,relro,-z,now',
+                    '-Wl,--exclude-libs,ALL', '-flto=thin']
+                if abi == 'arm64':
+                    helper_flags.append('-Wl,-z,max-page-size=16384')
+                status_sources = [root / 'runtime' / name for name in (
+                    'status.cpp', 'auth.cpp', 'auth_device.cpp', 'cache_client.cpp')]
+                for role, sources, libraries in (
+                        ('status', status_sources, [archive]),
+                        ('boot', [root / 'auth_loader.cpp'], ['-ldl'])):
+                    destination = output / ('nativeprofile-' + role + '-' + abi)
+                    execute([cxx, *common, *helper_flags, '-o', destination, *sources, *libraries],
+                            output / (role + '-' + abi + '-' + variant + '.log'), headers)
+                    execute([toolchain / 'llvm-strip', '--strip-unneeded', destination],
+                            output / ('strip-' + role + '-' + abi + '.log'), headers)
+                    tools.append({'abi': abi, 'variant': variant, 'role': role, 'file': destination.name,
+                        'bytes': destination.stat().st_size, 'sha256': hashlib.sha256(destination.read_bytes()).hexdigest()})
+            records.append({'abi': abi, 'variant': variant, 'file': basename,
+                            'bytes': library.stat().st_size,
+                            'sha256': hashlib.sha256(library.read_bytes()).hexdigest()})
+            print('PASS linked runtime ABI=' + abi + ' variant=' + variant, flush=True)
+    (output / 'runtime-build.json').write_text(json.dumps({'libraries': records, 'tools': tools}, indent=2) + '\n', encoding='utf-8')
+    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in [*records, *tools]), encoding='utf-8')
+
+
+def main():
+    """Validate inputs locally with --check-inputs, or perform the authorized cloud build."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--ndk', type=Path)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--variant', choices=('debug', 'release'), default='debug')
+    parser.add_argument('--check-inputs', action='store_true')
+    args = parser.parse_args()
+    runtime, crypto = source_inputs(args.root)
+    if args.check_inputs:
+        print(json.dumps({'runtime': [str(p.relative_to(args.root)) for p in runtime],
+                          'crypto': [str(p.relative_to(args.root)) for p in crypto]}, indent=2))
+        return
+    if args.ndk is None or args.output is None:
+        parser.error('--ndk and --output are required for a cloud build')
+    build(args.root.resolve(), args.ndk.resolve(), args.output.resolve(), args.variant, private_headers())
+
+
+if __name__ == '__main__':
+    main()

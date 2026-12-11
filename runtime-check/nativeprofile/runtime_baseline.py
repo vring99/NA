@@ -24,6 +24,7 @@ REQUIRED_INPUTS = {
     'build-framework-compat.py', 'framework-compat/GenerateNotificationCompat.java',
     'framework-compat/dependencies.json', 'module/framework-compat.sh',
     'module/post-fs-data.sh', 'module/service.sh', 'module/customize.sh', 'module/sepolicy.rule',
+    'tools/cloud-runtime-link.yml', 'tools/cloud-runtime-build.py',
 }
 
 

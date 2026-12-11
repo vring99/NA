@@ -43,6 +43,8 @@ jobs:
         run: |
           set -o pipefail
           python3 runtime-check/nativeprofile/runtime_baseline.py 2>&1 | tee artifacts/runtime-baseline-test.log
+          node runtime-check/nativeprofile/test-profile.cjs g++ 2>&1 | tee artifacts/profile-version-test.log
+          bash -n runtime-check/nativeprofile/module/framework-compat.sh
           if [ -f runtime-check/nativeprofile/test-startup-property-contract.py ]; then
             python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
             python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
@@ -89,6 +91,12 @@ jobs:
           test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
           "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version > artifacts/compiler.txt
+      - name: Build the device-local notification definition generator
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0'
+          python3 runtime-check/nativeprofile/build-framework-compat.py \
+            --sdk "$ANDROID_HOME" --jdk "$JAVA_HOME_17_X64" \
+            --output artifacts/nativeprofile-framework-compiler.jar
       - name: Compile manufacturer keyword checks for both Android ABIs
         run: |
           NA_VENDOR_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"

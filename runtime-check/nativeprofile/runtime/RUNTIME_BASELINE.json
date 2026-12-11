@@ -46,7 +46,9 @@
     "module/post-fs-data.sh": "e5e48137925f97fa998ab8f0579f34c2a2138ff5e1d4f6038d44bf379665b3f7",
     "module/service.sh": "8710927e3622d8530fd07203de6cf9a29594bcf04a31286e2e30bf648246ee72",
     "module/customize.sh": "70ace6c8f44f0571631ccf9c36761c42cef2e9454d1417b0b4cbdb63491555d6",
-    "module/sepolicy.rule": "1545634a8f5758726e422e3776f28edd3e87fb58ef7507ba87f39de799c90db1"
+    "module/sepolicy.rule": "1545634a8f5758726e422e3776f28edd3e87fb58ef7507ba87f39de799c90db1",
+    "tools/cloud-runtime-link.yml": "c7de514490ed7c30a0dbbf9631b8b9ac87e64058b2c48d2ded48ce3d07d7878c",
+    "tools/cloud-runtime-build.py": "7b017c74eeaee97ac7000cf12e59f9f9b80a22a6d1d2309037796efa02f9cb90"
   },
   "reviewed_changes": {
     "android17_sdk_candidate": "Map Android 17 to API 37 through the existing production selector and Java setter path, including .0 and .0.0 aliases. The NX729J ordinary app shows iQOO 15T but Java SDK 35 versus native/callback/child SDK 37. New production selector/JNI regressions fail before this mapping and pass after it, including an original SDK 35 and explicit target SDK 37. Preserve unknown releases, optional fields, resource preview offsets, initial device SDK and existing CPU/SYS/GPU settings. Full module device acceptance remains pending.",
