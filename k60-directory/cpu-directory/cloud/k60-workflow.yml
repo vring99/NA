@@ -1,0 +1,43 @@
+name: K60 CPU directory backend
+run-name: K60 5.10 directory backend from na snapshot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: na-k60-directory
+  cancel-in-progress: false
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify scoped source snapshot
+        run: |
+          cd k60-directory
+          sha256sum -c source-inputs.sha256
+          mkdir -p artifacts/android12-5.10
+          cp source-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Build using pinned 5.10 DDK with normal checks
+        run: |
+          docker run --rm --user 0 --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --env NA_DIRECTORY_SOURCE=/workspace/k60-directory \
+            ghcr.io/ylarod/ddk-min@sha256:272ada1e61c525116032246df2a790d1ccec1804b7a9e0b09203c5e650dcb78e \
+            /workspace/k60-directory/cpu-directory/cloud/build-k60.sh
+      - name: Verify raw ELF, all import CRCs and CFI
+        run: |
+          python3 k60-directory/cpu-directory/cloud/verify-kernel.py \
+            --kmi android12-5.10 --artifacts k60-directory/artifacts/android12-5.10
+      - name: Preserve complete build diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-k60-directory-${{ github.run_number }}
+          path: k60-directory/artifacts/
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "source_branch": "na",
+  "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
+  "state": "allowlisted working-tree snapshot",
+  "scope": "5.10 baseline before SOURCE delegation",
+  "seccomp_used": false,
+  "production_integrated": false,
+  "duck_acceptance": false,
+  "files": {
+    "cpu-directory/model.h": {
+      "sha256": "d74ed401d45c3eca421771ca37df2cc9368f1df0db2886fa7df758386778a3c6",
+      "bytes": 2985,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model.h"
+    },
+    "cpu-directory/model.c": {
+      "sha256": "8a5aa231a17828f224958a37784b7490e7bb891a2279fa75d763cccd7863db05",
+      "bytes": 18889,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model.c"
+    },
+    "cpu-directory/transaction.h": {
+      "sha256": "57e592e0b73759cd0ea10376c9fe163dc70be8933751260f29cb3dd0c469ec0b",
+      "bytes": 2745,
+      "source": "moudule-lib/nativeprofile/cpu-directory/transaction.h"
+    },
+    "cpu-directory/transaction.c": {
+      "sha256": "8f55e3dbff77e5954c0feab082578355d25364834e97b3a807c1d4fcc2616672",
+      "bytes": 8248,
+      "source": "moudule-lib/nativeprofile/cpu-directory/transaction.c"
+    },
+    "cpu-directory/model-protocol.h": {
+      "sha256": "76496657b589f9872736ba1f4742756b105e88db5e2087fa7ba68c587c5df40b",
+      "bytes": 2490,
+      "source": "moudule-lib/nativeprofile/cpu-directory/model-protocol.h"
+    },
+    "cpu-directory/kernel/Makefile": {
+      "sha256": "1b2536b3991b845664720345fb73c2f004a1bc8efd97c341ed04687886585ddd",
+      "bytes": 119,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
+    },
+    "cpu-directory/kernel/control.c": {
+      "sha256": "955ce1ccf35e92c597b547abd54786d7ffcfe9d0e5c660390868dfdfd482459c",
+      "bytes": 14235,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
+    },
+    "cpu-directory/kernel/model-core.c": {
+      "sha256": "b9a0c83be62aa03ce01ae15bab59a05d0a422114a2d76498791e2ae98a454a84",
+      "bytes": 152,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/model-core.c"
+    },
+    "cpu-directory/kernel/transaction-core.c": {
+      "sha256": "ba260117d6a8646ffc062c66b4ad17c71288f286b81bc4a2b180dc47f2cd79da",
+      "bytes": 162,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/transaction-core.c"
+    },
+    "cpu-directory/kernel/filesystem.h": {
+      "sha256": "709b5270c1dc95935e76255aea58cce2c299ce3b39392b9462242ffea928071e",
+      "bytes": 863,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.h"
+    },
+    "cpu-directory/kernel/filesystem.c": {
+      "sha256": "9fb1b7db0d7e43520a23236de6b6aa60307c08c65ec766f8fcc2ad3ede028111",
+      "bytes": 11027,
+      "source": "moudule-lib/nativeprofile/cpu-directory/kernel/filesystem.c"
+    },
+    "cpu-directory/cloud/build-k60.sh": {
+      "sha256": "b697ce13d3db3b56df3e10027b018569289cc799f9e3575bb7e5b853d4bb51a3",
+      "bytes": 2610,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/build-k60.sh"
+    },
+    "cpu-directory/cloud/k60-workflow.yml": {
+      "sha256": "240cac520117bf2e98967a8ac153bdf8933a38c115d3c23fbaa912f9e5a0c65e",
+      "bytes": 1689,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/k60-workflow.yml"
+    },
+    "cpu-directory/cloud/verify-kernel.py": {
+      "sha256": "e7edf1f4056fe38c604e50f57f3172bdc0429b946ac5a59e8e0f841607fe38c7",
+      "bytes": 3404,
+      "source": "moudule-lib/nativeprofile/cpu-directory/cloud/verify-kernel.py"
+    },
+    "cpu_artifacts.py": {
+      "sha256": "379b5612563164ba9431615bb3e478f635b7f3287caea6efd5465a79198872b9",
+      "bytes": 14874,
+      "source": "moudule-lib/nativeprofile/cpu_artifacts.py"
+    },
+    "abi/kernel.config": {
+      "sha256": "4dbc898a0f26407c7c4b0fc9ac7f8d4c65903387579157f60838ac648dd32bfd",
+      "bytes": 181294,
+      "source": "moudule-lib/nativeprofile/module/file-view/source/builds/android12-5.10/kernel.config"
+    },
+    "abi/Module.symvers": {
+      "sha256": "26dccaf975765b70355d18d22e16f60148607137a51fa10c46f3df67cfbea049",
+      "bytes": 881412,
+      "source": "moudule-lib/nativeprofile/module/file-view/source/builds/android12-5.10/Module.symvers"
+    },
+    "abi/modpost.c": {
+      "sha256": "9d976d8e7c2b5a64d7cdf0c6e5dbc2e78b1ecebcb3b9fd1b1ad86e2d1595e7a1",
+      "bytes": 71149,
+      "source": "moudule-lib/nativeprofile/module/file-view/source/builds/android12-5.10/modpost.c"
+    }
+  }
+}
