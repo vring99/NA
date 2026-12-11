@@ -3,7 +3,7 @@
   "source_branch": "na",
   "source_head": "38f9dceed0b99452138481bd93c9a2c7e12f1a43",
   "state": "allowlisted working-tree snapshot",
-  "scope": "5.10 baseline before SOURCE delegation",
+  "scope": "5.10 baseline with required allocation headers",
   "seccomp_used": false,
   "production_integrated": false,
   "duck_acceptance": false,
@@ -14,8 +14,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/model.h"
     },
     "cpu-directory/model.c": {
-      "sha256": "8a5aa231a17828f224958a37784b7490e7bb891a2279fa75d763cccd7863db05",
-      "bytes": 18889,
+      "sha256": "218cfd3a3118b90ce213945c0e01c3edf58621ff8b175553dfeaa7a109564d6d",
+      "bytes": 18912,
       "source": "moudule-lib/nativeprofile/cpu-directory/model.c"
     },
     "cpu-directory/transaction.h": {
@@ -24,8 +24,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/transaction.h"
     },
     "cpu-directory/transaction.c": {
-      "sha256": "8f55e3dbff77e5954c0feab082578355d25364834e97b3a807c1d4fcc2616672",
-      "bytes": 8248,
+      "sha256": "7a65c2ac6949da2b7f6543e9ac7b41bb162a90ab93e94df1d99ccedaee8e85d4",
+      "bytes": 8271,
       "source": "moudule-lib/nativeprofile/cpu-directory/transaction.c"
     },
     "cpu-directory/model-protocol.h": {
@@ -39,8 +39,8 @@
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/Makefile"
     },
     "cpu-directory/kernel/control.c": {
-      "sha256": "955ce1ccf35e92c597b547abd54786d7ffcfe9d0e5c660390868dfdfd482459c",
-      "bytes": 14235,
+      "sha256": "5c5b33df9fce7d115cdb00be7c023a469bd07de48a3d87b08cb853b8289eb420",
+      "bytes": 14258,
       "source": "moudule-lib/nativeprofile/cpu-directory/kernel/control.c"
     },
     "cpu-directory/kernel/model-core.c": {

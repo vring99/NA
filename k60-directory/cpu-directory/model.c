@@ -2,6 +2,7 @@
 #include "model.h"
 #ifdef __KERNEL__
 #include <linux/errno.h>
+#include <linux/mm.h>
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/vmalloc.h>
