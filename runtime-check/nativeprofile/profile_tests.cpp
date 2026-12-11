@@ -103,7 +103,8 @@ int android_sdk_alignment(const std::string &text) {
     for (const auto &example : std::vector<std::pair<std::string, std::string>>{
         {"8", "26"}, {"8.0.0", "26"}, {"8.1", "27"}, {"8.1.0", "27"},
         {"9", "28"}, {"10", "29"}, {"11", "30"}, {"12", "31"}, {"12.1", "32"},
-        {"13", "33"}, {"14", "34"}, {"15", "35"}, {"15.0.0", "35"}, {"16", "36"}
+        {"13", "33"}, {"14", "34"}, {"15", "35"}, {"15.0.0", "35"}, {"16", "36"},
+        {"17", "37"}, {"17.0", "37"}, {"17.0.0", "37"}
     }) {
         device["ANDROID_VERSION"] = example.first;
         const auto profile = nativeprofile::select_profile(document.dump(), "dev.demo.app", 0, "16");
@@ -116,7 +117,7 @@ int android_sdk_alignment(const std::string &text) {
         errors += expect_absent(nativeprofile::select_profile(document.dump(), "dev.demo.app", 10, "16"), "ro.build.version.sdk");
         if (nativeprofile::select_profile(document.dump(), "dev.other.app", 0, "16").matched) ++errors;
     }
-    for (const char *version : {"", "OpenHarmony-6.1.1.125", "17", "15preview", "15.1", "999999999999999999999"}) {
+    for (const char *version : {"", "OpenHarmony-6.1.1.125", "18", "15preview", "15.1", "999999999999999999999"}) {
         device["ANDROID_VERSION"] = version;
         const auto profile = nativeprofile::select_profile(document.dump(), "dev.demo.app", 0, "16");
         if (!profile.matched) ++errors;

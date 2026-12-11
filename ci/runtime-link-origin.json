@@ -894,8 +894,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 13913,
-      "sha256": "5f2230b3603075a792d648008b30bcef189ad7af3e7bd0b3029c82a5f97c1355"
+      "bytes": 14471,
+      "sha256": "e72bc9a8b330f34e268b7bbcc59b138b049d4721d94a4de53c484fbfe9d7b8c7"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
@@ -1094,6 +1094,24 @@
       "origin": "probe/redmagic-brand.cpp",
       "bytes": 10830,
       "sha256": "96e95736922f799de2138fae1ab9709a80d693dc19604ee67024c53f4595e02c"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-profile.cjs",
+      "origin": "test-profile.cjs",
+      "bytes": 2949,
+      "sha256": "2912e4d3e59848e7fb1cb3017dfbd943120ed8e6a981a460b4965a612e4606f8"
+    },
+    {
+      "path": "runtime-check/nativeprofile/profile_tests.cpp",
+      "origin": "profile_tests.cpp",
+      "bytes": 22102,
+      "sha256": "af6409815b9575831e81b7d002a0127743a9913df7903d8f7099695f8b0ecb4f"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/build-version-host.cpp",
+      "origin": "probe/build-version-host.cpp",
+      "bytes": 8334,
+      "sha256": "ef38c6d516f9baf6beeb9e99d41ad50ec38058f4a29417e48c855ae47e090419"
     }
   ]
 }

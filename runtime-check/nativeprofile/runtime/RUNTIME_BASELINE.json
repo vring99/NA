@@ -1,6 +1,6 @@
 {
   "release": "0.5.95",
-  "revision": "0.6.7-signed-receipt-data-cache-candidate",
+  "revision": "0.6.9-redmagic8-iq-android17-sdk-candidate",
   "package_sha256": "17dcd12156be40df77e2c1ec566a2b04d9e55b5360974dfd0e31738d3bfacb37",
   "gpu_supported": false,
   "files": {
@@ -9,7 +9,7 @@
     "runtime/file-view.hpp": "97a81cb8a7e9ce2b4a3b9781e27df510df7bfbae47680f22e76d5daea019b001",
     "runtime/sysfs-identity.hpp": "41d5c818e60ad6d721950d094faabb049f63a5f8aec54062b02b8274583d86f9",
     "runtime/status.cpp": "601d171b7b7c77ed5be3c9d28ab32105bab7e707e8dc2b505670cb9f2cd5dae8",
-    "profile.hpp": "7952c4570e81861f34a2d1d90a4a3e179dbc8fb32950b3b1785f546cedba8cc1",
+    "profile.hpp": "245b7837bfe443c14128493a393eed581714363b9d5c7105ac845b86b2943a49",
     "backend_plan.hpp": "e515f31c69acc661313efd270424025ad25cf5d948ecfb5b415020f263e905da",
     "build-runtime.ps1": "ba81050b50ccb58bbb1eaf4cb842106b72b666cdaaa561dd2aeb1b79987250eb",
     "build-apps.ps1": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
@@ -37,6 +37,7 @@
     "runtime/property-edit-plan-cache.hpp": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c"
   },
   "reviewed_changes": {
+    "android17_sdk_candidate": "Map Android 17 to API 37 through the existing production selector and Java setter path, including .0 and .0.0 aliases. The NX729J ordinary app shows iQOO 15T but Java SDK 35 versus native/callback/child SDK 37. New production selector/JNI regressions fail before this mapping and pass after it, including an original SDK 35 and explicit target SDK 37. Preserve unknown releases, optional fields, resource preview offsets, initial device SDK and existing CPU/SYS/GPU settings. Full module device acceptance remains pending.",
     "scope": "Retain accepted startup/Java and visible single-mount CPU fixes; reduce immutable CPU round trips and repeated decoded payload work. Timing acceptance remains pending.",
     "compatibility": "Fresh peer, device binding, signed program, ciphertext fingerprints and target/user isolation remain enforced. Lower-source reads stay live and checked; no detector or threshold edits and no GPU support.",
     "limitations": "0.6.7 Java acceptance covers nine detector fields. CPU directory mount and timing remain unresolved. Pending performance patch has 32 host transaction invariants and 30 isolated device state/initialization checks, but its 0.6.8 build was never installed. Legacy auth fixtures are missing and not counted as passed.",
