@@ -1,9 +1,9 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master-dev",
-  "owningHead": "8fc97dbbae20e664f2b7e465e03ba8b20639ed87",
+  "owningHead": "c2e34d1387aff8f990719e9e82d4271013c8165a",
   "uncommittedCandidate": true,
-  "scope": "Add default-off global sys_enabled, including old catalogs without it. Preserve cpuinfo, model properties, CPU backend ownership and saved SYS data. Gate both CPU directory views and SoC sysfs mapping at the production selector. This is a temporary functional fallback; independent na branch handles kernel directory work and K60 acceptance. No seccomp, no unfinished kernel candidate, no device installation or reboot in this release.",
+  "scope": "Replace per-property Nubia/RedMagic declarations with a shared case-insensitive manufacturer keyword matcher for property names and values. Selected explicit scheme properties, including empty values, retain priority; same-family, unmatched, disabled and identity-free behavior is preserved. No global Android property writes. Both phones were read only; 513 and 437 manufacturer fields replay against four production schemes with zero misses, but this is not real-app acceptance. Preserve default-off SYS, cpuinfo and existing authorization. Build both original Release ABIs and paired entry points. Exclude unrelated working-tree changes.",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
@@ -24,8 +24,8 @@
     {
       "path": "runtime-check/nativeprofile/auth_tls_config.h",
       "origin": "auth_tls_config.h",
-      "bytes": 411,
-      "sha256": "6385c7ed6faf4a0fd00b53db802d8976ff8ef4aa2377aa211038cfd6064ef2cd"
+      "bytes": 401,
+      "sha256": "ddfeea5c5a3b8630b14a34d46e742f99c9642d4cfcb0b12920069b51a7f3dedf"
     },
     {
       "path": "runtime-check/nativeprofile/build_identity.hpp",
@@ -36,20 +36,20 @@
     {
       "path": "runtime-check/nativeprofile/cpu_data.hpp",
       "origin": "cpu_data.hpp",
-      "bytes": 586,
-      "sha256": "d9cc45994d80d8021afc053d30b2239344d902be66b78b88e2911dd943742d4f"
+      "bytes": 575,
+      "sha256": "301f66e7995171be78f370b692f2d00ab09c7308eb8b5e4dd4ec15e919e5b932"
     },
     {
       "path": "runtime-check/nativeprofile/cpu_memory.hpp",
       "origin": "cpu_memory.hpp",
-      "bytes": 1791,
-      "sha256": "2bb49ab175cbe2f9429bc9ceaf9ef6766a68d3e693164addff3a1729fdf9cae6"
+      "bytes": 1750,
+      "sha256": "19c97304e66bfadf5f7ec7c8b0b7631e83bfadc1b64f4ebe3923ce645f70319b"
     },
     {
       "path": "runtime-check/nativeprofile/cpu_provider.hpp",
       "origin": "cpu_provider.hpp",
-      "bytes": 4568,
-      "sha256": "4051898112c661fcb437b7ed9d1c17c2b76915313a4e2f6e8f9db943bcb9a2e4"
+      "bytes": 4479,
+      "sha256": "53ffdfe28ab5e03b73c1f8da28f8adc40555c8f3f6354103ce878f981ce1139d"
     },
     {
       "path": "runtime-check/nativeprofile/cpu_provider_protocol.h",
@@ -72,8 +72,8 @@
     {
       "path": "runtime-check/nativeprofile/debug_log.hpp",
       "origin": "debug_log.hpp",
-      "bytes": 344,
-      "sha256": "a164d5738c813d7c5a56bab06bde0212ace4fac7507af5b28cf90d1414623d45"
+      "bytes": 333,
+      "sha256": "116428b2bd2b3512ee681f6a3f0f9db1b1713792da565e3fa822265c661e9d9e"
     },
     {
       "path": "runtime-check/nativeprofile/file-view/na_file_view_protocol.h",
@@ -84,26 +84,26 @@
     {
       "path": "runtime-check/nativeprofile/file_copy.hpp",
       "origin": "file_copy.hpp",
-      "bytes": 2663,
-      "sha256": "16b2d983adbb4e51877abd336f6594fe3165345724bbb0324e91a422c2d548de"
+      "bytes": 2602,
+      "sha256": "e34dabdb189bb51c9fad60348e9e4eef23769c862090efbc2ddc931ab23e97a6"
     },
     {
       "path": "runtime-check/nativeprofile/json.hpp",
       "origin": "json.hpp",
-      "bytes": 944740,
-      "sha256": "853b2eb3bf7632c949f4a2dd6fb8a629c5ff25cc0059d29c7d21915dc719487f"
+      "bytes": 919975,
+      "sha256": "9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6"
     },
     {
       "path": "runtime-check/nativeprofile/obfuscated_string.hpp",
       "origin": "obfuscated_string.hpp",
-      "bytes": 914,
-      "sha256": "449cf0da0ac7741e612e8bedb7ccee8e72f8980277ec029153284397d63b3452"
+      "bytes": 894,
+      "sha256": "e0e7a6f233b787772c71ddef775480ef84769b5e7e19b9ae9a822aaf1fdd7559"
     },
     {
       "path": "runtime-check/nativeprofile/proc_mount.hpp",
       "origin": "proc_mount.hpp",
-      "bytes": 6581,
-      "sha256": "bd88bfbac4faa3f377393059beb6c64a81c0260f5f6609ebc0a9a30c6413112c"
+      "bytes": 6440,
+      "sha256": "913ffd006de658b7d06bd6365127859c0f36544227f4e83aedd35ac6369ac0b8"
     },
     {
       "path": "runtime-check/nativeprofile/process_route.hpp",
@@ -126,14 +126,14 @@
     {
       "path": "runtime-check/nativeprofile/property_context.hpp",
       "origin": "property_context.hpp",
-      "bytes": 5109,
-      "sha256": "6fc2c2277593b3a404374225da7945d4be7b171b1c078dda3278b37d3904cdce"
+      "bytes": 5011,
+      "sha256": "d8fb178698bc60c3526d7e4b907c98509b944912c827405faaa63d9216e6cacc"
     },
     {
       "path": "runtime-check/nativeprofile/property_context_overlay.hpp",
       "origin": "property_context_overlay.hpp",
-      "bytes": 8302,
-      "sha256": "38ec76ddd3ac1f582d536861b4486f6a8acfacdd77a68b6952f6a0c3e795f86c"
+      "bytes": 8155,
+      "sha256": "4456abb5bd878e13acdd69931b1878a51c887c8af6d3820d3b4c022845946639"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
@@ -342,8 +342,8 @@
     {
       "path": "runtime-check/nativeprofile/susfs.hpp",
       "origin": "susfs.hpp",
-      "bytes": 1494,
-      "sha256": "74006bf016556b62f6df444444103a8bfabc0f650392897d1f5e7d50359f7420"
+      "bytes": 1461,
+      "sha256": "bffdaf054c812016d0dbb409b44ce9ad4a418a24407433df7520d3647e2f915a"
     },
     {
       "path": "runtime-check/nativeprofile/susfs_control_protocol.h",
@@ -354,506 +354,506 @@
     {
       "path": "runtime-check/nativeprofile/target_filter.hpp",
       "origin": "target_filter.hpp",
-      "bytes": 3325,
-      "sha256": "429ec29c36e4c35d514dc9704b1c75618e52b9481de93606dcee568f742abd0b"
+      "bytes": 3254,
+      "sha256": "9349d5cc121a16f8bad3e1d385372364745572571341bbb300623f0595e78320"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/aes.h",
       "origin": "third_party/mbedtls/include/mbedtls/aes.h",
-      "bytes": 28656,
-      "sha256": "fb0e2b9636c304de5b58fa7056e7b182e06e9c0c797b9a956acc8980239b0a73"
+      "bytes": 28025,
+      "sha256": "ce71f35d91cf1609bddff21d613863c1177bccc97327f7994c39965ebf044b56"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/aria.h",
       "origin": "third_party/mbedtls/include/mbedtls/aria.h",
-      "bytes": 15339,
-      "sha256": "07e3b8e0bb698fc35c21c1a954cb4e90ecf5d1b7396fb0bb1277932357267fdb"
+      "bytes": 14996,
+      "sha256": "71fadc4b862611c8a75de841ccf4a346f756cec7345d34d2ed58398ebf79c72a"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/asn1.h",
       "origin": "third_party/mbedtls/include/mbedtls/asn1.h",
-      "bytes": 27950,
-      "sha256": "d14ed5045ef9a2682de91e7491ad4588810592f2fd3e32ec36cb27efb0c34984"
+      "bytes": 27308,
+      "sha256": "bff209b57c95feb92edf78194f77bcc139172ff2c78b5aa0ad25a9739ce570bc"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/asn1write.h",
       "origin": "third_party/mbedtls/include/mbedtls/asn1write.h",
-      "bytes": 16946,
-      "sha256": "3d3652b319323a09a93a4846dafc19ca1cc3cb39d7d6b116c19af46e7853b8ff"
+      "bytes": 16556,
+      "sha256": "28187d70e8e6ed663053c748628eff16aa94aacf356664caa646139f30b27ae4"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/bignum.h",
       "origin": "third_party/mbedtls/include/mbedtls/bignum.h",
-      "bytes": 46806,
-      "sha256": "5e10936a89d4999129f92d1c26ac37bde7d266ef3837870e40146b6ba7385dba"
+      "bytes": 45718,
+      "sha256": "f4167d7a91c3431f37341d0d32c72280fd912dfaf360d6fccb1cd9c5fa9da92c"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/block_cipher.h",
       "origin": "third_party/mbedtls/include/mbedtls/block_cipher.h",
-      "bytes": 1957,
-      "sha256": "44ae241971e151e37c22cc872996ef93f896c4b884ec84e169e2e0563e3df506"
+      "bytes": 1881,
+      "sha256": "edddbf6b03a54e04b2ae3ee3da00a7e243a7ef3f81db5747c69884b222980898"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/build_info.h",
       "origin": "third_party/mbedtls/include/mbedtls/build_info.h",
-      "bytes": 6357,
-      "sha256": "cdc9faac474fd93ab5c82eb1e60ae216b0aa31b9ad2a1b853c31832a0a708447"
+      "bytes": 6163,
+      "sha256": "4bb715278f3199298220b930514ace4f461ed0e9ff27b656d6e2616a1ca3287f"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/camellia.h",
       "origin": "third_party/mbedtls/include/mbedtls/camellia.h",
-      "bytes": 13681,
-      "sha256": "f8e44cf5e23f120fab6416fc38744ba57ad6afdfd52478f420aa5e4b4915d3b6"
+      "bytes": 13376,
+      "sha256": "32e959e91fd7cce4f9b6fa204afaf6a713e34c7940a35e716fa5e3681aadf6bd"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/ccm.h",
       "origin": "third_party/mbedtls/include/mbedtls/ccm.h",
-      "bytes": 26098,
-      "sha256": "6a8dddec26aac5252efc682bd0ee9766a1a12636dbfff3538f6d6a8e52633ae3"
+      "bytes": 25572,
+      "sha256": "7a71ba5bba1af8cb6d79474ae9130d9a88319bb15034f331acaab755b1c6764c"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/chacha20.h",
       "origin": "third_party/mbedtls/include/mbedtls/chacha20.h",
-      "bytes": 8376,
-      "sha256": "b3aa67b8a4d97fa09ecf90f12db9054166ea66bd44e7e83012c62eb001f18628"
+      "bytes": 8167,
+      "sha256": "ebbced7d6162fda31d953b5de77733371375b5bbeba959c14eb8576c18773c2b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/chachapoly.h",
       "origin": "third_party/mbedtls/include/mbedtls/chachapoly.h",
-      "bytes": 16452,
-      "sha256": "b4cb80f58aa692196a549746ed26a45e272c0c95cd5bd3cefc45167d5a866c2f"
+      "bytes": 16101,
+      "sha256": "edef9e38e446b87289b20bb7b7db6a9f5792a25ad00beb567732088d4e4ba67f"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/check_config.h",
       "origin": "third_party/mbedtls/include/mbedtls/check_config.h",
-      "bytes": 49345,
-      "sha256": "a745e63a4b49e3df3e6d10e125014866578311db23a3d1c7d13d81a20d531693"
+      "bytes": 48196,
+      "sha256": "66696df9cc3f7cbbe84786046937242b18140963b94c34347404f7827c428efa"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/cipher.h",
       "origin": "third_party/mbedtls/include/mbedtls/cipher.h",
-      "bytes": 59327,
-      "sha256": "970aa2a9cb5244ff82401289443fd6ad96523cad96a39d690b13fc8d38540264"
+      "bytes": 58077,
+      "sha256": "9dc945cc9ad4a97e656d435ece879c207df249b037d8b7cd1a5d9efeceeeb577"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/cmac.h",
       "origin": "third_party/mbedtls/include/mbedtls/cmac.h",
-      "bytes": 10469,
-      "sha256": "bf3735e0d7476eab02280c6d280d7d952c415e93784d65c627015d84c42becfe"
+      "bytes": 10223,
+      "sha256": "181015eae9af1a0e3ed94f54d42c806ee7897f623968eeece045d7c46cc347e9"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_adjust_legacy_crypto.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_adjust_legacy_crypto.h",
-      "bytes": 21852,
-      "sha256": "f69b1854cc94e6b8bf753887a1ef9417b3991148a68de9adb58f58ea59c5619d"
+      "bytes": 21274,
+      "sha256": "f404960e2878c21c22a5d67caba6cd1d29f382b3d913a56ce856931dd15b2886"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_adjust_legacy_from_psa.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_adjust_legacy_from_psa.h",
-      "bytes": 35325,
-      "sha256": "795efc28eca02ecf9e54a0e8236ef7cb0531baa130fb87ea8da3f4c566a2c601"
+      "bytes": 34452,
+      "sha256": "8e031e9153f87fd3456cf2b997b9f37de9b39af57e62665e1500e3cdc8d7daf4"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_adjust_psa_from_legacy.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_adjust_psa_from_legacy.h",
-      "bytes": 11923,
-      "sha256": "04a5596ec6183052ec730d24ab09e54ffd745ff216ef03a83e7a4774b5ce5ecd"
+      "bytes": 11564,
+      "sha256": "4311a3e3a393677fd329006d7c88941311e7bceb94e81763a300754f721db78d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_adjust_psa_superset_legacy.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_adjust_psa_superset_legacy.h",
-      "bytes": 5033,
-      "sha256": "e103d46e775e6c79c8a86d471c8388674a978535eee129752db6d2392478787b"
+      "bytes": 4888,
+      "sha256": "347736d9df62e4b874d06ee5d76b3d135d693d498a9ebad30eed4f4cdb65825a"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_adjust_ssl.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_adjust_ssl.h",
-      "bytes": 3508,
-      "sha256": "3d0d159e6e5620c53f0f0c961070b3f8c46d64242f96880ac4ce152d7d9ad1a8"
+      "bytes": 3417,
+      "sha256": "2d37a7552566e9fbd8a5a8b3e6cf6d4e21125a5e48a7e24ca30f3c683d141871"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_adjust_x509.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_adjust_x509.h",
-      "bytes": 1552,
-      "sha256": "524a82a2b4a49f9ea8a57687b3071d92a63134f4744a35ebd71fa2c11131a651"
+      "bytes": 1517,
+      "sha256": "92909d91c59340f13eb2b447cf44e0075a0ee742a18f22fb7843f6a18c5af5dc"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/config_psa.h",
       "origin": "third_party/mbedtls/include/mbedtls/config_psa.h",
-      "bytes": 1977,
-      "sha256": "668f5347fd413f3a2a8a3481fd7749e4f36d7b8fc075b4927765ad801f8cf8af"
+      "bytes": 1916,
+      "sha256": "1c65cb4b836aeefa764bf7ddf69090347d4d4021379b0cef6201c6ed0f3dc7f8"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/ecdsa.h",
       "origin": "third_party/mbedtls/include/mbedtls/ecdsa.h",
-      "bytes": 32448,
-      "sha256": "ebeffadef353a7daa9209295f00a270a4dfc607c5b9499d3f1c80c778190dd4c"
+      "bytes": 31774,
+      "sha256": "c4e419b690d0da2631d7c1f6893e392f7ad02a818b8cb24a323b66caea9eada0"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/ecjpake.h",
       "origin": "third_party/mbedtls/include/mbedtls/ecjpake.h",
-      "bytes": 13035,
-      "sha256": "289ffb2cd6d7542d641bac3611b4e3370ce47d030bc7c65e4a16443617056a19"
+      "bytes": 12737,
+      "sha256": "13a7908d6c9193ef176baf4250bd235ae6813b2a44d7c5dc2692294587df5d42"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/ecp.h",
       "origin": "third_party/mbedtls/include/mbedtls/ecp.h",
-      "bytes": 70875,
-      "sha256": "0d9619b04f0e6edb8018e68192b7f3fc1f84c95af02c91369fa2accbb106e356"
+      "bytes": 69358,
+      "sha256": "f0cb2c6d6962623e7b379bcacb8a188cee24285adb31823b89fe05749187ed36"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/error.h",
       "origin": "third_party/mbedtls/include/mbedtls/error.h",
-      "bytes": 6744,
-      "sha256": "39f319285f36c894abdb4ff7c8c819274ebec6a23fe458b502c1c2c05e694d52"
+      "bytes": 6543,
+      "sha256": "ddcb14c1bf9d6fd2f2f1d2eb62117ce9bf05a0f9430c6931d7555b23f9ed3ddb"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/gcm.h",
       "origin": "third_party/mbedtls/include/mbedtls/gcm.h",
-      "bytes": 17988,
-      "sha256": "7598fc3872885931a537aca5e82dbaec9ddcfbf92305ba502bf4525a8a999cee"
+      "bytes": 17601,
+      "sha256": "e28c3e5923269dbc921bc57e83e0ab2a6488a16e1bcbae943e5ad36ccc57d1f4"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/mbedtls_config.h",
       "origin": "third_party/mbedtls/include/mbedtls/mbedtls_config.h",
-      "bytes": 163570,
-      "sha256": "b851047aaa33784eb4f22040de488c743d788b73bd22ebca8f30faf02e5b2300"
+      "bytes": 159124,
+      "sha256": "004edfaa0f9877a9f3baa7911ab708fd9d7c615f836f6b6674434e337145b7be"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/md.h",
       "origin": "third_party/mbedtls/include/mbedtls/md.h",
-      "bytes": 20763,
-      "sha256": "26f099628284092725c128adca6a2b71003a837f4fcfa4d888b0af3fa529b310"
+      "bytes": 20237,
+      "sha256": "89c41b36251ab26facdedc7b379ad5236af8f941cae58941be7f6de690fecd4e"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/md5.h",
       "origin": "third_party/mbedtls/include/mbedtls/md5.h",
-      "bytes": 5549,
-      "sha256": "940329926da1f2c253bb20b4fba4d5a41ef150cf63093f4d806ec455657dc7c3"
+      "bytes": 5359,
+      "sha256": "21893a1ffcb6d65057178a45977774ed249387ace6d733f32434d8546dd827f7"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/platform.h",
       "origin": "third_party/mbedtls/include/mbedtls/platform.h",
-      "bytes": 19070,
-      "sha256": "43a0177411d5e6f0b0b3b6bfa333c1f0e61d09a2982641bdd3da23257dc6c2d9"
+      "bytes": 18554,
+      "sha256": "e6e1edc99d90698acf751d5d837c9b59898d7277deb993bcbf7473172b7a3523"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/platform_time.h",
       "origin": "third_party/mbedtls/include/mbedtls/platform_time.h",
-      "bytes": 2017,
-      "sha256": "ae3ea23ed1220e2694f702f80b891d2ef9f23b28d3721672a53dad0c365a106d"
+      "bytes": 1938,
+      "sha256": "5baf1588bccb5ef634e765012e4e1d680f1ded4d62e2a6573b5c238546f71327"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/platform_util.h",
       "origin": "third_party/mbedtls/include/mbedtls/platform_util.h",
-      "bytes": 11006,
-      "sha256": "760e5c0544055e0f1b8b851febe6ce8a1092229ddf58b31f165ddff7d75ffd4f"
+      "bytes": 10759,
+      "sha256": "1237d849e96bc15b479e8086160e4568c1de86563bb51c60eead45b99ad1b4ac"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/poly1305.h",
       "origin": "third_party/mbedtls/include/mbedtls/poly1305.h",
-      "bytes": 6190,
-      "sha256": "09b31425871ae4ad120c71b07069a4b28b909dce91c1dda7e4478511fb267eec"
+      "bytes": 6022,
+      "sha256": "393389d0f437930fae11e0cc1f325bbd82282723dffd57f080a08f82453d1e6e"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/private_access.h",
       "origin": "third_party/mbedtls/include/mbedtls/private_access.h",
-      "bytes": 455,
-      "sha256": "2ad65457e0aecd3999b8533109dc0e000e91da99137564a9c5a0b7c24634ca51"
+      "bytes": 435,
+      "sha256": "c897213b3e534e8d5db83629177f9c01d90461ed6fea57906836262dba87056d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/psa_util.h",
       "origin": "third_party/mbedtls/include/mbedtls/psa_util.h",
-      "bytes": 9387,
-      "sha256": "02733771e6f485c18643a047adbcf327cd071336b42bce5a983b382955c3aaed"
+      "bytes": 9180,
+      "sha256": "382c0cc5184a102f7a6ee2ada6ebaf95c327bad7e08d9fa2ff2940e9585dde1b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/ripemd160.h",
       "origin": "third_party/mbedtls/include/mbedtls/ripemd160.h",
-      "bytes": 3577,
-      "sha256": "e68a6315b03216ca56e9e353412d4aab3c1462d6bc025034f86c575c43a2a29a"
+      "bytes": 3441,
+      "sha256": "138b3cd792a3301fb869e5303fe0dd317743b2009b7a8f8423a51511444e23dc"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/sha1.h",
       "origin": "third_party/mbedtls/include/mbedtls/sha1.h",
-      "bytes": 7720,
-      "sha256": "615633468127cd70e97870f4991b2c30766df0c41b7d3add962a2a2c5a5185d5"
+      "bytes": 7501,
+      "sha256": "e644d96d46d44da66e160eb69ad637f13caef1d192e3361616833b342c6a859b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/sha256.h",
       "origin": "third_party/mbedtls/include/mbedtls/sha256.h",
-      "bytes": 7079,
-      "sha256": "920201ade320545a4172b32dfaae755f58d96917c2a4466cedc189dee48da8f5"
+      "bytes": 6879,
+      "sha256": "a2ee050ca15b7598a8d227cac0e0ec9fd6c38615b817737a8007e90b3feab0d9"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/sha3.h",
       "origin": "third_party/mbedtls/include/mbedtls/sha3.h",
-      "bytes": 5727,
-      "sha256": "aad95d782f575014b10a05301953209b28113144e44b05be7d0e8364074a64d0"
+      "bytes": 5555,
+      "sha256": "8cc0b3928976871e2a4847d0f6bf02da4663a94cc0779afdec3438a0c76a5499"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/sha512.h",
       "origin": "third_party/mbedtls/include/mbedtls/sha512.h",
-      "bytes": 7510,
-      "sha256": "fdea515bf7cebf81a8fd4d935cb98cce2c092214d457c9d28af6eb0f7c317932"
+      "bytes": 7302,
+      "sha256": "0f77abf1b4dfc18b865725e8a221d5d9279899c274e993005359be182b7574a2"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/mbedtls/threading.h",
       "origin": "third_party/mbedtls/include/mbedtls/threading.h",
-      "bytes": 7422,
-      "sha256": "113abf0ef0e587cd061d6d8b3abecbb58b2da50fd2c9eb6b19db4c59b114fdac"
+      "bytes": 7255,
+      "sha256": "5688b2bef81fa61b9d29bca9383931db26b7dcb8a96785dbc957b95e01292b72"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/build_info.h",
       "origin": "third_party/mbedtls/include/psa/build_info.h",
-      "bytes": 520,
-      "sha256": "152dcd5b5e948fbcf6c9d6ceb0fb231fe4750486e6c5231b38a8071f21afbb16"
+      "bytes": 500,
+      "sha256": "9eb0dbed47ac851acee62bd0829ce177aac6fe8515a4ce7e904ecf71829cb3d0"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto.h",
       "origin": "third_party/mbedtls/include/psa/crypto.h",
-      "bytes": 251368,
-      "sha256": "51550aa4ee516c9a4fd7f66b040941151cd63e90a3fb994424e2d5c5f9e4c908"
+      "bytes": 246370,
+      "sha256": "1f5b3a248a348ea39d093208067e377e5c8908718e71e396f9ff4d2c7fb5ebdd"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_adjust_auto_enabled.h",
       "origin": "third_party/mbedtls/include/psa/crypto_adjust_auto_enabled.h",
-      "bytes": 1156,
-      "sha256": "f1879c797723a84e2b812f10bc576f9505395dd4c5e7c56f2890e92f6f18f102"
+      "bytes": 1125,
+      "sha256": "34ea7513c9ed3467b5d185ec350f207caf31160ad1d24369b86593050449edae"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_adjust_config_dependencies.h",
       "origin": "third_party/mbedtls/include/psa/crypto_adjust_config_dependencies.h",
-      "bytes": 2067,
-      "sha256": "f32c0cb6b1dc8c79de43268a6ef627dc46c6b14788460338780ad5912fedde33"
+      "bytes": 2016,
+      "sha256": "7dae42efb18e0f3d428fd0e4b4223534b66b650a56b7cf7302b4e179e81e2f56"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_adjust_config_key_pair_types.h",
       "origin": "third_party/mbedtls/include/psa/crypto_adjust_config_key_pair_types.h",
-      "bytes": 3970,
-      "sha256": "d95259eeaadb02967a4ca75ec1912eb292d790dc85991c897a654a2033162682"
+      "bytes": 3869,
+      "sha256": "9cb1fba3c26ab4feada289813242545670f9703c5ebe9f5ab336f3dbdea4a1b5"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_adjust_config_synonyms.h",
       "origin": "third_party/mbedtls/include/psa/crypto_adjust_config_synonyms.h",
-      "bytes": 2077,
-      "sha256": "2bd1f89bb74b8d3ef6e825ed9279a66a29ef3bd52c97814b99971bff61aa2984"
+      "bytes": 2028,
+      "sha256": "039eb983eb52a46bc273d513e0e17817bd77015004efdb3f9cd8b65eac02de77"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_builtin_composites.h",
       "origin": "third_party/mbedtls/include/psa/crypto_builtin_composites.h",
-      "bytes": 7634,
-      "sha256": "70ef69f4858c674925e2778e96d59b5784f1f34a95c96e7334a78b4d55d3556d"
+      "bytes": 7420,
+      "sha256": "1e2eec329b2b4ec3b5da3f9d5761bc5645833445401a43cbff812fdb76b0ae9e"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_builtin_key_derivation.h",
       "origin": "third_party/mbedtls/include/psa/crypto_builtin_key_derivation.h",
-      "bytes": 4981,
-      "sha256": "309f01fdccdf00e4a749dab0e8a99d7f4b0c4b87bb34f0df6461d254ce3d0962"
+      "bytes": 4863,
+      "sha256": "8b3d5d3174dbd33e5e332f51e5f00d2734716f3e744656631bccb4d355e92bdc"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_builtin_primitives.h",
       "origin": "third_party/mbedtls/include/psa/crypto_builtin_primitives.h",
-      "bytes": 4046,
-      "sha256": "df4a4d3cd6ac09a7529456a9ab556f160c3d470cf5fab2f81d5a9fbbb0562d3f"
+      "bytes": 3932,
+      "sha256": "a3078c5637a4ef2a40ef022f89881b8ca5d3321bcab31f6f550c6154c58543c5"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_compat.h",
       "origin": "third_party/mbedtls/include/psa/crypto_compat.h",
-      "bytes": 8980,
-      "sha256": "f2555d36c882d681c240550f539b1f8419f930bd4edb847bc7d90b2d2832e985"
+      "bytes": 8750,
+      "sha256": "0c0396d7f339f9207af3a003e98e9921516367c71d53724cb42e32f0f66142f7"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_config.h",
       "origin": "third_party/mbedtls/include/psa/crypto_config.h",
-      "bytes": 6545,
-      "sha256": "d3517a277d184f37c0744ca7c60f4af6883f42e09cd6b4c307b3f0ecb1ed5766"
+      "bytes": 6400,
+      "sha256": "dd8222851bf799827f45aab2b7783d5e65c8e54c24092ec0dbafa2b259612bef"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_driver_common.h",
       "origin": "third_party/mbedtls/include/psa/crypto_driver_common.h",
-      "bytes": 1603,
-      "sha256": "9dc7920c766242b585d11370149999b351bd3e1ab3eedf42c4965866e6e87afd"
+      "bytes": 1559,
+      "sha256": "25207d12a91fc8c0670370596c3306c256ec054b4d6a6d1dd9b5bbb7d5bbe35b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_driver_contexts_composites.h",
       "origin": "third_party/mbedtls/include/psa/crypto_driver_contexts_composites.h",
-      "bytes": 6089,
-      "sha256": "fe304a626bab94a063673c4bbff9fa46c80ba22fc1b64b5b6cfb2e24b014c3bf"
+      "bytes": 5938,
+      "sha256": "9f6bc40047a2d0d48361d82e5a5b05c477d946518b0091a3d4cb8c2cd0c877fd"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_driver_contexts_key_derivation.h",
       "origin": "third_party/mbedtls/include/psa/crypto_driver_contexts_key_derivation.h",
-      "bytes": 2113,
-      "sha256": "cbe53b2d253408818daacd08143eddb6e15b42ceca59601a43e17ac03bf1b462"
+      "bytes": 2061,
+      "sha256": "77c8ef9b7a8fac177a53472c7a39a9835da61bf864df951979cd15f71143796f"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_driver_contexts_primitives.h",
       "origin": "third_party/mbedtls/include/psa/crypto_driver_contexts_primitives.h",
-      "bytes": 4184,
-      "sha256": "4db40a4b672f65f641e1159583fd810796fa3f1597e17837f2d2a4880f252c94"
+      "bytes": 4079,
+      "sha256": "829aaa3fbf90beeb20bf989a9db20829469d4875d514d0cc18591f8748a0ba0c"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_extra.h",
       "origin": "third_party/mbedtls/include/psa/crypto_extra.h",
-      "bytes": 95551,
-      "sha256": "e7b0fef2986fd0885481a36338d81599bb89e84f41178a9d06008d1a517d8066"
+      "bytes": 93406,
+      "sha256": "7357e1a806b9cf2fc677d9b0d4890eb1876a9430167955921bca6b8b0b98d2a0"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_legacy.h",
       "origin": "third_party/mbedtls/include/psa/crypto_legacy.h",
-      "bytes": 3207,
-      "sha256": "268bfa989e0a90ebbe01bea8627fd89458cef963516021d2235a41c20b0b91cc"
+      "bytes": 3119,
+      "sha256": "51c4415dcae97a01f1f0f3901e3e7d91b623cbc30d02e8d9496542545966aae4"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_platform.h",
       "origin": "third_party/mbedtls/include/psa/crypto_platform.h",
-      "bytes": 3656,
-      "sha256": "2c0f0cee8e96ecf46892a67f0917e9f38dbec0f3359c3406d3d90a90f8eb60e3"
+      "bytes": 3554,
+      "sha256": "26db28657e60ff6c3198b83e10ba86b25ced721cdda1d67e1c0ec679f1f7d041"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_se_driver.h",
       "origin": "third_party/mbedtls/include/psa/crypto_se_driver.h",
-      "bytes": 69291,
-      "sha256": "3920d826aa24750355db5aa123825f877eac1460d96a8b9ef962e1f7169687c3"
+      "bytes": 67908,
+      "sha256": "cecf5150230f20d60ad8df60fa96982bb40ecbbb90ff54a14c98f180438b62e1"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_sizes.h",
       "origin": "third_party/mbedtls/include/psa/crypto_sizes.h",
-      "bytes": 58772,
-      "sha256": "dfb2a021b1091776e9fcf31709e939706fe8650f565901d38b7ad04786ba8a5c"
+      "bytes": 57453,
+      "sha256": "a2ec8ebd505ba034ea8916cacd10734c9b82850b120a78c0ce7944e26ee0fb2b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_struct.h",
       "origin": "third_party/mbedtls/include/psa/crypto_struct.h",
-      "bytes": 19461,
-      "sha256": "c2f2c665e66cb412fe6cd16be92f3f880c754175eba15eba7df281a553e2b7b1"
+      "bytes": 18934,
+      "sha256": "0f5b72d1c0f7ff64a4823998d4641c80f29091a372bce8385261bf7419c81655"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_types.h",
       "origin": "third_party/mbedtls/include/psa/crypto_types.h",
-      "bytes": 20805,
-      "sha256": "1c6f07f23de0122510aa5a6b1c2ce60820dfe546c21d23062dd37f4be97a5136"
+      "bytes": 20297,
+      "sha256": "219ac995d8c48ee0a70a35f1bb70c92215151862c2a1c22385c7018c9ccb7aa6"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/include/psa/crypto_values.h",
       "origin": "third_party/mbedtls/include/psa/crypto_values.h",
-      "bytes": 125295,
-      "sha256": "729a3a1fca11c1e0d35821a3f3d69592859a84de41bcd00eb3ab9d1c855514d0"
+      "bytes": 122513,
+      "sha256": "bbb8fea69782eb077317e973e6ba92d3024e69932f284265041cadc35307f0e3"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/alignment.h",
       "origin": "third_party/mbedtls/library/alignment.h",
-      "bytes": 28133,
-      "sha256": "951b2db4e2981aa0fd1387feca09a0ae5e336f28e4761bc42161fb9a101b9dfa"
+      "bytes": 27429,
+      "sha256": "e97b8844abfadc4cc2fecce5b040d58cd53f549c42712205a267e00e372efd3d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/common.h",
       "origin": "third_party/mbedtls/library/common.h",
-      "bytes": 19189,
-      "sha256": "ca8e24a359193477e8282a18553bc9718057f7c1781670f8822e9b9a34d9d86d"
+      "bytes": 18702,
+      "sha256": "adfd493f8ecb11f87f7e75f270a97cbd05d1902345ef32db51d39c076e4f8fde"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/md.c",
       "origin": "third_party/mbedtls/library/md.c",
-      "bytes": 31236,
-      "sha256": "5aa7db8f18a3ef19187b5d52ec964ae7e59f15c38d7065c25880b89846b15a7d"
+      "bytes": 30128,
+      "sha256": "5ba79d51ff85951cb4001a22b2428568e4bc1072b367222808f3eac1ad91884d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/md5.c",
       "origin": "third_party/mbedtls/library/md5.c",
-      "bytes": 12971,
-      "sha256": "52dc6bb84dddf7281b1b3b8d9836953e8f2c4c737ef65ffc29c8bf136b9f0193"
+      "bytes": 12545,
+      "sha256": "887eca6a51f8dfd8c3fd1a9dab6ff083e1795644e88b39c87640b56fcd33503b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/md_psa.h",
       "origin": "third_party/mbedtls/library/md_psa.h",
-      "bytes": 683,
-      "sha256": "12576902ad77afd47269e6ce6727ea157162f275b3df031ccd47cab6cc3484b1"
+      "bytes": 657,
+      "sha256": "f0e399c9efe9b4a79b67da247945fb54407b2aaa3bc2a60c38c3472fb54751ab"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/md_wrap.h",
       "origin": "third_party/mbedtls/library/md_wrap.h",
-      "bytes": 942,
-      "sha256": "f9973aa15608ffd2df38bc197f147696ed8798b135124d3dfff80cfcb10bb361"
+      "bytes": 896,
+      "sha256": "383077e483c60893f8256db246a7bd1fb1fc30bc7dd8e15133d2cb16b9dc5c82"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/platform.c",
       "origin": "third_party/mbedtls/library/platform.c",
-      "bytes": 11325,
-      "sha256": "284853b382b05765f16986e17fe6031a6ce04d0dd5ccdb31c234a4e9baa126fd"
+      "bytes": 10923,
+      "sha256": "69f5e0c95478d792ac5654af56817c8272a68c322010e342afacc90e6d57524d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/platform_util.c",
       "origin": "third_party/mbedtls/library/platform_util.c",
-      "bytes": 8605,
-      "sha256": "95a9d2ad52d8601d099240a083a25dafa2fb402fb5963f2444854dff897f391c"
+      "bytes": 8347,
+      "sha256": "83051fddcd37171831ff5706613dc3d336b2e53c42e6515f2f14ac0f8aa649f1"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/psa_crypto_core.h",
       "origin": "third_party/mbedtls/library/psa_crypto_core.h",
-      "bytes": 45459,
-      "sha256": "0d40c771fb888826cc68c6877984c7b7aa491a983534073e90af4143d01c81fe"
+      "bytes": 44476,
+      "sha256": "730395ed9213ede4a9b821a78f5f7f22bc1416fb51f5b5300cbb1f3658eac14a"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/psa_util_internal.h",
       "origin": "third_party/mbedtls/library/psa_util_internal.h",
-      "bytes": 3731,
-      "sha256": "39ab63730e6a2c333ab596d18bd935b02240ed6a5f6eac1c9a3be8a8b5e316c0"
+      "bytes": 3631,
+      "sha256": "342d2699a1ad757d27325be03b06501b4e3acc46d8e72ddcda6238ecdcca447b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/library/sha256.c",
       "origin": "third_party/mbedtls/library/sha256.c",
-      "bytes": 31258,
-      "sha256": "3f25eadbc487c8932d731e7990161d506113797d2c614053b270e9c5c92d1fcd"
+      "bytes": 30275,
+      "sha256": "632672d0c954d8bc0e20fdc8370c9f1725f3ffc5fcdaacc14949e42a1b5424d7"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/mbedtls/LICENSE",
       "origin": "third_party/mbedtls/LICENSE",
-      "bytes": 30405,
-      "sha256": "f8582e76de1b7dd1caa680ab9a82cf2455b4392f00613b68a63df88121909175"
+      "bytes": 29852,
+      "sha256": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/monocypher/LICENCE.md",
       "origin": "third_party/monocypher/LICENCE.md",
-      "bytes": 9429,
-      "sha256": "035c7355e948ce49e49f7c4e500ebabe79135f1b46080149649d144a02c23fe5"
+      "bytes": 9256,
+      "sha256": "a5781770269d2516e52ba4863f790c10a16da4089a1e81823aee19ff1e9026b0"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/monocypher/monocypher-ed25519.c",
       "origin": "third_party/monocypher/monocypher-ed25519.c",
-      "bytes": 17012,
-      "sha256": "06e7bb06510ba1788c9063dff4e57f248c123ad1babbb6227c92c8cb0b75221e"
+      "bytes": 16512,
+      "sha256": "97d581639dfa72be08a6d57deb7d79b736be001cb416819cab196d22559d242b"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/monocypher/monocypher-ed25519.h",
       "origin": "third_party/monocypher/monocypher-ed25519.h",
-      "bytes": 5591,
-      "sha256": "40d90a7e146929e961ef6900f8c471b6fe1a8c4ce41d0bf063d371e5ffd5baf2"
+      "bytes": 5451,
+      "sha256": "3a3035181f991a158d0e1c7567258f0bae8ba0f1f23c5512b4a1db1b3c9730ce"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/monocypher/monocypher.c",
       "origin": "third_party/monocypher/monocypher.c",
-      "bytes": 103229,
-      "sha256": "2d11099891e01e51b50ae2f5fe865b554e25c79d1ec252741356d36a1eab4f68"
+      "bytes": 100273,
+      "sha256": "02174117935699d418443c75a558a287deb06ef8cf7c1adced61d9047d2f323d"
     },
     {
       "path": "runtime-check/nativeprofile/third_party/monocypher/monocypher.h",
       "origin": "third_party/monocypher/monocypher.h",
-      "bytes": 12498,
-      "sha256": "7911a870e0b26d301ec552015b89abc70091ae81e8830385791e936a8f828c65"
+      "bytes": 12177,
+      "sha256": "fcaf6ed771358bb4f40fba016f6518ae86ec02b1b877d2cc35ad92d3a26fd7b3"
     },
     {
       "path": "runtime-check/nativeprofile/vendor_identity.hpp",
       "origin": "vendor_identity.hpp",
-      "bytes": 15061,
-      "sha256": "db61aaed40f40e1b30c41ab437be82a4ee96f032790441f253b630d5cf5b47d0"
+      "bytes": 14237,
+      "sha256": "669d9cf8b1146bc305c0f82626678d64ea54f1a1aba88ee5323066144b9a8412"
     },
     {
       "path": "runtime-check/nativeprofile/zygisk.hpp",
       "origin": "zygisk.hpp",
-      "bytes": 16329,
-      "sha256": "f91340a574710748bc0eff1665563e4859f009ba095e6dab31eba7736e8aaea6"
+      "bytes": 15934,
+      "sha256": "f8d55e8b4f89d418c5941afe62ce6a09ddec1f4afd9a1b0a01eb40a93310dd28"
     },
     {
       "path": "tools/cloud-runtime-build.py",
@@ -864,8 +864,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 6850,
-      "sha256": "a3a97d2c33fd974aac59a71e84068a189e0c475bf9f5daa1b885fdf391546659"
+      "bytes": 7773,
+      "sha256": "8f7d2730623a24db15f10261925b179ca6d218bd3d4d01eeac86ed3eb4efcc1b"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-filesystem.hpp",
@@ -954,8 +954,8 @@
     {
       "path": "runtime-check/nativeprofile/auth_loader.cpp",
       "origin": "auth_loader.cpp",
-      "bytes": 1796,
-      "sha256": "17dc2e45e00700e5384e97ff5d190595476e5e12776d6dd1832b660db828b329"
+      "bytes": 1762,
+      "sha256": "7d1e301643cb2a7eb6af9fac74eaf3db7b2509e66ad816ab29efe7519ba3edc2"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/installation-status.hpp",
@@ -966,8 +966,8 @@
     {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
       "origin": "test-runtime-baseline.py",
-      "bytes": 6150,
-      "sha256": "fd2000e584c2d6c6a75bc581231a3191fa8d3aee8655ab43baf6cc508dbcfff4"
+      "bytes": 6031,
+      "sha256": "566cb2b5d8eccb14d1d584410bb8e01610374582e837a2d24dc477a67520121b"
     },
     {
       "path": "runtime-check/nativeprofile/test-parsed-snapshot-cache.py",
@@ -990,8 +990,8 @@
     {
       "path": "probe/cpu-filesystem.cpp",
       "origin": "probe/cpu-filesystem.cpp",
-      "bytes": 20013,
-      "sha256": "9c5b9886a9ac25562fef270a155581867c11e4f48f3fd93eeb6714049664a15e"
+      "bytes": 19648,
+      "sha256": "4cd8cac80b2501e66dee4cdfc52dc6095316a2fa79c114dc607170309e85b196"
     },
     {
       "path": "runtime-check/nativeprofile/test-signed-claims-cache.py",
@@ -1032,8 +1032,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/initialization-channel.cpp",
       "origin": "probe/initialization-channel.cpp",
-      "bytes": 18439,
-      "sha256": "0db34fa1b942821806d4734fdbe78b9b0d645bcfe8a3b462eb98bafeb129e5b4"
+      "bytes": 18066,
+      "sha256": "74c9fc6eb833e1c7b7a3e88a150b264f06ee67a47273280341eec1661e1e927a"
     },
     {
       "path": "runtime-check/nativeprofile/probe/snapshot-cold.cpp",
@@ -1058,6 +1058,12 @@
       "origin": "probe/sys-switch-host.cpp",
       "bytes": 3880,
       "sha256": "862869e540916e5a0087f457e9fe36260b2b8f2767b7e8a0a3558d1c44b3d0ce"
+    },
+    {
+      "path": "runtime-check/nativeprofile/probe/redmagic-brand.cpp",
+      "origin": "probe/redmagic-brand.cpp",
+      "bytes": 10979,
+      "sha256": "04bf4869be63df1a715a9724181a1567481ebc1f1552de1cd3e59d74b00745f7"
     }
   ]
 }

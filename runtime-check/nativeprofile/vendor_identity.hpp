@@ -128,25 +128,17 @@ inline bool property_component(std::string_view key, std::string_view component)
     return false;
 }
 
-/** Match explicit Nubia namespaces and bounded feature prefixes, without matching similar words. */
-inline bool nubia_property_name(std::string_view key) {
-    for (const char *component : {"nubia", "zte", "redmagic", "red_magic", "mifavor"})
-        if (property_component(key, component)) return true;
-    for (const char *prefix : {"ro.vendor.feature.zte_", "ro.vendor.feature.nubia_", "ro.vendor.feature.redmagic_",
-                               "ro.vendor.feature.red_magic_", "ro.vendor.feature.mfv_", "ro.vendor.feature.feature_nubia_",
-                               "ro.vendor.feature.feature_redmagic_", "ro.vendor.feature.feature_zte_", "ro.vendor.feature.sns_zte_",
-                               "ro.vendor.feature.use_zte_", "ro.vendor.product.zte_"})
-        if (key.rfind(prefix, 0) == 0) return true;
-    return key == "ro.vendor.product.ztemodel" || key == "ro.vendor.product.ztename" || key == "ro.build.MiFavor_version";
-}
-
-/** Generic identity keys are vendor-specific only when their source value names this family. */
-inline bool nubia_identity_value(std::string_view key, std::string_view value) {
-    for (const char *name : {"ro.vendor.feature.brand.internal", "ro.vendor.feature.camera_series_info",
-                             "ro.vendor.feature.def_color_name", "ro.vendor.feature.streaming.ua.prof",
-                             "ro.vendor.config.ringtone_2", "ro.build.user", "ro.com.google.clientidbase",
-                             "ro.hardware.consumerir", "ro.security.signature_key"})
-        if (key == name) return nubia_identity_name(std::string(value));
+/** Match manufacturer keywords anywhere in a property name or value, folding ASCII case without allocations. */
+inline bool nubia_vendor_property(std::string_view key, std::string_view value = {}) {
+    constexpr std::string_view keywords[] = {"nubia", "zte", "redmagic", "red magic", "red_magic", "red-magic",
+        "mifavor", "mfv_", "红魔", "努比亚", "中兴"};
+    for (const auto text : {key, value})
+        for (const auto keyword : keywords)
+            if (std::search(text.begin(), text.end(), keyword.begin(), keyword.end(),
+                /** Fold ASCII letters while leaving UTF-8 bytes unchanged. */
+                [](unsigned char actual, unsigned char expected) {
+                    return (actual >= 'A' && actual <= 'Z' ? actual - 'A' + 'a' : actual) == expected;
+                }) != text.end()) return true;
     return false;
 }
 
@@ -191,7 +183,7 @@ inline bool remove_vendor_property(const Profile &profile, const std::string &ke
     const bool vivo = property_component(key, "vivo") || key == "persist.sys.identifierid" || key.rfind("persist.sys.identifierid.", 0) == 0;
     return (oplus && vendor_policy(profile) == VendorPolicy::clear_oplus_identity) ||
         (vivo && vivo_policy(profile) == VivoPolicy::clear_vivo_identity) ||
-        ((nubia_property_name(key) || nubia_identity_value(key, value)) && nubia_policy(profile) == NubiaPolicy::clear_nubia_identity) ||
+        (nubia_vendor_property(key, value) && nubia_policy(profile) == NubiaPolicy::clear_nubia_identity) ||
         ((xiaomi_property_name(key) || xiaomi_identity_value(key, value)) && xiaomi_policy(profile) == XiaomiPolicy::clear_xiaomi_identity);
 }
 
@@ -221,7 +213,7 @@ struct VendorRemovalPolicy {
             (vivo == VivoPolicy::clear_vivo_identity &&
                 (property_component(key, "vivo") || key == "persist.sys.identifierid" || key.rfind("persist.sys.identifierid.", 0) == 0)) ||
             (nubia == NubiaPolicy::clear_nubia_identity &&
-                (nubia_property_name(key) || nubia_identity_value(key, value))) ||
+                nubia_vendor_property(key, value)) ||
             (xiaomi == XiaomiPolicy::clear_xiaomi_identity &&
                 (xiaomi_property_name(key) || xiaomi_identity_value(key, value)));
     }

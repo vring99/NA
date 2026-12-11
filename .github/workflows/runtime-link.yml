@@ -61,6 +61,12 @@ jobs:
               probe/cpu-filesystem-host.cpp -o artifacts/cpu-filesystem-lifecycle-host
             timeout 20s artifacts/cpu-filesystem-lifecycle-host 2>&1 | tee artifacts/cpu-filesystem-lifecycle.log
           fi
+      - name: Check manufacturer keywords and selected scheme precedence
+        run: |
+          set -o pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/redmagic-brand.cpp -o artifacts/vendor-keywords-host
+          artifacts/vendor-keywords-host 2>&1 | tee artifacts/vendor-keywords-host.log
       - name: Check signed receipt decoding and fork safety
         run: |
           set -o pipefail
@@ -80,6 +86,14 @@ jobs:
           test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
           "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version > artifacts/compiler.txt
+      - name: Compile manufacturer keyword checks for both Android ABIs
+        run: |
+          NA_VENDOR_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          for NA_VENDOR_TARGET in aarch64-linux-android26 armv7a-linux-androideabi26; do
+            "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -static-libstdc++ \
+              -I runtime-check/nativeprofile runtime-check/nativeprofile/probe/redmagic-brand.cpp \
+              -o "artifacts/vendor-keywords-$NA_VENDOR_TARGET"
+          done
       - name: Check property-plan generations, contention and fork safety
         run: |
           set -o pipefail
