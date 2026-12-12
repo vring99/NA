@@ -1,0 +1,1809 @@
+{
+  "scope": "D12 explicit missing Huawei Java framework; preserve accepted K60 KO and GPU helper bytes",
+  "source_branch": "na",
+  "source_head": "22a1b2fcb59713aa62712e01d216caff5ea7ca9f",
+  "uncommitted_source_snapshot": true,
+  "dex_cloud_head": "8afd50049cfecab30e2dbb8d0247e899eecf3270",
+  "device_acceptance": false,
+  "excluded": [
+    "D02 security patch",
+    "D20 TEE"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/k60-huawei-framework-runtime.yml",
+      "sha256": "a998f08210b9ccb568667b89f9d2dfecca77a993b03bcef30f7894a0cc21f2be",
+      "bytes": 14252
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/catalog.json",
+      "sha256": "f43c917121ea800fee7c09d823eb3f9c4dd404ad128535b67b687b43ac423a83",
+      "bytes": 95754
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/pinned-gpu/manifest.json",
+      "sha256": "81793f5844ea104b7bd5309ad91e6de3ee805546ea0770f2b4d72b536efa690a",
+      "bytes": 1049
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/pinned-gpu/nativeprofile-gpu-redaction-arm64.so",
+      "sha256": "1a24627c13c2b6620fff79a603533a8eadbaa12dc0f93c0bb8de64878c6731e6",
+      "bytes": 236736
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/pinned-gpu/nativeprofile-gpu-redaction-armv7.so",
+      "sha256": "6f8930b5a8423c06f9f98f9eae35ea123e8ad3396f61c4032e59909de6821e58",
+      "bytes": 142164
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/android_version_sync.hpp",
+      "sha256": "7a2157b52377d005665e1c9c41f6c233308b391d0fcb6f9763b649103700a706",
+      "bytes": 2563
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/auth.hpp",
+      "sha256": "c73c102a6a48f2e0b908d4373b8d3320a563336ad3b49ffb53bb7b840f487f84",
+      "bytes": 2544
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/auth_exports.map",
+      "sha256": "33cee989ce151ed3c75d1e15a9e81b80adb632b08c65cc4ffb915a43e629f6d0",
+      "bytes": 101
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/auth_loader.cpp",
+      "sha256": "17dc2e45e00700e5384e97ff5d190595476e5e12776d6dd1832b660db828b329",
+      "bytes": 1796
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/auth_protocol.hpp",
+      "sha256": "5ec70641b23db964f277d07984919dbe360334b1a2130acdfcaeebd90d2bb7a3",
+      "bytes": 8109
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/auth_tls_config.h",
+      "sha256": "6385c7ed6faf4a0fd00b53db802d8976ff8ef4aa2377aa211038cfd6064ef2cd",
+      "bytes": 411
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/backend_plan.hpp",
+      "sha256": "b8679722e1ff2670888df234eaec4ff0d001c3c32b0c979e318b8bbaf874239f",
+      "bytes": 2229
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/brand-startup/README.md",
+      "sha256": "9627b62a0c5037f383d8eb4a8c1560b77b5e7c50926f9be560d6f0f4d2829f0d",
+      "bytes": 1856
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/brand-startup/build-dex.py",
+      "sha256": "e8ebdf81b35b84a300c2b0b475341da9f404879919691195e66d79cbcc6b9969",
+      "bytes": 3343
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/brand-startup/src/io/nativeprofile/startup/DeferredBrand.java",
+      "sha256": "405c9e1c2843db293336ad1bba24a2f0ebdd9782f7c753fcf8334552da722cf9",
+      "bytes": 12339
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/build-apps.ps1",
+      "sha256": "90170d8cbe3b39b81bbc38e985fb570cd1a5a136c253e43f2cee169d71855aca",
+      "bytes": 1733
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/build-runtime.ps1",
+      "sha256": "f2169a18770225111283d9f116b8fd8bfcb45783c78e84f1725d790b5483cb75",
+      "bytes": 8916
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/build_identity.hpp",
+      "sha256": "2bb337f957875004d5dd685a38e7dc8541f685da69a22eaadee40bc1e99b35ba",
+      "bytes": 9828
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cache.hpp",
+      "sha256": "1d3e9181774037579f7ee7cadaf33da550ec5b5a723001b1eb53a34eecc3aa1c",
+      "bytes": 3470
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cache_crypto.hpp",
+      "sha256": "2596debc1fa9305d6f06376f539273fa14793e00194515b5fcf6c050776a3c60",
+      "bytes": 2307
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cache_ipc.hpp",
+      "sha256": "aeb8c51f74655111da64fa8f586bb8bb60112c36d00f39b5656f844dd6ccee6b",
+      "bytes": 2891
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cache_store.hpp",
+      "sha256": "5bb2f3145514fd3a3b72d2bb8a5dac5d7d700a22cdf4bc6a67aa4b76a1ab8399",
+      "bytes": 6108
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/compact_json.hpp",
+      "sha256": "9d9cc37f16d3b1aae9b3768cb8cb4bb3b1197f192e6e61505d9f4e35c8e45a4b",
+      "bytes": 4409
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/channel.hpp",
+      "sha256": "a4acc32682a672d8da702eb0224c39580c6dc1f6fb70cdd8771200367ddcd644",
+      "bytes": 5846
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/client.hpp",
+      "sha256": "13274089acfe85857c691527ebffdacc87db9799123715c9e5d26b4e4f09bf72",
+      "bytes": 7321
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/fixture-child.hpp",
+      "sha256": "c21ac5789ca3e8774159ef5de0fe0756e5833f66850cbdb07c67a4aeb44426b0",
+      "bytes": 3570
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/kernel/filesystem.h",
+      "sha256": "04d48a3a2d036327436a4a4ef1bbcdfe8ae8e45779dafa6fcf27619cb230bdf6",
+      "bytes": 1234
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/kernel/router.h",
+      "sha256": "653e26537a180e4435dd909120e43bd1cdc56bdbf8288885f9f2b08d3e9751e9",
+      "bytes": 780
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/model-protocol.h",
+      "sha256": "53d9593237e85eccd2641ea95923a85b77901ff378e85e81f1d25d9bd96b6685",
+      "bytes": 3589
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/model.h",
+      "sha256": "d74ed401d45c3eca421771ca37df2cc9368f1df0db2886fa7df758386778a3c6",
+      "bytes": 2985
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu-directory/transaction.h",
+      "sha256": "57e592e0b73759cd0ea10376c9fe163dc70be8933751260f29cb3dd0c469ec0b",
+      "bytes": 2745
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu_data.hpp",
+      "sha256": "76eb38e97f9f41ae5a69af451afc9088b6ba072e7a0a11284a1d9bbc4cce9952",
+      "bytes": 560
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu_memory.hpp",
+      "sha256": "2bb49ab175cbe2f9429bc9ceaf9ef6766a68d3e693164addff3a1729fdf9cae6",
+      "bytes": 1791
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu_provider.hpp",
+      "sha256": "4051898112c661fcb437b7ed9d1c17c2b76915313a4e2f6e8f9db943bcb9a2e4",
+      "bytes": 4568
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu_provider_protocol.h",
+      "sha256": "20f9dc82ae2e02efda8f537b51865c437182114e7bbdd8f0d8e18a598b7da9a2",
+      "bytes": 1302
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu_sysfs_config.hpp",
+      "sha256": "28ad504920b377260db0b980caedd89aaff8d0178d690f195f7ed1c59564a6fb",
+      "bytes": 2686
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/cpu_sysfs_tree.hpp",
+      "sha256": "b58057563acfee1b00dd26beae9734e9c33b324819ce63361bae51c8aa33cdb3",
+      "bytes": 884
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/debug_log.hpp",
+      "sha256": "a164d5738c813d7c5a56bab06bde0212ace4fac7507af5b28cf90d1414623d45",
+      "bytes": 344
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/file-view/cpu-path.h",
+      "sha256": "23abcfefe24cfaf5c40410d3c0d60061da63352b3fe73bbbe8ad32a1a012977c",
+      "bytes": 2503
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/file-view/na_file_view_protocol.h",
+      "sha256": "6ec26408377e581979b1f28576f7b95fbdc1b9db62e15de56a34caae7af3949f",
+      "bytes": 3586
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/file_copy.hpp",
+      "sha256": "16b2d983adbb4e51877abd336f6594fe3165345724bbb0324e91a422c2d548de",
+      "bytes": 2663
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/huawei-framework/build-cloud.py",
+      "sha256": "e8a8c68a45640948cf0708d5a1026b420ceba003590cfebdf5af36c227efc70e",
+      "bytes": 3575
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/huawei-framework/src/com/huawei/android/os/BuildEx.java",
+      "sha256": "9c77544cd845adc0b095cc82d0cf612c2bf21a5cf05ef5479e66e923e649bb52",
+      "bytes": 1058
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/huawei-framework/src/com/huawei/system/BuildEx.java",
+      "sha256": "d26cd02d8130fe6d72a23b2e360ac7991df69c3d986fe331e7da51eaf2131450",
+      "bytes": 461
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/huawei_framework_config.hpp",
+      "sha256": "639789d4b0d3649c6c623d6a2003c632b62a6772137ba00a2cceec74df0c4d23",
+      "bytes": 1606
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/immutable_integrity.hpp",
+      "sha256": "8e2839d9eb2c2e6949f8e47d8dd0f8541571ea473dfff25774af496926dccb1c",
+      "bytes": 2942
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/initialization_session.hpp",
+      "sha256": "9430ffb8e16c4bff8d18f1186cd4d1c6a9986f99119b5f6a3ea236e7d84fad36",
+      "bytes": 4837
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/install_config.hpp",
+      "sha256": "c5b1f7903d5676bb790d985427a12b7502ddedc465060ad4c89f2ca5930cd9af",
+      "bytes": 2204
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/install_names.hpp",
+      "sha256": "31845225517065540775ef81dcfc3db634179d01b48a2593a35daaa4560ced6e",
+      "bytes": 5558
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/json.hpp",
+      "sha256": "853b2eb3bf7632c949f4a2dd6fb8a629c5ff25cc0059d29c7d21915dc719487f",
+      "bytes": 944740
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/cpu-directory.sh",
+      "sha256": "a7443e8cfd405c750d6b542ba954c2e65cd7ef48a33915f6e3f88a59451fa5ba",
+      "bytes": 1908
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/customize.sh",
+      "sha256": "953ea7499eec1ca128d8b22e279188b8ac76c510ffee41618df5c108d798db8e",
+      "bytes": 4806
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/gpu-redaction.sh",
+      "sha256": "06f38605d6dd00576443be5e09aa38de505a88858d537844fc33be1402eb3989",
+      "bytes": 10137
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/identity.sh",
+      "sha256": "4542b5b8fc40e663716f9d9e2623da4d42176a338257b14a0b6c2f7a67076978",
+      "bytes": 2490
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/kernel-modules.sh",
+      "sha256": "8fa8d6990595d4eac22d344e3026c2a925f067f7bbab6809c2a6f62383a00a7e",
+      "bytes": 9911
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/module.prop",
+      "sha256": "cd02fccad3f3f5ea5ec1d94a7b9bfee5fa83b5835572c61c65dcbb09f4f6ee58",
+      "bytes": 167
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/post-fs-data.sh",
+      "sha256": "5a7ae876c5f45be0def2e33e7f57b6b4b4b997e5a00ab2677c9b5db8d02641f9",
+      "bytes": 8736
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/sepolicy.rule",
+      "sha256": "231ed17cf7ce71f209ede018d4566f4a8b2e87504fafe435cbd36b4291b21bf3",
+      "bytes": 6482
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/service.sh",
+      "sha256": "320570b8aa34194f1fd311754f1436af3fd1ab92945845b0b5b05e34a7eaedb4",
+      "bytes": 1676
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module/uninstall.sh",
+      "sha256": "59d1569aebf8b079469702d657bf50fb4a31dd942d82a9154ac9405ad6213316",
+      "bytes": 954
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/module_image.h",
+      "sha256": "8ee5e7cb6f6362517ba5fa4b105705b172f0861a59dd96a7f2d68f98dd4b2de5",
+      "bytes": 6274
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/namespace_verifier.hpp",
+      "sha256": "b5ff385637803002f5ed492aa8e392f531c67b67bddd0d093c3062982561c2f5",
+      "bytes": 1490
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/namespace_verifier_protocol.h",
+      "sha256": "b934811771b15619c38b705eec8667b0ca13ad49a037fdad3f34ba084bd48513",
+      "bytes": 659
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/obfuscated_string.hpp",
+      "sha256": "449cf0da0ac7741e612e8bedb7ccee8e72f8980277ec029153284397d63b3452",
+      "bytes": 914
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/package.ps1",
+      "sha256": "d573a5ec228686ea5b2f14599795879f8e253134d1f4f37046caac8fbd35106b",
+      "bytes": 23724
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/build-identity-host.cpp",
+      "sha256": "1ff6f2dafd4494dddb83a900c484fdd00f75dd833e5ed26771c1bc81cc4e7069",
+      "bytes": 13514
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/build-version-host.cpp",
+      "sha256": "b017f2045a778262ea95735871e087fd84db595ee01eadb55e3ece391805140d",
+      "bytes": 8478
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/compact-json-host.cpp",
+      "sha256": "7ec9e5c791b19000a6f8bb3d958b8751d2fbb5c7e785e2fc54c896b0deb4dfbc",
+      "bytes": 5772
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/config-budget-host.cpp",
+      "sha256": "993b06d9c03bd4fa9747fd04a1570c67299c89d8bba00400b85fed656d2bfd6e",
+      "bytes": 1684
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-filesystem-host.cpp",
+      "sha256": "1b3d5dfcbe1160016e29326507fd8c00bc72553301d8113d78b07bbd46ae5fb1",
+      "bytes": 23433
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-filesystem.cpp",
+      "sha256": "7467298c51e35b0b5c55475f7e1022c9ab2c11ef5d99796e5f79ab3ff7528d6d",
+      "bytes": 21721
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/AndroidManifest.xml",
+      "sha256": "1970e614e0b47df58a60427d11f8c0a75d61e6775fc0f704a406c5346cccca46",
+      "bytes": 884
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/IsolatedProbe.java",
+      "sha256": "b59ec28a1e08449c992699beb9742dbdc570bc1fb25bf07c1fa9c2df95ef6bb4",
+      "bytes": 1255
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/MainActivity.java",
+      "sha256": "aff7e1133e7763cc8b709a50dab6702fc834daec3117bd1d624ac30a3f3be148",
+      "bytes": 6229
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/RegisterProbe.java",
+      "sha256": "17908897fb432f6fdd796be0d44c3e61748d77e09ae093ae6eced80d7565859e",
+      "bytes": 3863
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/build-cloud.py",
+      "sha256": "063e006c5639fcbc9ad82427cd62243c76510d81119ca15c7b73b41e022a9cc7",
+      "bytes": 5332
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/captured-registers.json",
+      "sha256": "cae05fe04ad48a617500472dc540a45c2e8aaaac12632a6b429fff339da58df9",
+      "bytes": 1027
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-registers-fixture/probe.cpp",
+      "sha256": "3abd0a8d2b7fd3822a65a1c92fb0827205af691826804b48836b6a392a54732d",
+      "bytes": 4466
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/cpu-sysfs-host.cpp",
+      "sha256": "0c1b0c73080d4845873672a94c9e6880512adc2fd5171bf6da26c14ee4a35929",
+      "bytes": 5484
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/deferred-brand-selection.cpp",
+      "sha256": "0f73ebc8ccdb84009cbdfa8638ae1b5b13c474e47a71f457d2db0d40ba1f1ee5",
+      "bytes": 3898
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/huawei-framework-selection.cpp",
+      "sha256": "333839a479bce12aafa31500ce33c1ccac04bf6435bac357518b190b4792a7ac",
+      "bytes": 4606
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/initialization-channel.cpp",
+      "sha256": "0db34fa1b942821806d4734fdbe78b9b0d645bcfe8a3b462eb98bafeb129e5b4",
+      "bytes": 18439
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/model-check-host.cpp",
+      "sha256": "f7472f993032a1bb21daa36a65da75885606ab639871c5b2c20be64f0682ac05",
+      "bytes": 4993
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/property-context-overlay-host.cpp",
+      "sha256": "49a640e29def4af7e09d15580bdc39ab40ebf248dc560b267383b864eb14c5aa",
+      "bytes": 4881
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/property-edit-plan-cache-host.cpp",
+      "sha256": "7eb77ce188cce1a0878f03e210b6b23892f797e8f85b5a247f90116ebf706654",
+      "bytes": 10713
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/property-removal-host.cpp",
+      "sha256": "f27759d2110a79158b4933ac989f6ccbd3f9f8be091a0df0db66f7fe243ff610",
+      "bytes": 26463
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/property-removal-runtime-host.cpp",
+      "sha256": "9dfbad94e46767c2f3717d49ee82163d4b4b87062db019290ac7fa2d04916bc7",
+      "bytes": 17368
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/redmagic-brand.cpp",
+      "sha256": "04bf4869be63df1a715a9724181a1567481ebc1f1552de1cd3e59d74b00745f7",
+      "bytes": 10979
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/signed-claims-cache-host.cpp",
+      "sha256": "78215d506d17000a50b72ccc340c756307bdfb02c06d6f629054715d24cac865",
+      "bytes": 9009
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/signed-claims-reference.hpp",
+      "sha256": "2fa56c9c1c11c41ea1b36529bd75c93141f24c0dbc8d77be142b009b2079dfb1",
+      "bytes": 1641
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/snapshot-cold.cpp",
+      "sha256": "2318a8428a0782086a09a5e1765ec769e2c23249a94e6aa20bd5b5abf8265436",
+      "bytes": 3284
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/snapshot-verify-reference.hpp",
+      "sha256": "07f0e17868992bcfd347c5eb188f95e78c98e7c68df1e66a096ef828ea8d0fe1",
+      "bytes": 1384
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/probe/sys-switch-host.cpp",
+      "sha256": "f41d2c40897faed4d133ceccd1aefe1133951ac2ef0eada459f029429057956b",
+      "bytes": 3958
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/proc_mount.hpp",
+      "sha256": "bd88bfbac4faa3f377393059beb6c64a81c0260f5f6609ebc0a9a30c6413112c",
+      "bytes": 6581
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/process_route.hpp",
+      "sha256": "affe22d305d3c4b9b5c834d566f8a719d7216f828eef2acb202f4da1878fd0a3",
+      "bytes": 2190
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/profile.hpp",
+      "sha256": "defa1dbaff598f51cb4e1527535f88b2396551a5bb850dd0895725eb68602b07",
+      "bytes": 41560
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/profile_tests.cpp",
+      "sha256": "af6409815b9575831e81b7d002a0127743a9913df7903d8f7099695f8b0ecb4f",
+      "bytes": 22102
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/property_area.hpp",
+      "sha256": "a08cb752696bdef1c465325d313e6eca8b37057e0220a00153a2bde5ae6bd1ad",
+      "bytes": 16248
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/property_context.hpp",
+      "sha256": "6fc2c2277593b3a404374225da7945d4be7b171b1c078dda3278b37d3904cdce",
+      "bytes": 5109
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/property_context_overlay.hpp",
+      "sha256": "7e7f088381696d855833278e130e1f0794f86c42d862448de8bc46365e60cf15",
+      "bytes": 8749
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/RUNTIME_BASELINE.json",
+      "sha256": "e686d8dcca24166139cbde800bab4dda71574192db33ddc7b5f0d43a50e5b8a0",
+      "bytes": 25803
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/auth.cpp",
+      "sha256": "e4f3ad7a4dcf3d0625794bc680e85cda50fbbf9b1b71c97f3d7bde7d1db976e3",
+      "bytes": 12742
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/auth.hpp",
+      "sha256": "e0be24c77a666d96e6c706df66975e5ec28ee105d505ca4f6f053c3e9d8e6f02",
+      "bytes": 2552
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/auth_boot.cpp",
+      "sha256": "0bb9f50fb7aad22d5b62a882a4301b647b47aa236a65bc7ea65213deb7efc2a8",
+      "bytes": 693
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/auth_device.cpp",
+      "sha256": "1f7d5698c3acc54e0d98bd606ae0e1d4286ab511a75b86cdf70621ccc32386cc",
+      "bytes": 3335
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/auth_protocol.hpp",
+      "sha256": "089d436b45c6b9bf94c3cbf05e7a08c42b16dfb851294a0f528484f8b3be9b52",
+      "bytes": 10165
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cache.hpp",
+      "sha256": "84db9e8db3b877aedc326812eac33d58381161de31784db5b9ab1fad5eb4015b",
+      "bytes": 5615
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cache_client.cpp",
+      "sha256": "abd1b0e673ba8fd45f23251babdc4d132857e422e627377899fda181f5ab56f9",
+      "bytes": 2635
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cache_crypto.hpp",
+      "sha256": "c61e286039bc995e372dced51cd4341bf386b1ccbf5dc5649a82a2deca16c04d",
+      "bytes": 2267
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cache_daemon.cpp",
+      "sha256": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f",
+      "bytes": 12484
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cache_ipc.hpp",
+      "sha256": "71a491e23abce9e5112dbcdcc50c9d9ea07e9bd0d6bcae7b1d3870390e54525d",
+      "bytes": 2852
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cache_store.hpp",
+      "sha256": "6fa632c1dae53f0cc368048eb0cd4198b6da0305e412fd85b731816388013756",
+      "bytes": 9190
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cpu-directory-view.hpp",
+      "sha256": "d70ec4ea01db1571338093f98a98d133f48b1e6e3750d3d5cf2040655b06c35d",
+      "bytes": 891
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cpu-filesystem-view.hpp",
+      "sha256": "b76810542666244b43fe7b07954b7c63c3f59009d402e511a210ed45af45216b",
+      "bytes": 9990
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cpu-filesystem.hpp",
+      "sha256": "2161b0fca6aa8fc71b56d9b407713d2dee25508864baae6426e57954de5c2529",
+      "bytes": 24103
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cpu-leases.hpp",
+      "sha256": "7e3fe5eb4f749c088b626343c302911041ea947c528ecffd5031d29b6ee0975f",
+      "bytes": 5958
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cpu-source-access.hpp",
+      "sha256": "f5c8405e78fd05e57183276ed99f3d190e99d5f1f0f34da45d3e1fc929e45e71",
+      "bytes": 4789
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/cpu-sysfs-view.hpp",
+      "sha256": "c98441ce35ccc3c2aa1f4726333ac1ba06d3d6eb5a3b788939fef81c5d3af6ca",
+      "bytes": 11404
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/deferred-brand-dex.hpp",
+      "sha256": "a4d8723c4e66a07f83be4378339b779234053141733a05a8e9a9b8159475c61e",
+      "bytes": 60693
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/deferred-brand.hpp",
+      "sha256": "76a9bf8718eab6b0a3910feaea77fdf4ed6891ee7a3b0231865d3cbe0c909797",
+      "bytes": 4753
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/file-view.hpp",
+      "sha256": "816c8b7e5d92b7aef4ba6dd8c2409f0a2a763ea57a008a44be712162b532c5a3",
+      "bytes": 14578
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/gpu-redaction-api.hpp",
+      "sha256": "b86285f290bfbc53c315838af3cc1417e32432a756ef06d5937e4f1e4f423690",
+      "bytes": 376
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/gpu-redaction-container.hpp",
+      "sha256": "6116938a38987949be8e306438a77a5a421b11df6c34abcabbd317552263c6dd",
+      "bytes": 6151
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/gpu-redaction-hooks.hpp",
+      "sha256": "0a1f59e6024b2eaa5008e94f8c5dc4f4ea42f0e46c4afa9fb0b7ef4893115aac",
+      "bytes": 19168
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/gpu-redaction-runtime.cpp",
+      "sha256": "2c9ced4be6daac9019a251e64bcaa710a8234da175c08ff1d369da0d8db59ec2",
+      "bytes": 840
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/gpu-redaction.hpp",
+      "sha256": "8863c0f1cb505b2234675242ab15fc3e1fefeec2b8827e9ba4f2b52aa9c1cf20",
+      "bytes": 1935
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/gpu-vulkan.hpp",
+      "sha256": "ac4af685410b1cd72b5cd38ba544d914752006c358d76bcab4c31f4b88f7b0b2",
+      "bytes": 8378
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/huawei-framework-dex.hpp",
+      "sha256": "073003866e5e652214ec1e0ae1a09f93b37d98397854ad233fd3245ea8e4760f",
+      "bytes": 13902
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/huawei-framework.hpp",
+      "sha256": "7308ec16ec3818399c1aefbef530834684c2c3efb3109d8ad540b729a000ff02",
+      "bytes": 8381
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/immutable_integrity.hpp",
+      "sha256": "fa31617e5041dbcff1ab2a07525547034ec11eeb55ebaec86499e9c71dc4a2fd",
+      "bytes": 2877
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/initialization-channel.hpp",
+      "sha256": "30972e6b75ba8ffa92889aa45e20d9d33cb1c930100f317c383bd94d89f3129b",
+      "bytes": 17771
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/initialization_session.hpp",
+      "sha256": "7ba158184ba365a38bede7a72b795154b02a78c52f597ac704bbf431dac13d38",
+      "bytes": 4742
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/install_config.hpp",
+      "sha256": "743ce6646c50328275b85f125fe8e8325ea6c6bd53cfa29073013eb4539cb8e8",
+      "bytes": 2169
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/install_names.hpp",
+      "sha256": "fe80b52255b9b131d7556b1d7e9a901eed5ad9d1037d8463a928f415c2439282",
+      "bytes": 3944
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/install_names_schema.hpp",
+      "sha256": "80848b6cae8c9d4b199692e9d4d6433a752ec4f26c76235cff402a0789ac15dd",
+      "bytes": 7420
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/installation-status.hpp",
+      "sha256": "67e5ab2607b2a8f7836470a33ad95e5bb1e67bd228735678bcf3ccc3f92bc791",
+      "bytes": 3169
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/mount-isolation.hpp",
+      "sha256": "977079d5d9f906e29cd136530090386f88a5f3ab69af3e93029145504de1eba9",
+      "bytes": 3150
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/namespace_verifier.hpp",
+      "sha256": "5e293f27e4012e95fe0dd9f6d936af8026a86e247f854d39e2c007b1340acb86",
+      "bytes": 1310
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/namespace_verifier_protocol.h",
+      "sha256": "d5c5dee18649b11c635b94427def3fff6279f0b7e703f06c7fe14251f25d5f7f",
+      "bytes": 634
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/prepared-properties.hpp",
+      "sha256": "75ab593d2f878672765cde47eb37299a4815c45e690dad731ac97a75c6c48fa2",
+      "bytes": 24883
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/property-edit-plan-cache.hpp",
+      "sha256": "75ec37c67eda18cfd1386b6889bdc6f5eaf93d83d667e3dfbc968e7c5fe9389c",
+      "bytes": 6222
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/retained-directory.hpp",
+      "sha256": "107dc1603ab809dc5ef20095abdfe3d39655af7146b212f57a226a4d1531cc70",
+      "bytes": 6984
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/retained-source.hpp",
+      "sha256": "5140874dfa7ee091e04e366d509bb812b2591fbb1957afd79f4dd6a9430dc126",
+      "bytes": 3510
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/runtime.cpp",
+      "sha256": "a36303878887427d912da274d29c56d5e19d4e372edc8b72b13ec40aed6c4623",
+      "bytes": 49728
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/runtime_tail.inc",
+      "sha256": "0e8ed9ea6209c5e2b439cdccb12e2736e8ce2b2c4d9e0a3cd770f630258f473f",
+      "bytes": 92756
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/signature_memo.hpp",
+      "sha256": "a1183262c5ac58866174a02a5dde011ba2b4d3997643bbc76040dcc63f93a251",
+      "bytes": 1251
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/source-image.hpp",
+      "sha256": "e6b69c91a182a5ea6b28e215cdb4a5a731fe46310cfbc69a6d60439c1e8a79b1",
+      "bytes": 5659
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/status.cpp",
+      "sha256": "eee1aaf6aeab8a8081fd4a21aa5aa428bd2e90569383dceedf76eefb294dbf7a",
+      "bytes": 41510
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/susfs-control.hpp",
+      "sha256": "9cd05d2eb788ee4c5db8ca86ca859ef09e55d8778fd80d8977ffec6f12bf3f8a",
+      "bytes": 3940
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/sysfs-identity.hpp",
+      "sha256": "41d5c818e60ad6d721950d094faabb049f63a5f8aec54062b02b8274583d86f9",
+      "bytes": 1682
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/vulkan-startup.hpp",
+      "sha256": "a760ac5e0d9eeb0373f90d1af42dc5a71e9b986b7ca22e8214f751d289ec070c",
+      "bytes": 3058
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime/worker-affinity.hpp",
+      "sha256": "58b2192a06f34d152983a6ef96d3d0ffb5fb08603840e2c71286ab9703c8d0b5",
+      "bytes": 2320
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/runtime_baseline.py",
+      "sha256": "fca7e296bd4c7a7a32c5f456b76a6991397235aa0c955decb78c436cb8374f74",
+      "bytes": 4007
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/signature_memo.hpp",
+      "sha256": "e31158b0dc10fa0be7aef8a7b19a2ad3dcb92f2406accca9961a1510b48f1232",
+      "bytes": 1280
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/startup_wait.hpp",
+      "sha256": "de241fe6b44aede431892c465093f24c4d7a87bab1b895cb619c240bedaa820b",
+      "bytes": 3879
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/status.cpp",
+      "sha256": "7a2916149a096648fcf65d4d88a47b8b7ffc429aa0523b19d3eb02d8b1da5736",
+      "bytes": 43783
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/susfs.hpp",
+      "sha256": "74006bf016556b62f6df444444103a8bfabc0f650392897d1f5e7d50359f7420",
+      "bytes": 1494
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/susfs_control_protocol.h",
+      "sha256": "a25002aef3469c3f14994a900c1832ceebd2fcf79183ebc6e8e8044ecf4892ee",
+      "bytes": 1218
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/susfs_rules.hpp",
+      "sha256": "3cfa28c08ddf1ffed1022f8be7d80c69251116fabffd1082cc20ad4e66319b85",
+      "bytes": 17325
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/target_filter.hpp",
+      "sha256": "429ec29c36e4c35d514dc9704b1c75618e52b9481de93606dcee568f742abd0b",
+      "bytes": 3325
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-build-identity.py",
+      "sha256": "e62bfdd5925b8afc7ad074720a5def9608e9eb920983f41682cb9669b8234407",
+      "bytes": 2126
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-compact-json.py",
+      "sha256": "a4885610655a822b25f377b037a784990416a303dc8c0c18aa9bcdf444291741",
+      "bytes": 2421
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-deferred-brand.py",
+      "sha256": "182e707c9e1c7affcbeb86158a3535a7b5d7f854300f76fa8fb288d78527f622",
+      "bytes": 1727
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-huawei-framework.py",
+      "sha256": "0e17fe55fde2af84b85ba94886a9b46e405a3d6d7a8b58e0c88e79ec0a30f098",
+      "bytes": 2425
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-initialization-channel.py",
+      "sha256": "fb61857b48c8c9d238b04adac30b4b0f8cc57886796c93b0ecf53624c85977f1",
+      "bytes": 2839
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-namespace-content-view.py",
+      "sha256": "20ddd5cf0273b071d9e0b3ea73391802c3de9002537c155e558c87bdacfafcdd",
+      "bytes": 10028
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-parsed-snapshot-cache.py",
+      "sha256": "0fbb0410ea2bc20096bbee501d849b99412d17269d3a039ab19fe6da20790dfb",
+      "bytes": 12908
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-profile.cjs",
+      "sha256": "981ef3f6bea75787e0867a28af4e7194f55ac9b23e9bb1c38d04e5b41befb3c5",
+      "bytes": 2992
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-property-context-overlay.py",
+      "sha256": "cf348d35594342264154b3af7a85397ba11e2eb100ab9b051fbfba813695cbab",
+      "bytes": 4102
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-property-edit-plan-cache.py",
+      "sha256": "fcea1fdb001b5bc9f11a32a98587853332e2ed9d1e49ae566158067c13facc54",
+      "bytes": 2203
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-property-removal.py",
+      "sha256": "34d5d2db1ee4dace6487964d8f3a64f163363555e20b35cbb678713014667226",
+      "bytes": 17864
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-runtime-baseline.py",
+      "sha256": "024bada0d8ef7e0da788ba75ac0b8ea9a2b7697d6c613c8d37b3dc66bec03fcc",
+      "bytes": 7498
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-signed-claims-cache.py",
+      "sha256": "e352e44c2ea08735fbee94e4b67cb79a1bc89e0fdccc357b1c3c9e5cbf804b29",
+      "bytes": 2995
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/test-startup-property-contract.py",
+      "sha256": "897187dee7d4276c78be7741232a9668a2f72ee2e2f10eb0f99c8b00f9b957e8",
+      "bytes": 7817
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/LICENSE",
+      "sha256": "f8582e76de1b7dd1caa680ab9a82cf2455b4392f00613b68a63df88121909175",
+      "bytes": 30405
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/aes.h",
+      "sha256": "fb0e2b9636c304de5b58fa7056e7b182e06e9c0c797b9a956acc8980239b0a73",
+      "bytes": 28656
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/aria.h",
+      "sha256": "07e3b8e0bb698fc35c21c1a954cb4e90ecf5d1b7396fb0bb1277932357267fdb",
+      "bytes": 15339
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/asn1.h",
+      "sha256": "d14ed5045ef9a2682de91e7491ad4588810592f2fd3e32ec36cb27efb0c34984",
+      "bytes": 27950
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/asn1write.h",
+      "sha256": "3d3652b319323a09a93a4846dafc19ca1cc3cb39d7d6b116c19af46e7853b8ff",
+      "bytes": 16946
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/base64.h",
+      "sha256": "d772429d16b28660b563a667e76642b0e9b1b96c82fdead241048e65e47257a6",
+      "bytes": 2695
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/bignum.h",
+      "sha256": "5e10936a89d4999129f92d1c26ac37bde7d266ef3837870e40146b6ba7385dba",
+      "bytes": 46806
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/block_cipher.h",
+      "sha256": "44ae241971e151e37c22cc872996ef93f896c4b884ec84e169e2e0563e3df506",
+      "bytes": 1957
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/build_info.h",
+      "sha256": "cdc9faac474fd93ab5c82eb1e60ae216b0aa31b9ad2a1b853c31832a0a708447",
+      "bytes": 6357
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/camellia.h",
+      "sha256": "f8e44cf5e23f120fab6416fc38744ba57ad6afdfd52478f420aa5e4b4915d3b6",
+      "bytes": 13681
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ccm.h",
+      "sha256": "6a8dddec26aac5252efc682bd0ee9766a1a12636dbfff3538f6d6a8e52633ae3",
+      "bytes": 26098
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/chacha20.h",
+      "sha256": "b3aa67b8a4d97fa09ecf90f12db9054166ea66bd44e7e83012c62eb001f18628",
+      "bytes": 8376
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/chachapoly.h",
+      "sha256": "b4cb80f58aa692196a549746ed26a45e272c0c95cd5bd3cefc45167d5a866c2f",
+      "bytes": 16452
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/check_config.h",
+      "sha256": "a745e63a4b49e3df3e6d10e125014866578311db23a3d1c7d13d81a20d531693",
+      "bytes": 49345
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/cipher.h",
+      "sha256": "970aa2a9cb5244ff82401289443fd6ad96523cad96a39d690b13fc8d38540264",
+      "bytes": 59327
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/cmac.h",
+      "sha256": "bf3735e0d7476eab02280c6d280d7d952c415e93784d65c627015d84c42becfe",
+      "bytes": 10469
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/compat-2.x.h",
+      "sha256": "2cb4bca40dc1f9f56f5cd70ae481e786c9ad97c5616e3992103a645ae863791e",
+      "bytes": 1781
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_adjust_legacy_crypto.h",
+      "sha256": "f69b1854cc94e6b8bf753887a1ef9417b3991148a68de9adb58f58ea59c5619d",
+      "bytes": 21852
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_adjust_legacy_from_psa.h",
+      "sha256": "795efc28eca02ecf9e54a0e8236ef7cb0531baa130fb87ea8da3f4c566a2c601",
+      "bytes": 35325
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_adjust_psa_from_legacy.h",
+      "sha256": "04a5596ec6183052ec730d24ab09e54ffd745ff216ef03a83e7a4774b5ce5ecd",
+      "bytes": 11923
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_adjust_psa_superset_legacy.h",
+      "sha256": "e103d46e775e6c79c8a86d471c8388674a978535eee129752db6d2392478787b",
+      "bytes": 5033
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_adjust_ssl.h",
+      "sha256": "3d0d159e6e5620c53f0f0c961070b3f8c46d64242f96880ac4ce152d7d9ad1a8",
+      "bytes": 3508
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_adjust_x509.h",
+      "sha256": "524a82a2b4a49f9ea8a57687b3071d92a63134f4744a35ebd71fa2c11131a651",
+      "bytes": 1552
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/config_psa.h",
+      "sha256": "668f5347fd413f3a2a8a3481fd7749e4f36d7b8fc075b4927765ad801f8cf8af",
+      "bytes": 1977
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/constant_time.h",
+      "sha256": "03d530f7f0eead5a2f7c9e2a90be25dd1b60fb756ca14838906ab7197d6e25f5",
+      "bytes": 1261
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ctr_drbg.h",
+      "sha256": "d19d8381dfa395460e6403d0b7bd24bab3402815e2a74d38c5e02c211a325c5f",
+      "bytes": 25982
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/debug.h",
+      "sha256": "086acfae5e4caaadcc608ac68efcbe287037e2f15780eed083a9394a45d821f1",
+      "bytes": 5292
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/des.h",
+      "sha256": "ef974912ee00b26eadde2872ed13cd16bcdf4807233503c1ca558ee68d30656f",
+      "bytes": 13229
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/dhm.h",
+      "sha256": "f146dba55bba27b8acafcc4054a858f57dd514e74cde16da7d43f03be9e8b640",
+      "bytes": 50346
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ecdh.h",
+      "sha256": "a0fd1b75c8fd40a82e23411170ed33deac67b0bbf991bf4f8f21646e4bd389d8",
+      "bytes": 20040
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ecdsa.h",
+      "sha256": "ebeffadef353a7daa9209295f00a270a4dfc607c5b9499d3f1c80c778190dd4c",
+      "bytes": 32448
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ecjpake.h",
+      "sha256": "289ffb2cd6d7542d641bac3611b4e3370ce47d030bc7c65e4a16443617056a19",
+      "bytes": 13035
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ecp.h",
+      "sha256": "0d9619b04f0e6edb8018e68192b7f3fc1f84c95af02c91369fa2accbb106e356",
+      "bytes": 70875
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/entropy.h",
+      "sha256": "cca014555579ff8b59f353bb6ccf365248dc87c403e69c236398d3ffb75ebbbd",
+      "bytes": 9832
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/error.h",
+      "sha256": "39f319285f36c894abdb4ff7c8c819274ebec6a23fe458b502c1c2c05e694d52",
+      "bytes": 6744
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/gcm.h",
+      "sha256": "7598fc3872885931a537aca5e82dbaec9ddcfbf92305ba502bf4525a8a999cee",
+      "bytes": 17988
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/hkdf.h",
+      "sha256": "fec19732bfcf05d2b29808facf3a180227aaac09470314155c894112361fd340",
+      "bytes": 5334
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/hmac_drbg.h",
+      "sha256": "b965a7ac9d482f99eb157b1bedc61cda8ca1620d34c6365fcb1977226ddfa6ba",
+      "bytes": 18959
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/lms.h",
+      "sha256": "ba337e7e9283bdbdef79d789e52a17f4fe8c97a1d0e2bbf7fa6c028609aa15be",
+      "bytes": 21119
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/mbedtls_config.h",
+      "sha256": "b851047aaa33784eb4f22040de488c743d788b73bd22ebca8f30faf02e5b2300",
+      "bytes": 163570
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/md.h",
+      "sha256": "26f099628284092725c128adca6a2b71003a837f4fcfa4d888b0af3fa529b310",
+      "bytes": 20763
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/md5.h",
+      "sha256": "940329926da1f2c253bb20b4fba4d5a41ef150cf63093f4d806ec455657dc7c3",
+      "bytes": 5549
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/memory_buffer_alloc.h",
+      "sha256": "2583ace93fdf604f51f3f60a29fff8fbf35981ceec8e1e21aea989e5f73a67b2",
+      "bytes": 4864
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/net_sockets.h",
+      "sha256": "6fd064d7f8856b8c9ad670a2ba0c182f741791418840d1dc2d2db1d61ca6b846",
+      "bytes": 11932
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/nist_kw.h",
+      "sha256": "9c6b80f32298750b1f55adf6a9c9067754af24f19c345ffbf208f90017b67761",
+      "bytes": 7143
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/oid.h",
+      "sha256": "5489624cac7f399d2ff1a9d483823cc2a09f61c59b86229d8c673a2713f28250",
+      "bytes": 40931
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/pem.h",
+      "sha256": "06ed62843a70a80926f66a4eedea5d683a73a00fc18088564f61ef27989abcb7",
+      "bytes": 6060
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/pk.h",
+      "sha256": "5155a14595cbfc647544e19229d4c7f162632a3ae5ef6744f788a2adeba32a8e",
+      "bytes": 58960
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/pkcs12.h",
+      "sha256": "3f9ce44f91591b6499e866e752102138bd43a92ee8e005a53b5f4bd77aca62ff",
+      "bytes": 8896
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/pkcs5.h",
+      "sha256": "8ea6adb3bb6f87de1c7217a6d0d0036b4728cbd976a68886c03f93715d0f70e5",
+      "bytes": 8505
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/pkcs7.h",
+      "sha256": "ce144102d3f665f68fef0b3a1c38a15f6a32f7560cf79e06acc377ed32fbc380",
+      "bytes": 10565
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/platform.h",
+      "sha256": "43a0177411d5e6f0b0b3b6bfa333c1f0e61d09a2982641bdd3da23257dc6c2d9",
+      "bytes": 19070
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/platform_time.h",
+      "sha256": "ae3ea23ed1220e2694f702f80b891d2ef9f23b28d3721672a53dad0c365a106d",
+      "bytes": 2017
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/platform_util.h",
+      "sha256": "760e5c0544055e0f1b8b851febe6ce8a1092229ddf58b31f165ddff7d75ffd4f",
+      "bytes": 11006
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/poly1305.h",
+      "sha256": "09b31425871ae4ad120c71b07069a4b28b909dce91c1dda7e4478511fb267eec",
+      "bytes": 6190
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/private_access.h",
+      "sha256": "2ad65457e0aecd3999b8533109dc0e000e91da99137564a9c5a0b7c24634ca51",
+      "bytes": 455
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/psa_util.h",
+      "sha256": "02733771e6f485c18643a047adbcf327cd071336b42bce5a983b382955c3aaed",
+      "bytes": 9387
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ripemd160.h",
+      "sha256": "e68a6315b03216ca56e9e353412d4aab3c1462d6bc025034f86c575c43a2a29a",
+      "bytes": 3577
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/rsa.h",
+      "sha256": "d06ccaf97c547dc7112c4ab3efc227fdd862cbe19c4a017ade10f7a8763dd7ca",
+      "bytes": 58248
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/sha1.h",
+      "sha256": "615633468127cd70e97870f4991b2c30766df0c41b7d3add962a2a2c5a5185d5",
+      "bytes": 7720
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/sha256.h",
+      "sha256": "920201ade320545a4172b32dfaae755f58d96917c2a4466cedc189dee48da8f5",
+      "bytes": 7079
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/sha3.h",
+      "sha256": "aad95d782f575014b10a05301953209b28113144e44b05be7d0e8364074a64d0",
+      "bytes": 5727
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/sha512.h",
+      "sha256": "fdea515bf7cebf81a8fd4d935cb98cce2c092214d457c9d28af6eb0f7c317932",
+      "bytes": 7510
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ssl.h",
+      "sha256": "a6b0284ff5e22ca77e9140e5648155711db6d3c712cf0d4922af8166229850e8",
+      "bytes": 289173
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ssl_cache.h",
+      "sha256": "880d583776ffefdf32bdc0d17aa8c1d1ed6d0ea537d40724ec8540576676c4e6",
+      "bytes": 6299
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ssl_ciphersuites.h",
+      "sha256": "5ef932d518992a57b1556cc8a4c81be8ad9c42529bceaa31d94140a2529e23a6",
+      "bytes": 24880
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ssl_cookie.h",
+      "sha256": "26ac70523d6a397bb48028b0037db9a2b2ff6f30f4b87d74f696337f8a925d8d",
+      "bytes": 3246
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/ssl_ticket.h",
+      "sha256": "9de8829e5f03521a246b813e85a5037cc0fa53ee068b1a9c65b874953b79029a",
+      "bytes": 7831
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/threading.h",
+      "sha256": "113abf0ef0e587cd061d6d8b3abecbb58b2da50fd2c9eb6b19db4c59b114fdac",
+      "bytes": 7422
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/timing.h",
+      "sha256": "d518807076d9285d700955653a1f9e8ba9ec6e254294de0fb8321679a6dab61f",
+      "bytes": 2789
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/version.h",
+      "sha256": "f0bf41e9d48ffd703f2176a4710dd0b20b6636a652ce984abeecb8be024e35b0",
+      "bytes": 2348
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/x509.h",
+      "sha256": "94b4d84ef9fb3d36f88df613a081739ab901e243c32d7536aaf8086e53d2d514",
+      "bytes": 21771
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/x509_crl.h",
+      "sha256": "33fdd2e8dc6c236533a6cf7f34d8d389bf273d230dd2d2828d3964bb5865d3f8",
+      "bytes": 6560
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/x509_crt.h",
+      "sha256": "dfd0b0618040bac80e8c3a99c30871f6d84c9c9e2b3ac67c5e3460ac3265e8a2",
+      "bytes": 57763
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/mbedtls/x509_csr.h",
+      "sha256": "e8f9811618f4d918b2cad1bfe03c3deb25ef1b19d9a341d8710d4fa330c036d2",
+      "bytes": 14911
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/build_info.h",
+      "sha256": "152dcd5b5e948fbcf6c9d6ceb0fb231fe4750486e6c5231b38a8071f21afbb16",
+      "bytes": 520
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto.h",
+      "sha256": "51550aa4ee516c9a4fd7f66b040941151cd63e90a3fb994424e2d5c5f9e4c908",
+      "bytes": 251368
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_adjust_auto_enabled.h",
+      "sha256": "f1879c797723a84e2b812f10bc576f9505395dd4c5e7c56f2890e92f6f18f102",
+      "bytes": 1156
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_adjust_config_dependencies.h",
+      "sha256": "f32c0cb6b1dc8c79de43268a6ef627dc46c6b14788460338780ad5912fedde33",
+      "bytes": 2067
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_adjust_config_key_pair_types.h",
+      "sha256": "d95259eeaadb02967a4ca75ec1912eb292d790dc85991c897a654a2033162682",
+      "bytes": 3970
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_adjust_config_synonyms.h",
+      "sha256": "2bd1f89bb74b8d3ef6e825ed9279a66a29ef3bd52c97814b99971bff61aa2984",
+      "bytes": 2077
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_builtin_composites.h",
+      "sha256": "70ef69f4858c674925e2778e96d59b5784f1f34a95c96e7334a78b4d55d3556d",
+      "bytes": 7634
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_builtin_key_derivation.h",
+      "sha256": "309f01fdccdf00e4a749dab0e8a99d7f4b0c4b87bb34f0df6461d254ce3d0962",
+      "bytes": 4981
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_builtin_primitives.h",
+      "sha256": "df4a4d3cd6ac09a7529456a9ab556f160c3d470cf5fab2f81d5a9fbbb0562d3f",
+      "bytes": 4046
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_compat.h",
+      "sha256": "f2555d36c882d681c240550f539b1f8419f930bd4edb847bc7d90b2d2832e985",
+      "bytes": 8980
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_config.h",
+      "sha256": "d3517a277d184f37c0744ca7c60f4af6883f42e09cd6b4c307b3f0ecb1ed5766",
+      "bytes": 6545
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_driver_common.h",
+      "sha256": "9dc7920c766242b585d11370149999b351bd3e1ab3eedf42c4965866e6e87afd",
+      "bytes": 1603
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_driver_contexts_composites.h",
+      "sha256": "fe304a626bab94a063673c4bbff9fa46c80ba22fc1b64b5b6cfb2e24b014c3bf",
+      "bytes": 6089
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_driver_contexts_key_derivation.h",
+      "sha256": "cbe53b2d253408818daacd08143eddb6e15b42ceca59601a43e17ac03bf1b462",
+      "bytes": 2113
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_driver_contexts_primitives.h",
+      "sha256": "4db40a4b672f65f641e1159583fd810796fa3f1597e17837f2d2a4880f252c94",
+      "bytes": 4184
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_extra.h",
+      "sha256": "e7b0fef2986fd0885481a36338d81599bb89e84f41178a9d06008d1a517d8066",
+      "bytes": 95551
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_legacy.h",
+      "sha256": "268bfa989e0a90ebbe01bea8627fd89458cef963516021d2235a41c20b0b91cc",
+      "bytes": 3207
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_platform.h",
+      "sha256": "2c0f0cee8e96ecf46892a67f0917e9f38dbec0f3359c3406d3d90a90f8eb60e3",
+      "bytes": 3656
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_se_driver.h",
+      "sha256": "3920d826aa24750355db5aa123825f877eac1460d96a8b9ef962e1f7169687c3",
+      "bytes": 69291
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_sizes.h",
+      "sha256": "dfb2a021b1091776e9fcf31709e939706fe8650f565901d38b7ad04786ba8a5c",
+      "bytes": 58772
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_struct.h",
+      "sha256": "c2f2c665e66cb412fe6cd16be92f3f880c754175eba15eba7df281a553e2b7b1",
+      "bytes": 19461
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_types.h",
+      "sha256": "1c6f07f23de0122510aa5a6b1c2ce60820dfe546c21d23062dd37f4be97a5136",
+      "bytes": 20805
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/include/psa/crypto_values.h",
+      "sha256": "729a3a1fca11c1e0d35821a3f3d69592859a84de41bcd00eb3ab9d1c855514d0",
+      "bytes": 125295
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/aesce.h",
+      "sha256": "0e8613bf608c9b70ae6f14be966f6c93083013e9753115214ae8cb982101a862",
+      "bytes": 4733
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/aesni.h",
+      "sha256": "df4418b2c2d0ebd27a2e1b7a0d07d264d8f4dd38852349a86b9e3e0c3b28b552",
+      "bytes": 5843
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/alignment.h",
+      "sha256": "951b2db4e2981aa0fd1387feca09a0ae5e336f28e4761bc42161fb9a101b9dfa",
+      "bytes": 28133
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/base64_internal.h",
+      "sha256": "664436938611a38d5df1f22a0a875e283c98c08c68ececb7fb6b11843e826b53",
+      "bytes": 1192
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bignum_core.h",
+      "sha256": "15228f040a0af9130f6ce2162ce9cf2fd869d12fd1586c991a997c472dab2c67",
+      "bytes": 41896
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bignum_core_invasive.h",
+      "sha256": "a293767e293fdb404dc0d5b2c33ec347fc78229d366a06a0e48bd084bbd2a722",
+      "bytes": 1071
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bignum_internal.h",
+      "sha256": "008ad1995c35440279155403c6872ac875e3dcd4711fd22380e584ec9a53ea7e",
+      "bytes": 5694
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bignum_mod.h",
+      "sha256": "0198b5176c66cfd4776ddb83fede9d426249eb9b0ec094c182af4fe72517953f",
+      "bytes": 21317
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bignum_mod_raw.h",
+      "sha256": "5ed994ab6d5c07d6c09ab830ccea09e0c66c0c81d635496ed09042cce456f6b5",
+      "bytes": 20017
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bignum_mod_raw_invasive.h",
+      "sha256": "4ec1c708bf748eb6c633465937699f70231215a217322b2a96fc49f42b12d068",
+      "bytes": 1063
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/block_cipher_internal.h",
+      "sha256": "02b9d688400c2fbdbdb016713745530efb8e7ecfc8e99a7c7cfe5b90b02510c9",
+      "bytes": 3499
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/bn_mul.h",
+      "sha256": "bca050d8794991669845fc62de58b40e622ac0383f27f6b470026d628dd184a6",
+      "bytes": 45800
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/chacha20_internal.h",
+      "sha256": "b1e0489c0c438d3fbbdb908e8a803fd2891b3736e38d4d74aaea1e2a9adead40",
+      "bytes": 585
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/check_crypto_config.h",
+      "sha256": "68dc12e98959a592d4942ff8bc6f0d2d421d377f2b6c710314508b15ca6a7e41",
+      "bytes": 5528
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/cipher_invasive.h",
+      "sha256": "ee6fafc885a6820aaf909329da5b9ad3fb391d41abbb83cee7daf894f2de374b",
+      "bytes": 916
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/cipher_wrap.h",
+      "sha256": "818761ea793a568418317fe9236a67249d9d80062536eb3bc1b81c13df4cb9da",
+      "bytes": 6376
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/common.h",
+      "sha256": "ca8e24a359193477e8282a18553bc9718057f7c1781670f8822e9b9a34d9d86d",
+      "bytes": 19189
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/constant_time_impl.h",
+      "sha256": "9c6a54de900dca4bb2c986c179c10e710aa75af680e781ff03dd2f23c6f3e700",
+      "bytes": 21743
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/constant_time_internal.h",
+      "sha256": "40324e49996a7e4808f42b2a8d398e8cd77fab3ac076ca9f4c43e108bc80572f",
+      "bytes": 21314
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ctr.h",
+      "sha256": "a3f8d1b53f65d5dfb4d74ba17f7e758921f9dd823499ff3c113aaffde2598fa0",
+      "bytes": 982
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/debug_internal.h",
+      "sha256": "3146b241c1ed20491072ada8ae4d6a714a18a820e9d213d6376cb6ee33352a9a",
+      "bytes": 8154
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ecp_internal_alt.h",
+      "sha256": "5217f65748bd9fed29d53a2f898ccb3cd092697766fa411a95cf67de71a7f84a",
+      "bytes": 11073
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ecp_invasive.h",
+      "sha256": "04da5ba088a29f344c94d1478880dbe04867d62eeacb0bf16e1f588d03e223f2",
+      "bytes": 13102
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/entropy_poll.h",
+      "sha256": "623f8d4d73fb22a66185bb32527e54fbc0c7fd7443a6156790c170c75d4e6066",
+      "bytes": 1761
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/lmots.h",
+      "sha256": "7eed85c193f40c9d206a52bcf87e83a7fd7cdfa0d5271cce758ce6143d3fb42f",
+      "bytes": 12979
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/md.c",
+      "sha256": "5aa7db8f18a3ef19187b5d52ec964ae7e59f15c38d7065c25880b89846b15a7d",
+      "bytes": 31236
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/md5.c",
+      "sha256": "52dc6bb84dddf7281b1b3b8d9836953e8f2c4c737ef65ffc29c8bf136b9f0193",
+      "bytes": 12971
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/md_psa.h",
+      "sha256": "12576902ad77afd47269e6ce6727ea157162f275b3df031ccd47cab6cc3484b1",
+      "bytes": 683
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/md_wrap.h",
+      "sha256": "f9973aa15608ffd2df38bc197f147696ed8798b135124d3dfff80cfcb10bb361",
+      "bytes": 942
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/mps_common.h",
+      "sha256": "9ca015c0dc5a5820987b8d97eba4e0f9124c525975b2e5ed2f9c96c145ce05d9",
+      "bytes": 7454
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/mps_error.h",
+      "sha256": "9de7971ca3a5820452870050811e9d51de898d935682b7ec874e29775daf531f",
+      "bytes": 3248
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/mps_reader.h",
+      "sha256": "a3a9825e50f3aae1697854f9933401a62ba446622d7cbdfc845a553b7d1a305e",
+      "bytes": 17356
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/mps_trace.h",
+      "sha256": "293507798590360942eb12b3f1dce5270abf9e6c3bb1c5f9bdec2266b30b0d92",
+      "bytes": 5706
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/padlock.h",
+      "sha256": "f8015e4b9ab12b25e47ed5cc9d7fc778338a3d0fcbf075918cb383a6fa508418",
+      "bytes": 3404
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/pk_internal.h",
+      "sha256": "d823cd2c8131d65a6f015b49f7c9f909722cd8c007dbc1fb22e05d0c1c93b78f",
+      "bytes": 9663
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/pk_wrap.h",
+      "sha256": "1267b521563e1a28e25eecf6040d2e1ac04def04c49cc6b94accab8b5e5b5e90",
+      "bytes": 4905
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/pkwrite.h",
+      "sha256": "2c368bc64359578c61ec5400bf115293a861a71291903947edce7914c7877380",
+      "bytes": 4781
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/platform.c",
+      "sha256": "284853b382b05765f16986e17fe6031a6ce04d0dd5ccdb31c234a4e9baa126fd",
+      "bytes": 11325
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/platform_util.c",
+      "sha256": "95a9d2ad52d8601d099240a083a25dafa2fb402fb5963f2444854dff897f391c",
+      "bytes": 8605
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_aead.h",
+      "sha256": "2d0afe44fd2ea69e5e68ed80cc050efdf0e4bcc03759cd0cdb27a63fe2de8b3d",
+      "bytes": 24394
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_cipher.h",
+      "sha256": "862baecb8eb6aa2504c556e235aae79bb54d497dfb93256b1fed4034f65341f8",
+      "bytes": 15897
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_core.h",
+      "sha256": "0d40c771fb888826cc68c6877984c7b7aa491a983534073e90af4143d01c81fe",
+      "bytes": 45459
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_core_common.h",
+      "sha256": "0dfccb7dd8c8c5d94e2e1907f6eacc9c0b8658ae74007454aa05d978714a9150",
+      "bytes": 1822
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_driver_wrappers.h",
+      "sha256": "c0041e1b4ea71daef3f588d36137a5fb52734f5e6fc2c1e126c46799d318588b",
+      "bytes": 110869
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_driver_wrappers_no_static.h",
+      "sha256": "7614997862523b96af57696d230388b8950d40380bfe34f7426cdceef6e48a15",
+      "bytes": 1037
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_ecp.h",
+      "sha256": "54a7ad34aa5be38478932e7bd9474fa0caf69c15444fdd99d63cc27a5ef3ca20",
+      "bytes": 13138
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_ffdh.h",
+      "sha256": "5d877d28c6399ec6684e42edcdf322024c461928d1fb60d3ddba140fb99283df",
+      "bytes": 5507
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_hash.h",
+      "sha256": "d6476e09f0da3accf9fd1a2fd01c574dd5d8ec13e12b7e809d5e6b9460b12a28",
+      "bytes": 9327
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_invasive.h",
+      "sha256": "bc0fe69a31e03bf40967c9e7a945a49a4bdfab3a1bf373a27c8c99755e171ee7",
+      "bytes": 3805
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_its.h",
+      "sha256": "a3a8812fc33dd76e75b3d89692a6f944e9e06af51aadb95d81dcd0c92d0a4f7f",
+      "bytes": 6647
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_mac.h",
+      "sha256": "955e273bd8b79735c9af485ec88c9f9b13f0058649a91dd8533e9f452f813c10",
+      "bytes": 12029
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_pake.h",
+      "sha256": "ce3dae54a46b4807485454936e5f5998c24255ba133f6db689263d18d95ce81e",
+      "bytes": 7418
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_random.h",
+      "sha256": "d15914636f96476e725626eac50c1a34660eebe317ed4f1fa6938ed8a51f6d9f",
+      "bytes": 2171
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_random_impl.h",
+      "sha256": "75556223320fce8f278d11f377bc4f5d2316ed9849dc933d0833619e8ced84f8",
+      "bytes": 7258
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_rsa.h",
+      "sha256": "04945c30adbf2040da8c563aa4ba51dd9244093cbccd52140f280f29fb52efbe",
+      "bytes": 16640
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_se.h",
+      "sha256": "ea58a9b19c82da371aeee793046ed89afeae0d5715722aa6eb69ad84839d2b05",
+      "bytes": 6939
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_slot_management.h",
+      "sha256": "10ec56609db2bddba5da160a0b511f0c36195ada4a83887ec385a5d63599e79c",
+      "bytes": 13648
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_crypto_storage.h",
+      "sha256": "c1e78c6de094d64311f44c4893e8e327bbeaa2fd28dc68b31adb0c699d47dbf2",
+      "bytes": 15795
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/psa_util_internal.h",
+      "sha256": "39ab63730e6a2c333ab596d18bd935b02240ed6a5f6eac1c9a3be8a8b5e316c0",
+      "bytes": 3731
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/rsa_alt_helpers.h",
+      "sha256": "dec381c984aa5a7fc4ef68f70ade0706b10c0c91128b714e6f78a1c49379f4ba",
+      "bytes": 8741
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/rsa_internal.h",
+      "sha256": "d945b052afe1f9ea613f71a4023a3c4e21cb4b7f288c3620ab1aac6f234c5565",
+      "bytes": 9041
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/sha256.c",
+      "sha256": "3f25eadbc487c8932d731e7990161d506113797d2c614053b270e9c5c92d1fcd",
+      "bytes": 31258
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ssl_ciphersuites_internal.h",
+      "sha256": "a19b4d5c292a571f9ed0b3e805e4042481db2103a995202265f6367f19398700",
+      "bytes": 5095
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ssl_client.h",
+      "sha256": "0520ca19bfcd41f59c73107988197afaf1eb7cac843c011d4bdd706838afc761",
+      "bytes": 465
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ssl_debug_helpers.h",
+      "sha256": "65e0e05e7871dd3d64bb0eff02751138e92b8e89ef0994675466e1e7784e20b3",
+      "bytes": 3234
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ssl_misc.h",
+      "sha256": "988fded3c5e25e4a2b5ce22b09526f44635ab896643bae6bb0a8ab33f84d506b",
+      "bytes": 128197
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ssl_tls13_invasive.h",
+      "sha256": "7d8ca9c12f29f6d86d176a2b0ae35ac0c23948d6ec3d01e307e952acbf65b5d9",
+      "bytes": 636
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/ssl_tls13_keys.h",
+      "sha256": "2c3dad97fa4cc945e2ffe8cd7abe22d28e29d05097a0e499d000d0635d139bdd",
+      "bytes": 30258
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/threading_internal.h",
+      "sha256": "15aca845e8657059eb6734e8ddee369fbdccfc4de790fd6784edc5b997aa20d6",
+      "bytes": 886
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/mbedtls/library/x509_internal.h",
+      "sha256": "607dea709af49663f69e6ecb9285518841e2c40a1279e040a40440c0c7097afe",
+      "bytes": 4963
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/monocypher/LICENCE.md",
+      "sha256": "035c7355e948ce49e49f7c4e500ebabe79135f1b46080149649d144a02c23fe5",
+      "bytes": 9429
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/monocypher/monocypher-ed25519.c",
+      "sha256": "06e7bb06510ba1788c9063dff4e57f248c123ad1babbb6227c92c8cb0b75221e",
+      "bytes": 17012
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/monocypher/monocypher-ed25519.h",
+      "sha256": "40d90a7e146929e961ef6900f8c471b6fe1a8c4ce41d0bf063d371e5ffd5baf2",
+      "bytes": 5591
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/monocypher/monocypher.c",
+      "sha256": "2d11099891e01e51b50ae2f5fe865b554e25c79d1ec252741356d36a1eab4f68",
+      "bytes": 103229
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/third_party/monocypher/monocypher.h",
+      "sha256": "7911a870e0b26d301ec552015b89abc70091ae81e8830385791e936a8f828c65",
+      "bytes": 12498
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/tools/build-gpu-redaction.py",
+      "sha256": "ede56307d6c5acea024dc02ee2e13dea46290576416df54e2f4be0962c1f7c2e",
+      "bytes": 2128
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/tools/cloud-runtime-build.py",
+      "sha256": "19746c86d200b6a1ba77b4fa5aca0abdfdee35f34428fc9e266d0c163dae618f",
+      "bytes": 14646
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/tools/cloud-runtime-link.yml",
+      "sha256": "2739db3c863fa2329c83186d3b05b1dee31dd9e95ebfb03a9783c0d054ac304b",
+      "bytes": 8508
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/tools/gpu_redaction_package.py",
+      "sha256": "6aaa2ce5b90877c38b2481e497cb8ac7bda9d9b93f0fcbc09a506082331fe3d5",
+      "bytes": 7650
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/tools/package-k60.py",
+      "sha256": "be48074a65f7ed75b11ec92d7b84ecfad8cec0355528c765c8a6b0c85af44d6f",
+      "bytes": 13344
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/vendor_identity.hpp",
+      "sha256": "cbe02623a7b16b12321acdb1ca60b8ab553a9e918a8c042c922ccf52d5020639",
+      "bytes": 15576
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/verify-package.py",
+      "sha256": "f2fc285044dc813d840db3cca305af42b5447e7dd5d6ab4030304da040feff5f",
+      "bytes": 24085
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/worker-affinity.hpp",
+      "sha256": "5f96aa039bb82dd532207d38758ef9bdb767c92175f6596a57c808cd62635d93",
+      "bytes": 2371
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/runtime/source/zygisk.hpp",
+      "sha256": "f91340a574710748bc0eff1665563e4859f009ba095e6dab31eba7736e8aaea6",
+      "bytes": 16329
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/server/app/nativeprofile/InstallConfig.php",
+      "sha256": "b40e2da405d51e6939cc7a4de4af65f988fad579e08f486394733acfbee867fe",
+      "bytes": 20251
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/server/tests/nativeprofile_cpu_registers_test.php",
+      "sha256": "584030af1e333a4a7e4c36a8b91c8a75a95713bf211563d2dc686115b17dc373",
+      "bytes": 3570
+    },
+    {
+      "path": "k60-directory/huawei-framework-20261212/runtime-generation1/server/tests/nativeprofile_huawei_framework_test.php",
+      "sha256": "3c9cc98698c5122a3c1e9477737b1576d54f21dcdb3039dcd587124f1324b2b7",
+      "bytes": 2393
+    }
+  ]
+}
