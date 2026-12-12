@@ -1,0 +1,35 @@
+name: K60 dev SDK cache regression
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: k60-dev-cache-regression-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify focused dev source closure
+        run: |
+          cd k60-directory/huawei-framework-20261212/dev-cache-regression
+          sha256sum -c source-inputs.sha256
+      - name: Compile and execute combined dev host regression in cloud only
+        run: |
+          set -o pipefail
+          mkdir artifacts
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+          cp k60-directory/huawei-framework-20261212/dev-cache-regression/source-origin.json artifacts/
+          python3 k60-directory/huawei-framework-20261212/dev-cache-regression/project/moudule-lib/nativeprofile/test-build-identity.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/host-regression.log
+      - name: Preserve exact source and focused regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: K60-dev-cache-regression-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
