@@ -16,16 +16,16 @@ jobs:
           persist-credentials: false
       - name: Verify independent measurement sources
         run: |
-          cd k60-directory/huawei-framework-20261212/fixture-generation2
+          cd k60-directory/huawei-framework-20261212/fixture-generation3
           sha256sum -c source-inputs.sha256
       - name: Prepare pinned Android build tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0' 'ndk;27.2.12479018'
       - name: Build both real Android ABIs and measurement APK
         run: |
-          python3 k60-directory/huawei-framework-20261212/fixture-generation2/source/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/27.2.12479018" --output artifacts
+          python3 k60-directory/huawei-framework-20261212/fixture-generation3/source/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/27.2.12479018" --output artifacts
           git rev-parse HEAD > artifacts/cloud-commit.txt
-          cp k60-directory/huawei-framework-20261212/fixture-generation2/source-origin.json artifacts/
+          cp k60-directory/huawei-framework-20261212/fixture-generation3/source-origin.json artifacts/
       - name: Preserve exact independent fixture and signature evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
