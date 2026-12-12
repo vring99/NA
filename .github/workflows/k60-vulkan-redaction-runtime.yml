@@ -35,32 +35,32 @@ jobs:
       - name: Verify public source closure
         run: |
           mkdir -p artifacts
-          sha256sum -c k60-directory/vulkan-redaction-20261212/generation3/runtime/ci/runtime-link-inputs.sha256
-          cp k60-directory/vulkan-redaction-20261212/generation3/runtime/ci/runtime-link-origin.json artifacts/
+          sha256sum -c k60-directory/vulkan-redaction-20261212/generation4/runtime/ci/runtime-link-inputs.sha256
+          cp k60-directory/vulkan-redaction-20261212/generation4/runtime/ci/runtime-link-origin.json artifacts/
           git rev-parse HEAD > artifacts/cloud-commit.txt
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/tools/cloud-runtime-build.py --root k60-directory/vulkan-redaction-20261212/generation3/runtime/source --check-inputs
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/tools/cloud-runtime-build.py --root k60-directory/vulkan-redaction-20261212/generation4/runtime/source --check-inputs
       - name: Check reviewed runtime and startup contracts
         run: |
           set -o pipefail
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/runtime_baseline.py 2>&1 | tee artifacts/runtime-baseline-test.log
-          if [ -f k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-startup-property-contract.py ]; then
-            python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
-            python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/runtime_baseline.py 2>&1 | tee artifacts/runtime-baseline-test.log
+          if [ -f k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-startup-property-contract.py ]; then
+            python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
+            python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
           fi
       - name: Check exact brand selection and production Java setters
         run: |
           set -o pipefail
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-deferred-brand.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/deferred-brand-test.log
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-build-identity.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/build-identity-test.log
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-deferred-brand.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/deferred-brand-test.log
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-build-identity.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/build-identity-test.log
       - name: Reproduce the embedded public Java DEX on the cloud runner
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0'
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/brand-startup/build-dex.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/brand-startup/build-dex.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" \
             --android "$ANDROID_HOME/platforms/android-35/android.jar" --output artifacts/rebuilt-deferred-brand-dex.hpp
           python3 - <<'PY'
           import json
           from pathlib import Path
-          original = json.loads(Path("k60-directory/vulkan-redaction-20261212/generation3/runtime/source/runtime/deferred-brand-dex.hpp").read_text().splitlines()[2][3:])
+          original = json.loads(Path("k60-directory/vulkan-redaction-20261212/generation4/runtime/source/runtime/deferred-brand-dex.hpp").read_text().splitlines()[2][3:])
           rebuilt = json.loads(Path("artifacts/rebuilt-deferred-brand-dex.hpp").read_text().splitlines()[2][3:])
           for key in ("java_sha256", "dex_sha256", "dex_bytes"):
               assert original[key] == rebuilt[key], (key, original[key], rebuilt[key])
@@ -69,35 +69,35 @@ jobs:
       - name: Check default-off SYS with unchanged cpuinfo dependencies
         run: |
           set -o pipefail
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
-            k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/sys-switch-host.cpp -o artifacts/sys-switch-host
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
+            k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/sys-switch-host.cpp -o artifacts/sys-switch-host
           artifacts/sys-switch-host 2>&1 | tee artifacts/sys-switch-host.log
       - name: Check the actual CPU filesystem lifecycle
         run: |
           if [ -f probe/cpu-filesystem-host.cpp ]; then
             set -o pipefail
-            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
               probe/cpu-filesystem-host.cpp -o artifacts/cpu-filesystem-lifecycle-host
             timeout 20s artifacts/cpu-filesystem-lifecycle-host 2>&1 | tee artifacts/cpu-filesystem-lifecycle.log
           fi
       - name: Check manufacturer keywords and selected scheme precedence
         run: |
           set -o pipefail
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
-            k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/redmagic-brand.cpp -o artifacts/vendor-keywords-host
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
+            k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/redmagic-brand.cpp -o artifacts/vendor-keywords-host
           artifacts/vendor-keywords-host 2>&1 | tee artifacts/vendor-keywords-host.log
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
-            k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/property-removal-host.cpp -o artifacts/vendor-keyword-config-host
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
+            k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/property-removal-host.cpp -o artifacts/vendor-keyword-config-host
           artifacts/vendor-keyword-config-host 2>&1 | tee artifacts/vendor-keyword-config-host.log
       - name: Check signed receipt decoding and fork safety
         run: |
           set -o pipefail
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-signed-claims-cache.py --compiler g++ --c-compiler gcc \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-signed-claims-cache.py --compiler g++ --c-compiler gcc \
             --output artifacts/signed-receipt-cache 2>&1 | tee artifacts/signed-receipt-cache.log
       - name: Check uncached compact JSON decoding against the original parser
         run: |
           set -o pipefail
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-compact-json.py --compiler g++ \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-compact-json.py --compiler g++ \
             --output artifacts/compact-json 2>&1 | tee artifacts/compact-json.log
       - name: Prepare pinned Android NDK
         run: |
@@ -113,18 +113,18 @@ jobs:
           NA_VENDOR_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           for NA_VENDOR_TARGET in aarch64-linux-android26 armv7a-linux-androideabi26; do
             "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -static-libstdc++ \
-              -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/redmagic-brand.cpp \
+              -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/redmagic-brand.cpp \
               -o "artifacts/vendor-keywords-$NA_VENDOR_TARGET"
             "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -Wall -Wextra -Werror -static-libstdc++ \
-              -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/property-removal-host.cpp \
+              -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/property-removal-host.cpp \
               -o "artifacts/vendor-keyword-config-$NA_VENDOR_TARGET"
           done
       - name: Check property-plan generations, contention and fork safety
         run: |
           set -o pipefail
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-property-edit-plan-cache.py --compiler g++ \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-property-edit-plan-cache.py --compiler g++ \
             --output artifacts/property-plan-host 2>&1 | tee artifacts/property-plan-host.log
-          if python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-property-edit-plan-cache.py --compiler g++ \
+          if python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-property-edit-plan-cache.py --compiler g++ \
               --reference-control --output artifacts/property-plan-reference > artifacts/property-plan-reference.log 2>&1; then
             echo 'Uncached control unexpectedly passed the repeated-work contract'
             exit 1
@@ -132,51 +132,51 @@ jobs:
           grep -Fx 'FAIL exact_repeated_plan_avoids_live_reenumeration' artifacts/property-plan-reference.log
           grep -E '^RESULT checks=[0-9]+ failures=1$' artifacts/property-plan-reference.log
           NA_PLAN_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
             --target aarch64-linux-android26 --output artifacts/property-plan-arm64
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
             --target armv7a-linux-androideabi26 --output artifacts/property-plan-armv7
       - name: Compile actual initialization channel checks for both Android ABIs
         run: |
           NA_CHANNEL_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
             --target aarch64-linux-android26 --output artifacts/channel-arm64
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
             --target armv7a-linux-androideabi26 --output artifacts/channel-armv7
       - name: Check production register selection and server path boundaries
         run: |
           set -o pipefail
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
-            k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/cpu-sysfs-host.cpp -o artifacts/cpu-register-selection
-          artifacts/cpu-register-selection k60-directory/vulkan-redaction-20261212/generation3/catalog.json 2>&1 | tee artifacts/cpu-register-selection.log
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
-            -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source/third_party/mbedtls/include \
-            -I k60-directory/vulkan-redaction-20261212/generation3/runtime/source/third_party/monocypher \
-            k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/config-budget-host.cpp -o artifacts/config-budget-host
-          artifacts/config-budget-host k60-directory/vulkan-redaction-20261212/generation3/catalog.json 2>&1 | tee artifacts/config-budget-host.log
-          php k60-directory/vulkan-redaction-20261212/generation3/server/tests/nativeprofile_cpu_registers_test.php 2>&1 | tee artifacts/server-register-validation.log
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
+            k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/cpu-sysfs-host.cpp -o artifacts/cpu-register-selection
+          artifacts/cpu-register-selection k60-directory/vulkan-redaction-20261212/generation4/catalog.json 2>&1 | tee artifacts/cpu-register-selection.log
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
+            -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source/third_party/mbedtls/include \
+            -I k60-directory/vulkan-redaction-20261212/generation4/runtime/source/third_party/monocypher \
+            k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/config-budget-host.cpp -o artifacts/config-budget-host
+          artifacts/config-budget-host k60-directory/vulkan-redaction-20261212/generation4/catalog.json 2>&1 | tee artifacts/config-budget-host.log
+          php k60-directory/vulkan-redaction-20261212/generation4/server/tests/nativeprofile_cpu_registers_test.php 2>&1 | tee artifacts/server-register-validation.log
       - name: Check explicit Huawei framework metadata and target scope
         run: |
           set -o pipefail
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/test-huawei-framework.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/huawei-framework-selection.log
-          php k60-directory/vulkan-redaction-20261212/generation3/server/tests/nativeprofile_huawei_framework_test.php 2>&1 | tee artifacts/huawei-framework-server.log
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/test-huawei-framework.py --compiler /usr/bin/g++ 2>&1 | tee artifacts/huawei-framework-selection.log
+          php k60-directory/vulkan-redaction-20261212/generation4/server/tests/nativeprofile_huawei_framework_test.php 2>&1 | tee artifacts/huawei-framework-server.log
       - name: Reproduce the source-bound Huawei DEX on the cloud runner
         run: |
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/huawei-framework/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --output artifacts/rebuilt-huawei
-          cmp k60-directory/vulkan-redaction-20261212/generation3/runtime/source/runtime/huawei-framework-dex.hpp artifacts/rebuilt-huawei/huawei-framework-dex.hpp
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/huawei-framework/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --output artifacts/rebuilt-huawei
+          cmp k60-directory/vulkan-redaction-20261212/generation4/runtime/source/runtime/huawei-framework-dex.hpp artifacts/rebuilt-huawei/huawei-framework-dex.hpp
       - name: Check complete Vulkan fields and promoted aliases on cloud
         run: |
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/probe/build-vulkan-redaction-cloud.py --ndk "$NA_RUNTIME_NDK" --output artifacts/vulkan-policy
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/probe/build-vulkan-redaction-cloud.py --ndk "$NA_RUNTIME_NDK" --output artifacts/vulkan-policy
       - name: Link the selected runtime variant
         env:
           NA_BUILD_HEADERS: ${{ secrets[inputs.build_secret] }}
           NA_BUILD_VARIANT: ${{ inputs.variant }}
         run: |
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/tools/cloud-runtime-build.py --root k60-directory/vulkan-redaction-20261212/generation3/runtime/source \
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/tools/cloud-runtime-build.py --root k60-directory/vulkan-redaction-20261212/generation4/runtime/source \
             --ndk "$NA_RUNTIME_NDK" --output artifacts --variant "$NA_BUILD_VARIANT"
       - name: Sign and reproduce the exact new native-only callback APK
         run: |
-          python3 k60-directory/vulkan-redaction-20261212/generation3/runtime/source/tools/package-gpu-redaction-cloud.py --sdk "$ANDROID_HOME" --jdk "$JAVA_HOME_21_X64" --runtime artifacts --output artifacts/redaction-apk
+          python3 k60-directory/vulkan-redaction-20261212/generation4/runtime/source/tools/package-gpu-redaction-cloud.py --sdk "$ANDROID_HOME" --jdk "$JAVA_HOME_21_X64" --runtime artifacts --output artifacts/redaction-apk
       - name: Inspect linked ELF dependencies and load alignment
         run: |
           NA_READELF="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
