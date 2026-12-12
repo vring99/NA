@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.nativeprofile.hwframeworkfixture">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <queries>
+        <package android:name="com.huawei.hwid"/>
+        <package android:name="com.huawei.appmarket"/>
+        <package android:name="com.huawei.android.pushagent"/>
+        <package android:name="com.huawei.hms"/>
+        <package android:name="com.huawei.hwid.tv"/>
+        <package android:name="com.huawei.hms.core"/>
+        <package android:name="com.huawei.hms.core.service"/>
+        <package android:name="com.huawei.works"/>
+        <intent><action android:name="com.uodis.opendevice.OPENIDS_SERVICE"/></intent>
+        <intent><action android:name="com.huawei.hms.core.aidlservice"/></intent>
+        <intent><action android:name="com.huawei.hms.core"/></intent>
+    </queries>
+    <application android:label="NA Huawei Framework Measurement" android:debuggable="false" android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".IsolatedProbe" android:exported="false" android:isolatedProcess="true"/>
+    </application>
+    <instrumentation android:name=".CacheInstrumentation" android:targetPackage="io.nativeprofile.hwframeworkfixture" android:targetProcesses="*"/>
+</manifest>
