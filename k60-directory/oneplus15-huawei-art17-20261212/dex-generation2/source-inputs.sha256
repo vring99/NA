@@ -1,0 +1,5 @@
+2aabe18c6c7e62c46d3e960644e631ca5b44289bbc797de391d62bb7db496cdb  k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/huawei-framework/build-cloud.py
+f56429f149c442f1edc7fa3c6d176af8e34ace1f047f97a79460233e624f7609  k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/huawei-framework/src/com/huawei/android/os/BuildEx.java
+68b19bbb9cfd2a2929c3c610f015b15bb1ec2727b5882ce5cf1aebdeb68979f9  k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/huawei-framework/src/com/huawei/system/BuildEx.java
+a82c357eba2cf405206a5737804b2ffb27ff6220802188e219e7ee2c9acdb1fd  k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/huawei-framework/src/io/nativeprofile/framework/CapturedClasses.java
+c75601b0c9221b1d1b071a9282a69c127a6939a3b39398888eef5495ee7b5fca  k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/huawei-framework/tests/MetadataInitializationTest.java

@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify exact public inputs
-        run: sha256sum -c k60-directory/oneplus15-huawei-art17-20261212/dex-generation1/source-inputs.sha256
+        run: sha256sum -c k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/source-inputs.sha256
       - name: Build DEX and exercise final-field initialization on cloud JVM
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0'
-          python3 k60-directory/oneplus15-huawei-art17-20261212/dex-generation1/huawei-framework/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --output artifacts
+          python3 k60-directory/oneplus15-huawei-art17-20261212/dex-generation2/huawei-framework/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --output artifacts
           git rev-parse HEAD > artifacts/cloud-commit.txt
       - name: Retain exact DEX and initialization results
         if: always()
