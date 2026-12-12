@@ -1,0 +1,149 @@
+name: NativeProfile runtime linking
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_secret:
+        description: Temporary repository secret containing the two generated build headers
+        required: true
+        type: string
+      variant:
+        description: Original runtime build variant
+        required: true
+        default: debug
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: na-runtime-link-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  link:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out reviewed build inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify public source closure
+        run: |
+          mkdir -p artifacts
+          sha256sum -c ci/runtime-link-inputs.sha256
+          cp ci/runtime-link-origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+          python3 tools/cloud-runtime-build.py --root runtime-check/nativeprofile --check-inputs
+      - name: Check reviewed runtime and startup contracts
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/runtime_baseline.py 2>&1 | tee artifacts/runtime-baseline-test.log
+          if [ -f runtime-check/nativeprofile/test-startup-property-contract.py ]; then
+            python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
+            python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
+          fi
+      - name: Check default-off SYS with unchanged cpuinfo dependencies
+        run: |
+          set -o pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/sys-switch-host.cpp -o artifacts/sys-switch-host
+          artifacts/sys-switch-host 2>&1 | tee artifacts/sys-switch-host.log
+      - name: Check the actual CPU filesystem lifecycle
+        run: |
+          if [ -f probe/cpu-filesystem-host.cpp ]; then
+            set -o pipefail
+            g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+              probe/cpu-filesystem-host.cpp -o artifacts/cpu-filesystem-lifecycle-host
+            timeout 20s artifacts/cpu-filesystem-lifecycle-host 2>&1 | tee artifacts/cpu-filesystem-lifecycle.log
+          fi
+      - name: Check manufacturer keywords and selected scheme precedence
+        run: |
+          set -o pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/redmagic-brand.cpp -o artifacts/vendor-keywords-host
+          artifacts/vendor-keywords-host 2>&1 | tee artifacts/vendor-keywords-host.log
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/property-removal-host.cpp -o artifacts/vendor-keyword-config-host
+          artifacts/vendor-keyword-config-host 2>&1 | tee artifacts/vendor-keyword-config-host.log
+      - name: Check signed receipt decoding and fork safety
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-signed-claims-cache.py --compiler g++ --c-compiler gcc \
+            --output artifacts/signed-receipt-cache 2>&1 | tee artifacts/signed-receipt-cache.log
+      - name: Check uncached compact JSON decoding against the original parser
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-compact-json.py --compiler g++ \
+            --output artifacts/compact-json 2>&1 | tee artifacts/compact-json.log
+      - name: Prepare pinned Android NDK
+        run: |
+          NA_RUNTIME_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -x "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          printf 'NA_RUNTIME_NDK=%s\n' "$NA_RUNTIME_NDK" >> "$GITHUB_ENV"
+          "$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version > artifacts/compiler.txt
+      - name: Compile manufacturer keyword checks for both Android ABIs
+        run: |
+          NA_VENDOR_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          for NA_VENDOR_TARGET in aarch64-linux-android26 armv7a-linux-androideabi26; do
+            "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -static-libstdc++ \
+              -I runtime-check/nativeprofile runtime-check/nativeprofile/probe/redmagic-brand.cpp \
+              -o "artifacts/vendor-keywords-$NA_VENDOR_TARGET"
+            "$NA_VENDOR_CXX" --target="$NA_VENDOR_TARGET" -std=c++17 -O2 -Wall -Wextra -Werror -static-libstdc++ \
+              -I runtime-check/nativeprofile runtime-check/nativeprofile/probe/property-removal-host.cpp \
+              -o "artifacts/vendor-keyword-config-$NA_VENDOR_TARGET"
+          done
+      - name: Check property-plan generations, contention and fork safety
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler g++ \
+            --output artifacts/property-plan-host 2>&1 | tee artifacts/property-plan-host.log
+          if python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler g++ \
+              --reference-control --output artifacts/property-plan-reference > artifacts/property-plan-reference.log 2>&1; then
+            echo 'Uncached control unexpectedly passed the repeated-work contract'
+            exit 1
+          fi
+          grep -Fx 'FAIL exact_repeated_plan_avoids_live_reenumeration' artifacts/property-plan-reference.log
+          grep -E '^RESULT checks=[0-9]+ failures=1$' artifacts/property-plan-reference.log
+          NA_PLAN_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
+            --target aarch64-linux-android26 --output artifacts/property-plan-arm64
+          python3 runtime-check/nativeprofile/test-property-edit-plan-cache.py --compiler "$NA_PLAN_CXX" \
+            --target armv7a-linux-androideabi26 --output artifacts/property-plan-armv7
+      - name: Compile actual initialization channel checks for both Android ABIs
+        run: |
+          NA_CHANNEL_CXX="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          python3 runtime-check/nativeprofile/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
+            --target aarch64-linux-android26 --output artifacts/channel-arm64
+          python3 runtime-check/nativeprofile/test-initialization-channel.py --compiler "$NA_CHANNEL_CXX" \
+            --target armv7a-linux-androideabi26 --output artifacts/channel-armv7
+      - name: Link the selected runtime variant
+        env:
+          NA_BUILD_HEADERS: ${{ secrets[inputs.build_secret] }}
+          NA_BUILD_VARIANT: ${{ inputs.variant }}
+        run: |
+          python3 tools/cloud-runtime-build.py --root runtime-check/nativeprofile \
+            --ndk "$NA_RUNTIME_NDK" --output artifacts --variant "$NA_BUILD_VARIANT"
+      - name: Inspect linked ELF dependencies and load alignment
+        run: |
+          NA_READELF="$NA_RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$NA_READELF" -h -l -d -W artifacts/arm64-v8a.so > artifacts/elf-arm64.txt
+          "$NA_READELF" -h -l -d -W artifacts/armeabi-v7a.so > artifacts/elf-armv7.txt
+          "$NA_READELF" --dyn-syms -W artifacts/arm64-v8a.so > artifacts/symbols-arm64.txt
+          "$NA_READELF" --dyn-syms -W artifacts/armeabi-v7a.so > artifacts/symbols-armv7.txt
+          (cd artifacts && sha256sum -c SHA256SUMS)
+      - name: Retain linked libraries and provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-runtime-link-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
