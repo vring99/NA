@@ -1,0 +1,31 @@
+name: NA Huawei final-field initialization
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: na-oneplus15-huawei-art17-dex
+  cancel-in-progress: false
+jobs:
+  dex:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact public inputs
+        run: sha256sum -c k60-directory/oneplus15-huawei-art17-20261212/dex-generation1/source-inputs.sha256
+      - name: Build DEX and exercise final-field initialization on cloud JVM
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0'
+          python3 k60-directory/oneplus15-huawei-art17-20261212/dex-generation1/huawei-framework/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --output artifacts
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Retain exact DEX and initialization results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-huawei-art17-dex-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
