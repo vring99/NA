@@ -1,0 +1,31 @@
+{
+  "scope": "Maple items 1 and 2: real-file regression against old formatter",
+  "local_compilation": false,
+  "device_acceptance": false,
+  "files": [
+    {
+      "path": ".github/workflows/na-oneplus15-maple12.yml",
+      "sha256": "ea66ac302eb1870d4e16fb95b4c131e2c3d00b3d44f45d1d8d4dff9bb9839ee2"
+    },
+    {
+      "path": "k60-directory/oneplus15-maple12-20261213/red/file-view/gpu-device-metadata.h",
+      "sha256": "39ca27b4fb2a3b4592b9a05efb72d7833e02d5dc1a16399f035246d27517ad86"
+    },
+    {
+      "path": "k60-directory/oneplus15-maple12-20261213/red/file-view/gpu-mapping-paths.h",
+      "sha256": "5f84a946029abba0f1e846f7211ba91fa9df8353873244e10dca24c1b59c1422"
+    },
+    {
+      "path": "k60-directory/oneplus15-maple12-20261213/red/file-view/gpu-maps-format.h",
+      "sha256": "95ecfa719de9260bf8673b81a6edaebeaa704480572a6a942499014f77cd6714"
+    },
+    {
+      "path": "k60-directory/oneplus15-maple12-20261213/red/file-view/gpu-maps-tests.c",
+      "sha256": "24cb43ef66eeb4487828041e318d2976d3b211b9c273c12bc7103580613f5989"
+    },
+    {
+      "path": "k60-directory/oneplus15-maple12-20261213/red/file-view/test-gpu-maps.py",
+      "sha256": "aea2dbc87f2dd44da0a016a5dc3a5962ec46ebb0a07ebc526e25e06290465841"
+    }
+  ]
+}

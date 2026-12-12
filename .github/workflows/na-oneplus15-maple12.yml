@@ -1,0 +1,33 @@
+name: NA Maple real file mapping regression
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: k60-directory/oneplus15-maple12-20261213/red
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise the actual production helper
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/contracts
+          sha256sum -c source-inputs.sha256 > artifacts/contracts/source-verification.txt
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+          cp source-origin.json artifacts/
+          python3 file-view/test-gpu-maps.py --output artifacts/contracts/gpu-maps 2>&1 | tee artifacts/contracts/gpu-maps.log
+      - name: Retain exact regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-universal-contracts-${{ github.run_number }}
+          path: k60-directory/oneplus15-maple12-20261213/red/artifacts/
+          retention-days: 14
+          if-no-files-found: error
