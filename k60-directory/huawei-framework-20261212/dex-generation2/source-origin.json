@@ -1,0 +1,13 @@
+{
+  "scope": "D12 missing Huawei Java framework facade; no package or service replacement",
+  "source_branch": "na",
+  "source_head": "22a1b2fcb59713aa62712e01d216caff5ea7ca9f",
+  "files": {
+    "k60-directory/huawei-framework-20261212/dex-generation2/source/build-cloud.py": "8bd6e0cff51843b9075ca4b66800912ecb1b2b2552b12c259e087a8c514e21b7",
+    "k60-directory/huawei-framework-20261212/dex-generation2/source/src/io/nativeprofile/framework/CapturedClasses.java": "dcf92498c8f9a9cc303fc1fff79009a1e4f9ad7f37a8fb506f6cef2ad90134fe",
+    "k60-directory/huawei-framework-20261212/dex-generation2/source/src/com/huawei/system/BuildEx.java": "d26cd02d8130fe6d72a23b2e360ac7991df69c3d986fe331e7da51eaf2131450",
+    "k60-directory/huawei-framework-20261212/dex-generation2/source/src/com/huawei/android/os/BuildEx.java": "9c77544cd845adc0b095cc82d0cf612c2bf21a5cf05ef5479e66e923e649bb52"
+  },
+  "local_compilation": false,
+  "device_acceptance": false
+}

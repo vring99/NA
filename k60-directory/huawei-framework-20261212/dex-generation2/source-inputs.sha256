@@ -1,0 +1,5 @@
+9f0d4eee2ebe4d0fc00f177439b56d0642bcac31e4cc5e6e0405f4c0a739524f  source-origin.json
+8bd6e0cff51843b9075ca4b66800912ecb1b2b2552b12c259e087a8c514e21b7  source/build-cloud.py
+9c77544cd845adc0b095cc82d0cf612c2bf21a5cf05ef5479e66e923e649bb52  source/src/com/huawei/android/os/BuildEx.java
+d26cd02d8130fe6d72a23b2e360ac7991df69c3d986fe331e7da51eaf2131450  source/src/com/huawei/system/BuildEx.java
+dcf92498c8f9a9cc303fc1fff79009a1e4f9ad7f37a8fb506f6cef2ad90134fe  source/src/io/nativeprofile/framework/CapturedClasses.java
