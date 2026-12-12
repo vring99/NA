@@ -1,0 +1,36 @@
+name: K60 Huawei independent measurement
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: k60-huawei-framework-fixture-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify independent measurement sources
+        run: |
+          cd k60-directory/huawei-framework-20261212/fixture-generation1
+          sha256sum -c source-inputs.sha256
+      - name: Prepare pinned Android build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0' 'ndk;27.2.12479018'
+      - name: Build both real Android ABIs and measurement APK
+        run: |
+          python3 k60-directory/huawei-framework-20261212/fixture-generation1/source/build-cloud.py --jdk "$JAVA_HOME_21_X64" --sdk "$ANDROID_HOME" --ndk "$ANDROID_HOME/ndk/27.2.12479018" --output artifacts
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+          cp k60-directory/huawei-framework-20261212/fixture-generation1/source-origin.json artifacts/
+      - name: Preserve exact independent fixture and signature evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: K60-huawei-framework-fixture-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
