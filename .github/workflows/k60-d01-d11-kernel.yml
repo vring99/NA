@@ -16,35 +16,35 @@ jobs:
           persist-credentials: false
       - name: Verify exact K60 source and ABI snapshot
         run: |
-          cd k60-directory/d01-d11-20261212/kernel-generation1/kernel
+          cd k60-directory/d01-d11-20261212/kernel-generation2/kernel
           sha256sum -c source-inputs.sha256
           mkdir -p artifacts/android12-5.10
           cp source-origin.json artifacts/
           git rev-parse HEAD > artifacts/cloud-commit.txt
       - name: Run model and transaction regressions including sanitizer checks
         run: |
-          python3 k60-directory/d01-d11-20261212/kernel-generation1/kernel/cpu-directory/cloud/host-test.py --output k60-directory/d01-d11-20261212/kernel-generation1/kernel/artifacts/host
+          python3 k60-directory/d01-d11-20261212/kernel-generation2/kernel/cpu-directory/cloud/host-test.py --output k60-directory/d01-d11-20261212/kernel-generation2/kernel/artifacts/host
       - name: Check actual configured and source directory permission branches
         run: |
-          python3 k60-directory/d01-d11-20261212/kernel-generation1/kernel/cpu-directory/cloud/permission-test.py --output k60-directory/d01-d11-20261212/kernel-generation1/kernel/artifacts/directory-permission
+          python3 k60-directory/d01-d11-20261212/kernel-generation2/kernel/cpu-directory/cloud/permission-test.py --output k60-directory/d01-d11-20261212/kernel-generation2/kernel/artifacts/directory-permission
       - name: Compile exact K60 directory backend with full ABI and CFI
         run: |
           docker run --rm --user 0 --entrypoint /bin/sh \
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
-            --env NA_DIRECTORY_SOURCE=/workspace/k60-directory/d01-d11-20261212/kernel-generation1/kernel \
+            --env NA_DIRECTORY_SOURCE=/workspace/k60-directory/d01-d11-20261212/kernel-generation2/kernel \
             ghcr.io/ylarod/ddk-min@sha256:272ada1e61c525116032246df2a790d1ccec1804b7a9e0b09203c5e650dcb78e \
-            /workspace/k60-directory/d01-d11-20261212/kernel-generation1/kernel/cpu-directory/cloud/build-k60.sh
+            /workspace/k60-directory/d01-d11-20261212/kernel-generation2/kernel/cpu-directory/cloud/build-k60.sh
       - name: Verify all imported CRCs raw ELF and callback CFI
         run: |
-          python3 k60-directory/d01-d11-20261212/kernel-generation1/kernel/cpu-directory/cloud/verify-kernel.py \
-            --kmi android12-5.10 --artifacts k60-directory/d01-d11-20261212/kernel-generation1/kernel/artifacts/android12-5.10
-          python3 k60-directory/d01-d11-20261212/kernel-generation1/kernel/cpu-directory/cloud/test-kernel-verifier.py \
-            --kmi android12-5.10 --artifacts k60-directory/d01-d11-20261212/kernel-generation1/kernel/artifacts/android12-5.10
+          python3 k60-directory/d01-d11-20261212/kernel-generation2/kernel/cpu-directory/cloud/verify-kernel.py \
+            --kmi android12-5.10 --artifacts k60-directory/d01-d11-20261212/kernel-generation2/kernel/artifacts/android12-5.10
+          python3 k60-directory/d01-d11-20261212/kernel-generation2/kernel/cpu-directory/cloud/test-kernel-verifier.py \
+            --kmi android12-5.10 --artifacts k60-directory/d01-d11-20261212/kernel-generation2/kernel/artifacts/android12-5.10
       - name: Preserve exact K60 kernel results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: K60-sysfs-kernel-${{ github.run_number }}
-          path: k60-directory/d01-d11-20261212/kernel-generation1/kernel/artifacts/
+          path: k60-directory/d01-d11-20261212/kernel-generation2/kernel/artifacts/
           retention-days: 14
           if-no-files-found: error
