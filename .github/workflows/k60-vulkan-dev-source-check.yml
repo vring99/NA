@@ -1,0 +1,58 @@
+name: Check exact dev Vulkan integration
+on:
+  workflow_dispatch:
+    inputs:
+      build_secret:
+        required: true
+        type: string
+      variant:
+        required: true
+        default: debug
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: k60-vulkan-dev-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact projected dev source closure
+        run: |
+          mkdir -p artifacts
+          sha256sum -c k60-directory/vulkan-redaction-20261212/dev-source-check/inputs.sha256
+          cp k60-directory/vulkan-redaction-20261212/dev-source-check/origin.json artifacts/
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+          python3 k60-directory/vulkan-redaction-20261212/dev-source-check/source/runtime_baseline.py
+          python3 k60-directory/vulkan-redaction-20261212/dev-source-check/source/tools/cloud-runtime-build.py --root k60-directory/vulkan-redaction-20261212/dev-source-check/source --check-inputs
+          node k60-directory/vulkan-redaction-20261212/dev-source-check/source/test-gpu-redaction-controls.cjs
+      - name: Prepare pinned Android tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;36.0.0' 'ndk;27.2.12479018'
+      - name: Check actual whole-field policy and both Android ABI consumers
+        run: |
+          python3 k60-directory/vulkan-redaction-20261212/dev-source-check/source/probe/build-vulkan-redaction-cloud.py --ndk "$ANDROID_HOME/ndk/27.2.12479018" --output artifacts/vulkan-policy
+      - name: Link the exact projected dev runtimes and independent helpers
+        env:
+          NA_BUILD_HEADERS: ${{ secrets[inputs.build_secret] }}
+        run: |
+          python3 k60-directory/vulkan-redaction-20261212/dev-source-check/source/tools/cloud-runtime-build.py --root k60-directory/vulkan-redaction-20261212/dev-source-check/source --ndk "$ANDROID_HOME/ndk/27.2.12479018" --output artifacts --variant "${{ inputs.variant }}"
+      - name: Sign and reproduce the exact callback APK
+        run: |
+          python3 k60-directory/vulkan-redaction-20261212/dev-source-check/source/tools/package-gpu-redaction-cloud.py --sdk "$ANDROID_HOME" --jdk "$JAVA_HOME_21_X64" --runtime artifacts --output artifacts/redaction-apk
+          "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h -l -d -W artifacts/arm64-v8a.so > artifacts/elf-arm64.txt
+          "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h -l -d -W artifacts/armeabi-v7a.so > artifacts/elf-armv7.txt
+          (cd artifacts && sha256sum -c SHA256SUMS)
+      - name: Retain exact dev build evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: K60-vulkan-dev-source-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
