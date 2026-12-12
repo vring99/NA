@@ -1,0 +1,13 @@
+{
+  "scope": "Independent ordinary/isolated CPU/sysfs/Java/capability observer without replacement implementation",
+  "files": {
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/AndroidManifest.xml": "74dec2f63c4a2425d9c7369dab425ac33175d7cf1dd7f8ebbe28f74e59efa738",
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/IsolatedProbe.java": "86e1779756e78002d68c423a182533b61ae28c174872cf0b3489d1e684e03c60",
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/MainActivity.java": "1a99b9b666ca44d7764831aa19bf7bf67176e9c5839b89076cd5ef9c051b48aa",
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/ProfileProbe.java": "b17798242cc90e6c650d57c7b41f2d7ba9e7910de9062ff2e1b70dc6543b560a",
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/build-cloud.py": "03a1140c06092264e4626a02a6e2fe5ef1b7bc89f04bafa253a76c7982937fa2",
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/captured-paths.json": "41acddbfe5c963cceb34c1afc9135be0a43693b7e6278a8020dfb71d5bf9b034",
+    "k60-directory/d01-d11-20261212/profile-fixture-generation3/source/probe.cpp": "895c18acab1aff57833e03e84fec2f716a1c200c11f9bf6a387319afd7ecf37d"
+  },
+  "contains_production_implementation": false
+}
