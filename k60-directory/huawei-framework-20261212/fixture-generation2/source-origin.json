@@ -1,0 +1,15 @@
+{
+  "scope": "Independent ordinary/isolated D12 observer; compile-only vendor stubs excluded from APK",
+  "files": {
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/AndroidManifest.xml": "155abca241857c75aa1ee7408a8fb2e3e7a6978ed94bdd01396d357315903f97",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/DirectProbe.java": "b11db366e1c5b5dc658d89edc2f56ccdf208e80bab0b839b3a3ecccd81a679bb",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/FrameworkProbe.java": "ab461b196250efb26abd9caf5f4c2cd03a17150f260f44ad2b5ffeabd678e6ec",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/IsolatedProbe.java": "d45f0a1133f5e2f682956ae25861c8b2a21c15f14c6ad75e2e5b5b42b8987fd1",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/MainActivity.java": "f320be8cdf548642ef36df9fa3cc4719458f35ea4cceee3920f1e949893cb404",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/build-cloud.py": "ff7a4bee4d2d1453cb80cf7be80775fa4cb6abacc089d8202afede022c72ce1b",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/compile-only/com/huawei/android/os/BuildEx.java": "2d5ef1124a42575e75ad25e4163f975089683cf29e77d27f04e3be002ff32c9a",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/compile-only/com/huawei/system/BuildEx.java": "ce09c5b4271717d99cf51766f5f850d9001be7b94d8a8d48b7d76168135dfb8f",
+    "k60-directory/huawei-framework-20261212/fixture-generation2/source/probe.cpp": "c6112c48dd9e72160420c37817fd188c5a990be39a09609da7d5f6bd27767fa8"
+  },
+  "contains_production_implementation": false
+}
