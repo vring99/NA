@@ -1,0 +1,18 @@
+{
+  "cpu0/regs/identification/midr_el1": "0x00000000411fd461\n",
+  "cpu0/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu1/regs/identification/midr_el1": "0x00000000411fd461\n",
+  "cpu1/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu2/regs/identification/midr_el1": "0x00000000411fd461\n",
+  "cpu2/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu3/regs/identification/midr_el1": "0x00000000411fd461\n",
+  "cpu3/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu4/regs/identification/midr_el1": "0x00000000482fd422\n",
+  "cpu4/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu5/regs/identification/midr_el1": "0x00000000482fd422\n",
+  "cpu5/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu6/regs/identification/midr_el1": "0x00000000482fd422\n",
+  "cpu6/regs/identification/revidr_el1": "0x0000000000000000\n",
+  "cpu7/regs/identification/midr_el1": "0x00000000482fd422\n",
+  "cpu7/regs/identification/revidr_el1": "0x0000000000000000\n"
+}

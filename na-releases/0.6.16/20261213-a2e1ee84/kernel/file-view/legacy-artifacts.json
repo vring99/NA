@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "verified_device": "Redmi 23013RK75C / android12-5.10-9",
+  "artifacts": [{"path":"file-view/na_file_view-android12-5.10-9.ko","sha256":"ea9c8b88d7b3e9ad871a366776ffa5647efe2158b887c26d01a0f7cbc9492bf3"}],
+  "sources": {
+    "na_file_view.c":"f3cf3d0b36c18b1c957a15ae8416536354ed0c5b05f66f052f129e541bf3d590",
+    "na_file_view_protocol.h":"9c71a0d3f59ad2182ddde11843e67f3ba625835f94cabdbfcf31dd32bfe9190b",
+    "Makefile":"7eb33d9fa5ffda207ec5a74821500a3c88b341fecd3d153a3a2244c47ea451f6",
+    "build.sh":"735f444eb8e753b31eb785bff55a22cd21859618eb0113b3c4589b9ced8b6b17",
+    "README.md":"56db2f07112786d39a5625bdf3446b132d5a9587312f77d4afbe83d34d726082"
+  }
+}
