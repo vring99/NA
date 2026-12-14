@@ -1,0 +1,25 @@
+name: NA no GPU channel acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source closure
+        working-directory: na-releases/0.6.20/channel-no-gpu
+        run: sha256sum -c source-inputs.sha256
+      - name: Current initialization channel boundaries and publication tests
+        run: python3 na-releases/0.6.20/channel-no-gpu/test-initialization-channel.py --compiler g++ --output host-results/channel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: NA-no-gpu-channel
+          path: host-results/
+          if-no-files-found: error
+          retention-days: 14
