@@ -15,7 +15,7 @@ jobs:
         working-directory: na-releases/0.6.20/channel-no-gpu
         run: sha256sum -c source-inputs.sha256
       - name: Current initialization channel boundaries and publication tests
-        run: python3 na-releases/0.6.20/channel-no-gpu/test-initialization-channel.py --compiler g++ --output host-results/channel
+        run: sudo -E python3 na-releases/0.6.20/channel-no-gpu/test-initialization-channel.py --compiler g++ --output host-results/channel
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
