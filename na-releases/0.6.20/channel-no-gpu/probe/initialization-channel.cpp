@@ -337,7 +337,7 @@ static bool has_initialization_mapping() {
     return false;
 }
 
-/** Test protocol behavior and repeated FD release without installing or modifying any target application. */
+/** Test retained-socket protocol behavior; default mode additionally requires the Android SELinux reconnect environment. */
 int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "--benchmark")) return benchmark(static_cast<unsigned>(atoi(argv[2])));
     if (argc == 4 && !strcmp(argv[1], "--reconnect-sandbox")) {
@@ -350,13 +350,17 @@ int main(int argc, char **argv) {
         if (uid < 10000 || uid > 200000) return 64;
         return handshake(1, 1, true, uid, argv[3]) ? 0 : 1;
     }
+    const bool retained_only = argc == 2 && !strcmp(argv[1], "--retained-socket-only");
+    if (argc != 1 && !retained_only) return 64;
     check(handshake(1, 1, true), "model_and_cpu_commit_with_process_local_app_state");
     check(handshake(-1, 1, true), "model_rejection_keeps_rollback_result");
     check(handshake(1, -1, true), "cpu_rejection_keeps_rollback_result");
     check(handshake(1, 1, false), "model_only_needs_no_cpu_acknowledgement");
-    check(reconnect_handshake(), "specialized_app_reconnects_without_inherited_descriptor");
-    check(reconnect_handshake(0, nullptr, true), "invalid_ticket_is_rejected_before_the_legitimate_app_commits");
-    reconnect_rejections();
+    if (!retained_only) {
+        check(reconnect_handshake(), "specialized_app_reconnects_without_inherited_descriptor");
+        check(reconnect_handshake(0, nullptr, true), "invalid_ticket_is_rejected_before_the_legitimate_app_commits");
+        reconnect_rejections();
+    }
     invalid_frames();
     transfer_failures();
     publication_work();
@@ -364,13 +368,16 @@ int main(int argc, char **argv) {
     bool stable = true;
     for (int trial = 0; trial < 30; ++trial) stable &= handshake(1, 1, true);
     check(stable && descriptor_count() == before, "thirty_startups_release_all_owned_descriptors");
-    const auto reconnect_before = descriptor_count();
-    bool reconnect_stable = true;
-    for (int trial = 0; trial < 30; ++trial) reconnect_stable &= reconnect_handshake();
-    check(reconnect_stable && descriptor_count() == reconnect_before,
-        "thirty_reconnects_release_all_owned_descriptors_and_listener_cannot_be_replayed");
+    if (!retained_only) {
+        const auto reconnect_before = descriptor_count();
+        bool reconnect_stable = true;
+        for (int trial = 0; trial < 30; ++trial) reconnect_stable &= reconnect_handshake();
+        check(reconnect_stable && descriptor_count() == reconnect_before,
+            "thirty_reconnects_release_all_owned_descriptors_and_listener_cannot_be_replayed");
+    }
     check(!has_initialization_mapping(), "channel_creates_no_named_initialization_vma_in_this_probe");
     check(nativeprofile::startup::wait_transport == nullptr, "status_route_is_removed_after_scope");
-    printf("initialization_channel_checks=%u failures=%u\n", checks, failures);
+    printf("initialization_channel_checks=%u failures=%u scope=%s\n", checks, failures,
+           retained_only ? "retained-socket-only;reconnect-not-tested" : "full-with-selinux-reconnect");
     return failures ? 1 : 0;
 }
