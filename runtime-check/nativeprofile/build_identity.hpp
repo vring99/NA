@@ -53,21 +53,26 @@ inline void finished(Env *env, Result &result) {
     else ++result.applied;
 }
 
-/** Synchronize one existing optional string field and release local references on every path. */
+/** Write an explicit captured string only to an existing field; missing fields remain separately reported. */
 template<class Env>
-inline void string(Env *env, const Profile &profile, const char *class_name, const char *key, const char *field, Result &result) {
-    const auto *value = configured(profile, key);
-    if (!value) return;
+inline void string_value(Env *env, const char *class_name, const char *field, const std::string &value, Result &result) {
     auto cls = env->FindClass(class_name);
     if (!cls) { env->ExceptionClear(); ++result.unavailable; return; }
     auto id = env->GetStaticFieldID(cls, field, "Ljava/lang/String;");
     if (!id) { env->ExceptionClear(); ++result.unavailable; env->DeleteLocalRef(cls); return; }
-    auto text = env->NewStringUTF(value->c_str());
+    auto text = env->NewStringUTF(value.c_str());
     if (!text) { env->ExceptionClear(); ++result.failed; env->DeleteLocalRef(cls); return; }
     env->SetStaticObjectField(cls, id, text);
     finished(env, result);
     env->DeleteLocalRef(text);
     env->DeleteLocalRef(cls);
+}
+
+/** Synchronize one property-backed optional string without deriving values for omitted source properties. */
+template<class Env>
+inline void string(Env *env, const Profile &profile, const char *class_name, const char *key, const char *field, Result &result) {
+    const auto *value = configured(profile, key);
+    if (value) string_value(env, class_name, field, *value, result);
 }
 
 /** Set one existing optional numeric field after validating its exact input and target range. */
@@ -151,7 +156,7 @@ inline void codenames(Env *env, const Profile &profile, Result &result) {
     env->DeleteLocalRef(cls);
 }
 
-/** Align declared metadata after property verification; this does not add fields or implement hardware capabilities. */
+/** Align selected metadata and existing API-level caches after property verification. */
 template<class Env>
 inline Result apply(Env *env, const Profile &profile) {
     Result result;
@@ -164,6 +169,8 @@ inline Result apply(Env *env, const Profile &profile) {
     string(env, profile, "android/os/Build$VERSION", "ro.build.version.preview_sdk_fingerprint", "PREVIEW_SDK_FINGERPRINT", result);
     number(env, profile, "android/os/Build", "ro.build.date.utc", "TIME", true, result);
     number(env, profile, "android/os/Build$VERSION", "ro.product.first_api_level", "FIRST_SDK_INT", false, result);
+    number(env, profile, "android/os/Build$VERSION", "ro.product.first_api_level", "DEVICE_INITIAL_SDK_INT", false, result);
+    number(env, profile, "android/os/Build$VERSION", "ro.build.version.min_supported_target_sdk", "MIN_SUPPORTED_TARGET_SDK_INT", false, result);
     number(env, profile, "android/os/Build$VERSION", "ro.build.version.preview_sdk", "PREVIEW_SDK_INT", false, result);
     number(env, profile, "android/os/Build$VERSION", "ro.odm.build.media_performance_class", "MEDIA_PERFORMANCE_CLASS", false, result);
     string(env, profile, "android/os/Build", "ro.huawei.build.fingerprint", "FINGERPRINTEX", result);
@@ -171,6 +178,8 @@ inline Result apply(Env *env, const Profile &profile) {
     array(env, profile, "ro.product.cpu.abilist32", "SUPPORTED_32_BIT_ABIS", result);
     array(env, profile, "ro.product.cpu.abilist64", "SUPPORTED_64_BIT_ABIS", result);
     codenames(env, profile, result);
+    for (const auto &field : profile.java_build)
+        string_value(env, "android/os/Build", field.first.c_str(), field.second, result);
     return result;
 }
 } // namespace nativeprofile::build_identity

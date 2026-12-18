@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>NativeProfile</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- THESIS: An independent per-package settings list that makes scope and saved state explicit.
+       OWN-WORLD: Android settings grammar, system typography, neutral surfaces, blue actions, grouped rows.
+       STORY: Inspect actual backend readiness, choose packages and profiles, save, restart the chosen app.
+       FIRST VIEWPORT: Product title, truthful state strip, global switches, package list; save stays within reach.
+       FORM: Precisely scoped settings maintained by NativeProfile.
+       FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md -->
+  <main>
+    <header class="page-header">
+      <div><h1 data-icon="phone">NativeProfile</h1><p>独立机型与 CPU 配置</p></div>
+      <button id="refresh" type="button" class="quiet" data-icon="refresh" disabled>刷新状态</button>
+    </header>
+    <div id="notice" class="notice" role="status" aria-live="polite" data-icon="info">正在读取模块配置…</div>
+    <nav class="tabs" aria-label="配置页面">
+      <button type="button" id="homeTab" class="active" aria-controls="homePanel" aria-current="page" data-icon="home">主页</button>
+      <button type="button" id="packagesTab" aria-controls="packagesPanel" data-icon="packages">应用</button>
+      <button type="button" id="profilesTab" aria-controls="profilesPanel" data-icon="settings">机型</button>
+      <button type="button" id="statusTab" aria-controls="statusPanel" data-icon="activity">记录</button>
+    </nav>
+    <section id="homePanel" class="panel" aria-labelledby="homeTab">
+      <h2 id="healthSummary" class="health-summary" data-icon="activity">正在检查运行环境…</h2>
+      <p id="healthDetail" class="helper">正在读取机型伪装检测状态。</p>
+      <div class="runtime" aria-label="已保存模块状态">
+        <p class="status-line" data-icon="fingerprint"><span id="backendState">机型伪装：正在检查</span></p>
+        <p class="status-line" data-icon="packages"><span id="coverage">包名配置：正在读取</span></p>
+      </div>
+      <dl id="healthChecks" class="health-checks"></dl>
+      <section class="model-check" aria-labelledby="modelCheckTitle">
+        <h2 id="modelCheckTitle" data-icon="fingerprint">机型伪装检测</h2>
+        <p id="modelCheckSummary" class="model-check-summary">正在检查 Fingerprint 交叉验证…</p>
+        <p id="modelCheckDetail" class="helper">打开目标应用后验证机型和厂商身份。</p>
+        <ul id="modelCheckResidual" class="model-check-list" hidden></ul>
+        <p id="modelCheckSourceNote" class="helper"></p>
+        <details id="modelCheckSourceDetails" hidden>
+          <summary>系统原始厂商身份（参考）</summary>
+          <ul id="modelCheckSourceProperties" class="model-check-list"></ul>
+        </details>
+      </section>
+      <p id="environmentInfo" class="helper"></p><p id="checkedAt" class="helper"></p>
+      <h2 data-icon="activity">应用运行状态</h2>
+      <p id="liveSummary" class="helper">正在检查已配置应用进程…</p>
+      <div id="liveApps" class="live-apps"></div>
+        <p class="helper">结果为当前进程启动时的机型读取验证。保存新配置后需重启目标应用；刷新会重新检查。</p>
+    </section>
+    <form id="settings" hidden>
+      <section class="global-settings" aria-label="总开关">
+        <label class="setting-row"><span><strong data-icon="phone">机型伪装</strong><small>仅对列表中启用的包名生效</small></span><input id="enabled" type="checkbox" role="switch"></label>
+          <label class="setting-row" id="cpuSetting"><span><strong data-icon="cpu">CPU 读取接管</strong><small id="cpuConditionHint"></small></span><input id="cpuEnabled" type="checkbox" role="switch"></label>
+      </section>
+      <section id="packagesPanel" class="panel" aria-labelledby="packagesTab" hidden>
+        <div class="section-heading"><h2 data-icon="packages">配置包名 <span id="targetCount" class="count"></span></h2><button id="openAdd" type="button" class="secondary" data-icon="plus">添加应用</button></div>
+        <div id="addPanel" class="add-panel" hidden>
+          <div class="app-scope">
+            <label><span class="field-label" data-icon="users">用户范围</span><select id="newUser"></select></label>
+            <label><span class="field-label" data-icon="phone">使用机型</span><select id="newProfile"></select></label>
+          </div>
+          <label><span class="field-label" data-icon="search">搜索已安装应用</span><input id="appSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="应用名称或包名"></label>
+          <div class="app-tools"><label><input id="showSystemApps" type="checkbox">显示系统应用</label><button id="reloadApps" type="button" class="quiet" data-icon="refresh">重新读取</button></div>
+          <p id="appLoadState" class="helper app-load-state" role="status" aria-live="polite">正在读取已安装应用…</p>
+          <div id="installedApps" class="installed-apps" role="group" aria-label="选择已安装应用"></div>
+          <p id="appSelection" class="helper app-selection" role="status" aria-live="polite">请选择应用，或展开手动填写包名。</p>
+          <details class="manual-package"><summary data-icon="code">手动填写包名</summary><label for="newPackage">包名</label><input id="newPackage" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 com.example.app"></details>
+          <div class="form-actions"><button id="addTarget" type="button" data-icon="check" disabled>加入列表</button><button id="cancelAdd" type="button" class="quiet" data-icon="close">取消</button></div>
+        </div>
+        <label class="search-label"><span class="field-label" data-icon="search">查找包名</span><input id="search" type="search" placeholder="输入包名筛选" autocomplete="off" spellcheck="false"></label>
+        <div id="targetList" class="target-list"></div>
+        <p class="helper">主进程和以包名开头的子进程使用同一规则。指定用户的规则优先于“全部用户”。</p>
+      </section>
+      <section id="profilesPanel" class="panel" aria-labelledby="profilesTab" hidden>
+        <div class="section-heading"><h2 data-icon="phone">机型配置</h2><button id="copyProfile" type="button" class="secondary" data-icon="copy">复制为新机型</button></div>
+        <label>编辑机型<select id="profilePicker"></select></label>
+        <div id="copyPanel" class="add-panel" hidden>
+          <label>新机型 ID<input id="newProfileId" type="text" autocomplete="off" spellcheck="false" placeholder="例如 my_device"></label>
+          <div class="form-actions"><button id="confirmCopy" type="button" data-icon="plus">创建副本</button><button id="cancelCopy" type="button" class="quiet" data-icon="close">取消</button></div>
+        </div>
+        <div id="profileFields" class="profile-fields"></div>
+        <p class="helper">Fingerprint 会同步品牌、产品、设备和系统版本等组成字段。机型变化只在目标应用的新进程中生效。</p>
+        <button id="deleteProfile" type="button" class="danger-text" data-icon="trash">删除此机型</button>
+        <details class="advanced"><summary data-icon="code">完整配置 JSON</summary>
+          <p class="helper">可批量编辑。先应用到表单，再点击底部“保存配置”。</p>
+          <label for="configJson">NativeProfile 配置</label><textarea id="configJson" rows="16" spellcheck="false"></textarea>
+          <div class="form-actions"><button id="applyJson" type="button" class="secondary" data-icon="check">应用到表单</button><button id="syncJson" type="button" class="quiet" data-icon="refresh">从表单更新 JSON</button></div>
+        </details>
+      </section>
+      <section id="statusPanel" class="panel" aria-labelledby="statusTab" hidden>
+        <h2 data-icon="activity">最近初始化记录</h2>
+        <p class="helper">property_verified=1 表示该进程初始化时读到配置机型。这里显示历史记录；请重启应用后刷新，核对最新记录。</p>
+        <pre id="records" tabindex="0">暂无记录</pre>
+        <p class="helper">机型属性只对已配置包名的新进程生效；已运行的应用需要重新启动。</p>
+      </section>
+    </form>
+    <footer id="savebar" class="savebar" hidden>
+      <div><strong id="saveState">配置已加载</strong><small>保存后重新启动目标应用</small></div>
+      <button id="save" type="button" data-icon="save" disabled>保存配置</button>
+    </footer>
+  </main>
+</body>
+</html>

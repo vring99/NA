@@ -23,6 +23,8 @@
 #include <climits>
 #include "profile.hpp"
 #include "build_identity.hpp"
+#include "deferred-brand.hpp"
+#include "huawei-framework.hpp"
 #include "process_route.hpp"
 #include "worker-affinity.hpp"
 #include "target_filter.hpp"
@@ -54,9 +56,7 @@
 #include "../cpu-directory/channel.hpp"
 #include "mount-isolation.hpp"
 #ifndef NATIVEPROFILE_STANDALONE
-#include "gpu-redaction-container.hpp"
 #include "zygisk.hpp"
-#include "framework-compat.hpp"
 #endif
 
 // Weak alias keeps API-26 libraries loadable; bionic exports this entry point starting at API 35.

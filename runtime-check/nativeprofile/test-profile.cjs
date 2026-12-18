@@ -2,13 +2,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync, spawnSync} = require('node:child_process');
 
-/** Run both profile formats, status/OMK fixtures and JNI setters from the selected reviewed runtime. */
+/** Run the profile and status fixtures against the same runtime selected for the JNI tests. */
 function main() {
   const root = __dirname;
   const runtimeSource = process.argv[3] || path.join(root, "runtime");
-  const output = path.join(root, 'build', 'profile-tests');
+  const output = process.env.NA_PROFILE_TEST_DIR || path.join(root, 'build', 'profile-tests');
   fs.mkdirSync(output, {recursive: true});
-  const status = fs.readFileSync(path.join(root, 'status.cpp'), 'utf8');
+  const status = fs.readFileSync(path.join(runtimeSource, 'status.cpp'), 'utf8');
   const start = status.indexOf('bool fingerprint_parts(');
   const end = status.indexOf('/** Read an Android property for root-side environment display', start);
   if (start < 0 || end <= start) throw new Error('Production model check functions not found');
@@ -33,7 +33,8 @@ function main() {
     if (process.platform === 'win32') args.push('-static');
     args.push('-std=c++17', '-O0', '-I', root, '-I', output, path.join(root, source), '-o', executable);
     execFileSync(compiler, args, {stdio: 'inherit'});
-    const result = spawnSync(executable, [], {stdio: 'inherit'});
+    const inputs = name === 'model-check' ? [path.resolve(root, '../../res/nativeprofile/config.json')] : [];
+    const result = spawnSync(executable, inputs, {stdio: 'inherit'});
     if (result.error) throw result.error;
     if (result.status !== 0) ++failures;
   }

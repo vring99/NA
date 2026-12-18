@@ -60,6 +60,7 @@ struct FakeEnv {
 struct VersionFixture {
     FakeEnv *env_;
     nativeprofile::Profile profile_;
+    bool brand_deferred_ = false;
     #include "build-version-under-test.inc"
 };
 

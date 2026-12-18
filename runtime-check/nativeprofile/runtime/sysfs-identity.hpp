@@ -13,7 +13,8 @@ inline std::vector<SysfsIdentity> sysfs_identity(const Profile &profile) {
     if (!profile.sys_enabled) return result;
     for (const auto &property : profile.properties)
         if (property.first == "ro.soc.manufacturer" && !property.second.empty()) {
-            result.push_back({"/sys/devices/soc0/family", property.second + "\n"});
+            if (!profile.cpu_sysfs_absent_paths.count("/sys/devices/soc0/family"))
+                result.push_back({"/sys/devices/soc0/family", property.second + "\n"});
             break;
         }
     return result;

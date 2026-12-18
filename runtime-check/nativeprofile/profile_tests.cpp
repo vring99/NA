@@ -209,12 +209,12 @@ int system_ext_mapping(const std::string &text) {
     return errors;
 }
 
-/** Exercise properties-only identity defaults, literal precedence, legacy fallback and separate GPU settings. */
+/** Exercise properties-only identity defaults, literal precedence, legacy fallback. */
 int canonical_properties() {
-    auto document = nlohmann::ordered_json::parse(R"({"schema":1,"enabled":true,"profiles":{"test":{"cpu":"kirin_9030s","properties":{"ro.product.model":"SCA-AL00","ro.build.fingerprint":"huawei/SCA-AL00/SCA-AL00:${ANDROID_VERSION}/id/1:user/release-keys","ro.build.version.release":"15","ro.soc.model":"Kirin 9030S","ro.product.marketname":"HUAWEI Pura 90 Pro Max"},"gpu":{"model":"Configured GPU","vendor":"Configured Vendor"}}},"targets":[{"package":"dev.test.app","profile":"test","user":"all"}]})");
+    auto document = nlohmann::ordered_json::parse(R"({"schema":1,"enabled":true,"profiles":{"test":{"cpu":"kirin_9030s","properties":{"ro.product.model":"SCA-AL00","ro.build.fingerprint":"huawei/SCA-AL00/SCA-AL00:${ANDROID_VERSION}/id/1:user/release-keys","ro.build.version.release":"15","ro.soc.model":"Kirin 9030S","ro.product.marketname":"HUAWEI Pura 90 Pro Max"}}},"targets":[{"package":"dev.test.app","profile":"test","user":"all"}]})");
     const auto saved = document.dump();
     auto profile = nativeprofile::select_profile(saved, "dev.test.app:worker", 0, "16");
-    int errors = !profile.matched || profile.cpu_file != "kirin_9030s" || !profile.gpu_model.empty() || !profile.gpu_vendor.empty();
+    int errors = !profile.matched || profile.cpu_file != "kirin_9030s";
     errors += expect_property(profile, "ro.product.brand", "huawei");
     errors += expect_property(profile, "ro.build.fingerprint", "huawei/SCA-AL00/SCA-AL00:16/id/1:user/release-keys");
     errors += expect_property(profile, "ro.build.version.release", "15");
@@ -230,22 +230,13 @@ int canonical_properties() {
     errors += expect_property(profile, "ro.product.brand", "explicit");
     errors += expect_property(profile, "ro.build.version.sdk", "custom");
     errors += expect_property(profile, "ro.product.manufacturer", "");
-    configured["device"] = {{"MODEL", "legacy"}, {"GPU_MODEL", "Legacy GPU"}, {"GPU_VENDOR", "Legacy Vendor"}};
+    configured["device"] = {{"MODEL", "legacy"}};
     if (nativeprofile::configured_property(configured, "ro.product.model", "MODEL") != "SCA-AL00") ++errors;
     configured["properties"]["ro.product.model"] = "";
     if (!nativeprofile::configured_property(configured, "ro.product.model", "MODEL").empty()) ++errors;
     configured["properties"].erase("ro.product.model");
     if (nativeprofile::configured_property(configured, "ro.product.model", "MODEL") != "legacy") ++errors;
     profile = nativeprofile::select_profile(document.dump(), "dev.test.app", 0, "16");
-    if (!profile.gpu_model.empty() || !profile.gpu_vendor.empty()) ++errors;
-    configured["gpu"]["model"] = "";
-    if (!nativeprofile::select_profile(document.dump(), "dev.test.app", 0, "16").gpu_model.empty()) ++errors;
-    for (const auto &bad : {nlohmann::ordered_json("invalid"), nlohmann::ordered_json{{"unknown", "value"}},
-        nlohmann::ordered_json{{"model", 7}}, nlohmann::ordered_json{{"vendor", "bad\nvalue"}},
-        nlohmann::ordered_json{{"model", std::string(92, 'x')}}}) {
-        configured["gpu"] = bad;
-        if (nativeprofile::valid_document(document)) ++errors;
-    }
     return errors;
 }
 

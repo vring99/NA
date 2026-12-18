@@ -2,10 +2,6 @@
 # Optional SUSFS backend belongs to this Na module and is selected anew on every boot.
 MODDIR=${0%/*}
 [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] || exit 0
-# Validate device-local framework definitions before target application forks; optional CPU setup remains independent.
-if [ "$(id -u)" = 0 ] && [ -f "$MODDIR/framework-compat.sh" ]; then
-  sh "$MODDIR/framework-compat.sh" "$MODDIR" boot >/dev/null 2>&1 || true
-fi
 [ "${KSU:-}" = true ] && [ "$(uname -m)" = aarch64 ] && [ "$(id -u)" = 0 ] || exit 0
 
 umask 077
@@ -116,7 +112,7 @@ else
 fi
 NP_LKM="$MODDIR"
 
-# SUSFS serves only the CPU compatibility transport; never load or alter it for properties or GPU alone.
+# SUSFS serves only the CPU compatibility transport; never load or alter it for model properties alone.
 [ "$NP_NEED_CPU" = 1 ] || { echo susfs_skipped_cpu_disabled_or_unused; exit 0; }
 "$NP_ID_STATUS" --cpu-content-view && { echo susfs_skipped_original_inode_view; exit 0; }
 

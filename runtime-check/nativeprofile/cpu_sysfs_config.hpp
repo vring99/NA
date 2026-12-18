@@ -1,12 +1,36 @@
 #pragma once
 #include "json.hpp"
 #include <string>
+#include <set>
 #include <vector>
 
 namespace nativeprofile {
 struct CpuSysfsNode { std::string path, value; bool readable = true; };
 
-/** Accept only bounded CPU topology/frequency leaves; paths never select arbitrary files or devices. */
+/** Accept only captured missing SoC leaves; this is not a general pathname-hiding interface. */
+inline bool cpu_sysfs_absent_path(const std::string &path) {
+    for (const char *allowed : {
+        "/sys/devices/soc0/soc_id", "/sys/devices/soc0/family",
+        "/sys/devices/soc0/machine", "/sys/devices/soc0/revision",
+        "/sys/devices/system/soc/soc0/soc_id", "/sys/devices/system/soc/soc0/family",
+        "/sys/devices/system/soc/soc0/machine", "/sys/devices/system/soc/soc0/revision",
+    }) if (path == allowed) return true;
+    return false;
+}
+
+/** Validate complete missing-node records before selecting or publishing the owner-bound CPU/SYS view. */
+inline bool valid_cpu_sysfs_absent_paths(const nlohmann::ordered_json &paths) {
+    if (!paths.is_array() || paths.size() > 32) return false;
+    std::set<std::string> seen;
+    for (const auto &path : paths) {
+        if (!path.is_string()) return false;
+        const auto &value = path.get_ref<const std::string &>();
+        if (!cpu_sysfs_absent_path(value) || !seen.insert(value).second) return false;
+    }
+    return true;
+}
+
+/** Accept bounded CPU topology, frequency and the exact per-core MIDR, REVIDR and SMIDR filenames. */
 inline bool cpu_sysfs_path(const std::string &path) {
     if (path.size() > 128) return false;
     for (const char *name : {"possible", "present", "online", "offline", "kernel_max"}) if (path == name) return true;
@@ -25,7 +49,9 @@ inline bool cpu_sysfs_path(const std::string &path) {
     const auto leaf = path.substr(start);
     if (!policy) {
         for (const char *name : {"online", "cpu_capacity", "topology/core_id", "topology/physical_package_id", "topology/cluster_id",
-             "topology/thread_siblings_list", "topology/core_siblings_list"}) if (leaf == name) return true;
+             "topology/thread_siblings_list", "topology/core_siblings_list",
+             "regs/identification/midr_el1", "regs/identification/revidr_el1",
+             "regs/identification/smidr_el1"}) if (leaf == name) return true;
         if (leaf.rfind("cpufreq/", 0) != 0) return false;
     }
     const auto frequency = policy ? leaf : leaf.substr(8);

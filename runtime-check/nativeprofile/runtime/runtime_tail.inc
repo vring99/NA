@@ -618,7 +618,7 @@ struct InitializationSocket {
     ~InitializationSocket() { if (value >= 0) close(value); }
 };
 
-/** Authenticate targets and confine profile changes to workers, preserving the original meminfo. */
+/** Authenticate targets, retain committed views in the companion, and confine setup to workers. */
 void namespace_companion(int socket) {
     // Verify and cache installation state before any worker enters an application namespace.
     (void)nativeprofile::install_names::current();
@@ -684,22 +684,9 @@ void namespace_companion(int socket) {
                 config_hash(authenticated_config),process},snapshot.state_revision,nativeprofile::initialization::now_milliseconds());
             if (!ready) error = "continuation_invalid";
         }
-        std::string gpu_redaction_path;
-        if (ready && operation == 4 && selected_profile.hide_gpu_info && !request.child_zygote) {
-            // Root reads only its private location note. The real app later authenticates and opens the immutable APK image.
-            const int directory = open(kModule, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-            if (directory >= 0) {
-                nativeprofile::gpu_redaction::container::read_location(directory, gpu_redaction_path);
-                close(directory);
-            }
-        }
         const bool sent = !ready ?
             nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",false},{"code",error}},500) :
-            gpu_redaction_path.empty() ?
-                nativeprofile::cache::send_snapshot_response(socket,snapshot.envelope,binding.device_hash,500) :
-                nativeprofile::cache::send_json(socket,nlohmann::ordered_json{{"ok",true},
-                    {"envelope",snapshot.envelope},{"device_hash",binding.device_hash},
-                    {"gpu_redaction_path",gpu_redaction_path}},500);
+            nativeprofile::cache::send_snapshot_response(socket,snapshot.envelope,binding.device_hash,500);
         if (operation!=4 || !ready || !sent) return;
         // A successful snapshot can continue only on this same, bounded connection.
         timeout = {2,0};
@@ -1083,7 +1070,6 @@ class NativeProfile final : public zygisk::ModuleBase {
     zygisk::Api *api_ = nullptr;
     JNIEnv *env_ = nullptr;
     nativeprofile::Profile profile_;
-    nativeprofile::framework_compat::Definitions framework_definitions_;
     nativeprofile::Profile original_;
     std::string cpu_bytes_;
     SharedStatus *status_ = nullptr;
@@ -1101,13 +1087,12 @@ class NativeProfile final : public zygisk::ModuleBase {
     uint64_t config_hash_ = 0;
     int snapshot_socket_ = -1;
     bool child_zygote_ = false;
-    std::string gpu_redaction_path_;
+    bool brand_deferred_ = false;
     uint64_t observed_start_ = 0, observed_snapshot_ = 0, observed_pre_ = 0;
     uint64_t observed_snapshot_connect_ = 0, observed_snapshot_rpc_ = 0, observed_snapshot_verify_ = 0;
     int (*property_reload_)() = nullptr;
     /** Ask the trusted companion to select first; unmatched apps never receive or verify the full snapshot. */
     bool cache_snapshot(nativeprofile::cache::Snapshot &snapshot,std::string &error,const char *process,int uid) {
-        gpu_redaction_path_.clear();
         error="cache_unavailable";
         if (!process || !*process || strlen(process)>255 || uid<10000) return false;
         const auto connect_started = observed_clock_us();
@@ -1142,21 +1127,16 @@ class NativeProfile final : public zygisk::ModuleBase {
         observed_snapshot_verify_ = observed_clock_us() - verify_started;
         if (!verified) return false;
         if (!snapshot.allow) { error="unauthorized"; return false; }
-        if (response.contains("gpu_redaction_path") && response["gpu_redaction_path"].is_string()) {
-            const auto &path = response["gpu_redaction_path"].get_ref<const std::string &>();
-            if (path.size() < 4096) gpu_redaction_path_ = path;
-        }
         return true;
     }
 public:
-    /** Cache physical identity and API before application views, retaining initialization callbacks. */
+    /** Cache original device identity before any application view, and retain module initialization callbacks. */
     void onLoad(zygisk::Api *api, JNIEnv *env) override {
         (void)nativeprofile::system_device_identity();
-        (void)nativeprofile::framework_compat::original_sdk();
         api_ = api;
         env_ = env;
     }
-    /** Prepare authorized properties, CPU views and required notification compatibility before specialization. */
+    /** Leave unmatched apps untouched after selection; probe CPU only when this process requests it. */
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
         const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
         if (!name) { api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY); return; }
@@ -1177,14 +1157,12 @@ public:
             return;
         }
         config_hash_=config_hash(config);
-        nativeprofile::gpu_redaction::container::prepare_location(profile_.hide_gpu_info && !child_zygote_, gpu_redaction_path_);
         omit_unavailable_version_aliases(profile_);
         vendor_mask_ = vendor_identity_mask(profile_);
         vivo_mask_ = vivo_identity_mask(profile_);
         // Removal-only vendor keys must not become required empty assignments.
         // The app must not open the root-only control node; the companion checks it again before publishing CPU data.
         if (!profile_.cpu_file.empty() && !cpu_condition_met_document(snapshot.config,snapshot,false)) profile_.cpu_file.clear();
-        framework_definitions_ = nativeprofile::framework_compat::prepare(profile_, child_zygote_, args->runtime_flags);
         if (profile_.matched) {
             // Bionic reload is main-thread only and absent before API 35; file-view startup does not require it.
             if (getpid() == syscall(SYS_gettid)) property_reload_ = nativeprofile_zygote_reload;
@@ -1244,7 +1222,7 @@ public:
         env_->ReleaseStringUTFChars(args->nice_name, name);
         observed_pre_ = observed_clock_us() - observed_start_;
     }
-    /** Verify model/CPU results and install optional target-local GPU metadata redaction after specialization. */
+    /** Verify model and CPU results, then apply the selected Java compatibility metadata. */
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
         if (!profile_.matched) return;
         if (reconnect_pending_) {
@@ -1355,7 +1333,7 @@ public:
                 (unsigned long long)status_->live_app_namespace_inode,
                 (unsigned long long)status_->domain_us,
                 static_cast<int>(sizeof(status_->prepared_difference)-1),status_->prepared_difference);
-            // No callbacks retain the initialization view after property and CPU verification.
+            // Release the initialization view after model and CPU verification.
             status_ = nullptr;
         }
         if (initialization_socket_ >= 0) {
@@ -1379,23 +1357,22 @@ public:
             {"ro.build.version.sdk", "SDK"}, {"ro.build.version.release_or_codename", "RELEASE_OR_CODENAME"},
             {"ro.build.version.release_or_preview_display", "RELEASE_OR_PREVIEW_DISPLAY"}
         };
-        if (property_verified && !profile_.properties.empty()) {
+        if (property_verified && (!profile_.properties.empty() || !profile_.java_build.empty())) {
+            brand_deferred_ = nativeprofile::deferred_brand::install(env_, profile_, child_zygote_);
+            if (profile_.defer_brand)
+                NP_DEBUG_LOG("brand_startup pid=%d armed=%d", getpid(), static_cast<int>(brand_deferred_));
             set_build_strings("android/os/Build", build, sizeof(build) / sizeof(build[0]));
             set_build_strings("android/os/Build$VERSION", version, sizeof(version) / sizeof(version[0]));
             set_build_sdk();
-            const int framework_result = nativeprofile::framework_compat::apply(env_, framework_definitions_);
-            if (framework_definitions_.requested)
-                __android_log_print(ANDROID_LOG_INFO, kTag, "framework_notifications pid=%d prepared=%d result=%d sdk=%d",
-                    getpid(), framework_definitions_.state, framework_result, nativeprofile::profile_android_sdk(profile_));
             const auto metadata = nativeprofile::build_identity::apply(env_, profile_);
             NP_DEBUG_LOG("build_metadata pid=%d applied=%u unavailable=%u failed=%u", getpid(), metadata.applied, metadata.unavailable, metadata.failed);
         }
-        const auto gpu_redaction = nativeprofile::gpu_redaction::container::install(profile_.hide_gpu_info && !child_zygote_);
-        if (profile_.hide_gpu_info && !child_zygote_)
+        if (property_verified && profile_.huawei_framework.enabled) {
+            const auto framework = nativeprofile::huawei_framework::install(env_, profile_, child_zygote_);
             __android_log_print(ANDROID_LOG_INFO, kTag,
-                "gpu_redaction pid=%d status=%d imports=%u observers=%u protection_errors=%u helper_resident=%u",
-                getpid(), gpu_redaction.status, gpu_redaction.imports, gpu_redaction.observers,
-                gpu_redaction.protection_errors, gpu_redaction.resident);
+                "huawei_framework pid=%d status=%d created=%u existing=%u verified=%u bridged=%u",
+                getpid(), framework.status, framework.created, framework.existing, framework.verified, framework.bridged);
+        }
         __android_log_print(ANDROID_LOG_INFO, kTag, "ready pid=%d properties=%d property_setup=%d property_verified=%d cpu_setup=%d cpu_verified=%d bytes=%zu vendor_policy=%d vendor_mask=%u vivo_policy=%d vivo_mask=%u config_revision=%016llx initialization_transport=%s transport_failed=%d unload=%d", getpid(), updated_, property_result, property_verified, result, verified, actual_cpu.size(),
             static_cast<int>(nativeprofile::vendor_policy(profile_)), vendor_mask_, static_cast<int>(nativeprofile::vivo_policy(profile_)), vivo_mask_, static_cast<unsigned long long>(config_hash_),
             initialization_mode_ == 1 ? "socket" : initialization_mode_ == 2 ? "reconnect" : "none",
@@ -1412,6 +1389,8 @@ public:
         for (const auto &property : profile_.properties) {
             for (size_t i = 0; i < count; ++i) {
                 if (property.first != fields[i].first) continue;
+                if (brand_deferred_ && !strcmp(class_name, "android/os/Build") &&
+                    (!strcmp(fields[i].second, "BRAND") || !strcmp(fields[i].second, "MANUFACTURER"))) continue;
                 jfieldID id = env_->GetStaticFieldID(cls, fields[i].second, "Ljava/lang/String;");
                 if (!id) { env_->ExceptionClear(); continue; }
                 jstring value = env_->NewStringUTF(property.second.c_str());
@@ -1423,7 +1402,9 @@ public:
     }
     /** Align public and derived resource SDK caches; preserve Android's active-codename offset and skip absent optional fields. */
     void set_build_sdk() {
-        const int sdk = nativeprofile::profile_android_sdk(profile_);
+        int sdk = 0;
+        for (const auto &property : profile_.properties)
+            if (property.first == "ro.build.version.release") sdk = nativeprofile::android_sdk(property.second);
         if (!sdk) return;
         jclass cls = env_->FindClass("android/os/Build$VERSION");
         if (!cls) { env_->ExceptionClear(); return; }

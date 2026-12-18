@@ -9,6 +9,7 @@
 #include <set>
 #include "json.hpp"
 #include "cpu_sysfs_config.hpp"
+#include "huawei_framework_config.hpp"
 #ifdef __ANDROID__
 #include <sys/system_properties.h>
 #endif
@@ -39,16 +40,19 @@ inline const DeviceIdentity &system_device_identity() {
 
 struct Profile {
     bool matched = false;
+    // Explicit startup compatibility applies only to the selected Duck main process.
+    bool defer_brand = false;
     bool sys_enabled = false;
-    bool hide_gpu_info = false;
     std::string key;
     std::string cpu_file;
     std::vector<CpuSysfsNode> cpu_sysfs;
     std::set<std::string> cpu_sysfs_missing;
-    // Retired replacement-identity slots stay empty; metadata redaction uses hide_gpu_info.
-    std::string gpu_model;
-    std::string gpu_vendor;
+    std::set<std::string> cpu_sysfs_absent_paths;
     std::vector<std::pair<std::string, std::string>> properties;
+    // Captured Java-only strings remain independent of native property visibility.
+    std::vector<std::pair<std::string, std::string>> java_build;
+    // Optional captured Java framework metadata is independent of native property and CPU replacement.
+    HuaweiFramework huawei_framework;
     // Resolved scheme assignments, including legacy aliases; runtime vendor-cleanup values stay separate.
     std::set<std::string> explicit_properties;
     // Extra scheme-owned removals; literal keys and terminal ".*" prefixes stay outside property assignments.
@@ -58,6 +62,8 @@ struct Profile {
     // Grouped rules own vendor cleanup; active groups resolve into the existing removal vectors.
     bool grouped_property_removal = false;
 };
+
+
 
 /** Request a private property transaction for assignments, literal rules or configured keyword rules. */
 inline bool property_view_requested(const Profile &profile) {
@@ -89,6 +95,11 @@ inline bool identifier(const std::string &value, bool package = false) {
         first = false;
     }
     return !first;
+}
+
+/** Limit explicit Java metadata to captured string fields; field absence and booleans are not string assignments. */
+inline bool java_build_field(const std::string &field) {
+    return field == "SKU" || field == "ODM_SKU" || field == "HWFINGERPRINT" || field == "FINGERPRINTEX";
 }
 
 /** Replace a property while keeping a deterministic order. */
@@ -145,11 +156,6 @@ inline bool profile_cpu_requested(const nlohmann::ordered_json &document,
         profile.contains("cpu") && !profile["cpu"].get_ref<const std::string &>().empty();
 }
 
-/** Accept retired GPU settings for signed-catalog compatibility without constructing a runtime request. */
-inline std::pair<std::string, std::string> profile_gpu_identity(const nlohmann::ordered_json &,
-                                                              const nlohmann::ordered_json &) {
-    return {};
-}
 
 /** Validate a literal Android property name without imposing a vendor or identity allowlist. */
 inline bool property_name(const std::string &key) {
@@ -319,27 +325,6 @@ inline int android_sdk(const std::string &release) {
     return 0;
 }
 
-/** Parse a bounded numeric API level without interpreting custom property text as a framework version. */
-inline int android_sdk_number(const std::string &value) {
-    if (value.empty() || value.size() > 3) return 0;
-    int sdk = 0;
-    for (const char digit : value) {
-        if (digit < '0' || digit > '9') return 0;
-        sdk = sdk * 10 + digit - '0';
-    }
-    return sdk;
-}
-
-/** Use the effective native SDK for Java API gates; retain the existing unknown-release behavior. */
-inline int profile_android_sdk(const Profile &profile) {
-    int release_sdk = 0, configured_sdk = 0;
-    for (const auto &property : profile.properties) {
-        if (property.first == "ro.build.version.release") release_sdk = android_sdk(property.second);
-        if (property.first == "ro.build.version.sdk") configured_sdk = android_sdk_number(property.second);
-    }
-    return release_sdk ? (configured_sdk ? configured_sdk : release_sdk) : 0;
-}
-
 /** Align public SDK and release aliases only when an explicit supported Android release is configured. */
 inline void align_android_version(Profile &profile) {
     std::string release, codename;
@@ -356,7 +341,8 @@ inline void align_android_version(Profile &profile) {
     set_property(profile, "ro.build.version.release_or_preview_display", release);
 }
 
-/** Validate assignments, referenced removal groups and legacy rules without persisting device-specific values. */
+
+/** Validate assignments and prevent identity edits from being attached to device-following profiles. */
 inline bool valid_document(const nlohmann::ordered_json &document) {
     if (!document.is_object()) return false;
     const auto schema = document.find("schema"), enabled = document.find("enabled");
@@ -369,13 +355,11 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
     if (sys != document.end() && !sys->is_boolean()) return false;
     const auto model = document.find("model_enabled");
     if (model != document.end() && !model->is_boolean()) return false;
-    const auto gpu_enabled = document.find("gpu_enabled");
-    if (gpu_enabled != document.end() && !gpu_enabled->is_boolean()) return false;
     if (profiles->size() > 64 || targets->size() > 512) return false;
     const auto groups = document.find("property_removal_groups");
     if (groups != document.end() && !valid_property_removal_groups(*groups)) return false;
     const std::set<std::string> fields = {"MODEL", "BRAND", "MANUFACTURER", "DEVICE", "BOARD", "HARDWARE", "PLATFORM", "PRODUCT", "FINGERPRINT",
-        "SOC_MANUFACTURER", "SOC_MODEL", "GPU_MODEL", "GPU_VENDOR", "TYPE", "TAGS", "DISPLAY", "ID", "BOOTLOADER", "INCREMENTAL", "SECURITY_PATCH", "ANDROID_VERSION", "CODENAME",
+        "SOC_MANUFACTURER", "SOC_MODEL", "TYPE", "TAGS", "DISPLAY", "ID", "BOOTLOADER", "INCREMENTAL", "SECURITY_PATCH", "ANDROID_VERSION", "CODENAME",
         "VENDOR_BRAND", "VENDOR_DEVICE", "VENDOR_MANUFACTURER", "VENDOR_MODEL", "VENDOR_NAME", "VENDOR_FINGERPRINT",
         "ODM_BRAND", "ODM_DEVICE", "ODM_MANUFACTURER", "ODM_MODEL", "ODM_NAME", "ODM_FINGERPRINT",
         "PRODUCT_BRAND", "PRODUCT_DEVICE", "PRODUCT_MANUFACTURER", "PRODUCT_MODEL", "PRODUCT_NAME", "PRODUCT_FINGERPRINT",
@@ -383,15 +367,34 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
         "SYSTEM_EXT_BRAND", "SYSTEM_EXT_DEVICE", "SYSTEM_EXT_MANUFACTURER", "SYSTEM_EXT_MODEL", "SYSTEM_EXT_NAME", "SYSTEM_EXT_FINGERPRINT"};
     for (auto entry = profiles->begin(); entry != profiles->end(); ++entry) {
         if (!identifier(entry.key()) || !entry->is_object()) return false;
-        for (const char *feature : {"cpu_enabled", "gpu_enabled"}) {
+        for (const char *feature : {"cpu_enabled", "follow_device"}) {
             const auto flag = entry->find(feature);
             if (flag != entry->end() && !flag->is_boolean()) return false;
+        }
+        if (entry->value("follow_device", false)) {
+            for (const char *field : {"device", "properties", "long_properties", "java_build", "huawei_framework",
+                     "remove_properties", "remove_property_keywords", "remove_property_groups", "cpu_sysfs_absent_paths"})
+                if (entry->contains(field)) return false;
         }
         const auto label = entry->find("label"), device = entry->find("device"), file = entry->find("cpu");
         if (label != entry->end() && (!label->is_string() || label->get<std::string>().size() > 160)) return false;
         if (file != entry->end() && (!file->is_string() || (!file->get<std::string>().empty() && !identifier(file->get<std::string>())))) return false;
+        const auto huawei_framework = entry->find("huawei_framework");
+        if (huawei_framework != entry->end() && !valid_huawei_framework(*huawei_framework)) return false;
+        const auto java_build = entry->find("java_build");
+        if (java_build != entry->end()) {
+            if (!java_build->is_object() || java_build->size() > 4) return false;
+            for (auto field = java_build->begin(); field != java_build->end(); ++field) {
+                if (!java_build_field(field.key()) || !field->is_string()) return false;
+                const auto &value = field->get_ref<const std::string &>();
+                if (value.size() > 4096 || value.find_first_of(std::string("\0\r\n", 3)) != std::string::npos) return false;
+            }
+        }
         const auto cpu_sysfs = entry->find("cpu_sysfs");
         if (cpu_sysfs != entry->end() && (!valid_cpu_sysfs(*cpu_sysfs) || file == entry->end() || file->get<std::string>().empty())) return false;
+        const auto absent_paths = entry->find("cpu_sysfs_absent_paths");
+        if (absent_paths != entry->end() && (!valid_cpu_sysfs_absent_paths(*absent_paths) ||
+            cpu_sysfs == entry->end() || file == entry->end() || file->get<std::string>().empty())) return false;
         const auto removals = entry->find("remove_properties");
         if (removals != entry->end()) {
             if (!removals->is_array() || removals->size() > 512) return false;
@@ -410,15 +413,6 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
             for (const auto &reference : *references)
                 if (!reference.is_string() || !identifier(reference.get_ref<const std::string &>()) ||
                     groups == document.end() || !groups->contains(reference.get_ref<const std::string &>())) return false;
-        }
-        const auto gpu = entry->find("gpu");
-        if (gpu != entry->end()) {
-            if (!gpu->is_object()) return false;
-            for (auto field = gpu->begin(); field != gpu->end(); ++field) {
-                if ((field.key() != "model" && field.key() != "vendor") || !field->is_string()) return false;
-                const auto &value = field->get_ref<const std::string &>();
-                if (value.size() >= 92 || value.find_first_of(std::string("\0\r\n", 3)) != std::string::npos) return false;
-            }
         }
         const auto properties = entry->find("properties");
         if (properties != entry->end()) {
@@ -478,8 +472,8 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
             !(user->is_number_integer() && *user >= 0 && *user <= 21474)) return false;
         if (on != target.end() && !on->is_boolean()) return false;
         if (cpu_on != target.end() && !cpu_on->is_boolean()) return false;
-        const auto hide_gpu = target.find("hide_gpu_info");
-        if (hide_gpu != target.end() && !hide_gpu->is_boolean()) return false;
+        const auto defer_brand = target.find("defer_brand");
+        if (defer_brand != target.end() && !defer_brand->is_boolean()) return false;
         const std::string scope = package->get<std::string>() + "|" + (user == target.end() ? "\"all\"" : user->dump());
         if (!scopes.insert(scope).second) return false;
         const auto device = found->find("device"), file = found->find("cpu");
@@ -527,11 +521,12 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Resolve replacement identity, then select only the original device's cleanup group while retaining all existing gates. */
+/** Select CPU data first so local-device profiles never process identity edits or vendor cleanup. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
     const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     Profile result;
     if (!valid_document(document) || !document["enabled"].get<bool>()) return result;
+    const bool defer_brand_process = process == "com.eltavine.duckdetector";
     process.resize(process.find(':') == std::string::npos ? process.size() : process.find(':'));
     int rank = -1;
     const nlohmann::ordered_json *selected = nullptr;
@@ -551,7 +546,31 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
     result.key = (*selected)["profile"].get<std::string>();
     const auto &configured = document["profiles"][result.key];
     if (!model_requested(document)) return result;
-    result.hide_gpu_info = selected->value("hide_gpu_info", false);
+    result.sys_enabled = sys_requested(document);
+    if (profile_cpu_requested(document, configured, *selected)) {
+        result.cpu_file = configured["cpu"].get<std::string>();
+        if (result.sys_enabled && configured.contains("cpu_sysfs")) {
+            for (auto node = configured["cpu_sysfs"].begin(); node != configured["cpu_sysfs"].end(); ++node) {
+                if (node->is_null()) { result.cpu_sysfs_missing.insert(node.key()); continue; }
+                result.cpu_sysfs.push_back({node.key(), node->is_string() ? node->get<std::string>() : std::string(), node->is_string()});
+            }
+            if (configured.contains("cpu_sysfs_absent_paths")) {
+                for (const auto &path : configured["cpu_sysfs_absent_paths"]) {
+                    const auto &value = path.get_ref<const std::string &>();
+                    result.cpu_sysfs_absent_paths.insert(value);
+                }
+            }
+        }
+    }
+    if (configured.value("follow_device", false)) {
+        result.matched = !result.cpu_file.empty();
+        return result;
+    }
+    result.huawei_framework = huawei_framework_config(configured);
+    result.defer_brand = defer_brand_process && selected->value("defer_brand", false);
+    if (configured.contains("java_build"))
+        for (auto field = configured["java_build"].begin(); field != configured["java_build"].end(); ++field)
+            result.java_build.emplace_back(field.key(), field->get<std::string>());
     const std::pair<const char *, const char *> fields[] = {
         {"MODEL", "ro.product.model"}, {"BRAND", "ro.product.brand"}, {"MANUFACTURER", "ro.product.manufacturer"},
         {"DEVICE", "ro.product.device"}, {"BOARD", "ro.product.board"}, {"HARDWARE", "ro.hardware"}, {"PLATFORM", "ro.board.platform"},
@@ -592,7 +611,6 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
             result.properties.emplace_back(field.second, string);
         }
     }
-    // Retired GPU fields remain inert even in older signed catalogs.
     // Properties-only profiles use the same identity/version defaults; explicit keys are restored last.
     if (!configured.contains("device") && configured.contains("properties")) {
         for (auto field = configured["properties"].begin(); field != configured["properties"].end(); ++field) {
@@ -654,16 +672,6 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
         }
     }
     resolve_property_removal_groups(result, document, configured, source);
-    result.sys_enabled = sys_requested(document);
-    if (profile_cpu_requested(document, configured, *selected)) {
-        result.cpu_file = configured["cpu"].get<std::string>();
-        if (result.sys_enabled && configured.contains("cpu_sysfs")) {
-            for (auto node = configured["cpu_sysfs"].begin(); node != configured["cpu_sysfs"].end(); ++node) {
-                if (node->is_null()) { result.cpu_sysfs_missing.insert(node.key()); continue; }
-                result.cpu_sysfs.push_back({node.key(), node->is_string() ? node->get<std::string>() : std::string(), node->is_string()});
-            }
-        }
-    }
     result.matched = true;
     return result;
 }

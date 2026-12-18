@@ -53,10 +53,12 @@ public:
         close_owned(tree_);
     }
 
-    /** Create a fully committed detached tree with the same caller-checked source and labels validated on K60. */
-    bool prepare(const std::string &device, const std::vector<Record> &records) {
+    /** Create a committed tree against one of two fixed sysfs roots, preserving original-caller source access. */
+    bool prepare(const std::string &device, const std::vector<Record> &records,
+                 const std::string &source_root = "/sys/devices/system/cpu") {
         if (control_ >= 0 || tree_ >= 0) { errno = EALREADY; return false; }
         if (device.empty() || device.find('\0') != std::string::npos || records.empty()) { errno = EINVAL; return false; }
+        if (source_root != "/sys/devices/system/cpu" && source_root != "/sys") { errno = EINVAL; return false; }
 #if defined(SYS_fsopen) && defined(SYS_fsconfig) && defined(SYS_fsmount)
         control_ = open(device.c_str(), O_RDWR | O_CLOEXEC | O_NOFOLLOW);
         if (control_ < 0) return false;
@@ -70,6 +72,9 @@ public:
         const auto required = NA_CPU_MODEL_FEATURE_SOURCE_TREE | NA_CPU_MODEL_FEATURE_PATH_ROUTE;
         if (features.version != NA_CPU_MODEL_VERSION || features.reserved[0] || features.reserved[1] ||
             (features.flags & required) != required) { errno = EOPNOTSUPP; return fail(); }
+        if (source_root == "/sys" && !(features.flags & NA_CPU_MODEL_FEATURE_SYSTEM_PATHS)) {
+            errno = EOPNOTSUPP; return fail();
+        }
         if (ioctl(control_, NA_CPU_MODEL_BEGIN, 0)) return fail();
         for (const auto &record : records) {
             if (record.path.size() > NA_CPU_MODEL_MAX_PATH || record.bytes.size() > NA_CPU_MODEL_MAX_VALUE ||
@@ -97,7 +102,7 @@ public:
         struct statfs filesystem{};
         if (fstatfs(tree_, &filesystem)) return fail();
         if (filesystem.f_type != 0x4e414350) { errno = EXDEV; return fail(); }
-        int source = open("/sys/devices/system/cpu", O_PATH | O_DIRECTORY | O_CLOEXEC);
+        int source = open(source_root.c_str(), O_PATH | O_DIRECTORY | O_CLOEXEC);
         if (source < 0) return fail();
         bool attached = false;
         if (!fstatfs(source, &filesystem)) {

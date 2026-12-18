@@ -40,6 +40,27 @@ def private_headers():
     return headers
 
 
+def validate_build_metadata(root, variant, headers):
+    """Reject generated public version fields that disagree with the package variant before compilation."""
+    properties = dict(line.split('=', 1) for line in
+                      (root / 'module/module.prop').read_text(encoding='utf-8').splitlines() if '=' in line)
+    version = properties['version']
+    expected = {
+        'NATIVEPROFILE_AUTH_BUILD': version + '-' + variant,
+        'NATIVEPROFILE_AUTH_VERSION': version + ('-debug' if variant == 'debug' else ''),
+        'NATIVEPROFILE_AUTH_VARIANT': variant,
+        'NATIVEPROFILE_AUTH_VERSION_CODE': properties['versionCode'],
+    }
+    for macro, value in expected.items():
+        matches = re.findall(r'^\s*#define\s+' + macro + r'\s+"([^"\n]*)"\s*$',
+                             headers['auth_build.hpp'], re.M)
+        if matches != [value]:
+            raise ValueError('Generated public build metadata differs: ' + macro)
+    return {'version': expected['NATIVEPROFILE_AUTH_VERSION'],
+            'build': expected['NATIVEPROFILE_AUTH_BUILD'], 'variant': variant,
+            'versionCode': int(properties['versionCode'])}
+
+
 def redact(text, headers):
     """Remove generated header lines and quoted values from diagnostics before storing or displaying them."""
     needles = set()
@@ -79,31 +100,12 @@ def public_source_hashes(root):
             for path in sorted(sources)}
 
 
-def build_redaction(root, toolchain, output, headers):
-    """Build callbacks independently and bind the main module to the exact two immutable helper images."""
-    suffix = '.exe' if sys.platform == 'win32' else ''
-    compiler = toolchain / ('clang++' + suffix)
-    records = []
-    for abi, target in (('arm64', 'aarch64-linux-android26'), ('armv7', 'armv7a-linux-androideabi26')):
-        image = output / ('nativeprofile-gpu-redaction-' + abi + '.so')
-        execute([compiler, '--target=' + target, '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
-                 '-fPIC', '-shared', '-static-libstdc++', '-fno-exceptions', '-fvisibility=hidden',
-                 '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-Wl,--exclude-libs,ALL',
-                 '-Wl,--no-undefined', '-Wl,-z,relro,-z,now', '-Wl,-z,max-page-size=16384',
-                 root / 'runtime/gpu-redaction-runtime.cpp', '-o', image, '-ldl'],
-                output / ('gpu-redaction-' + abi + '.log'), headers)
-        execute([toolchain / ('llvm-strip' + suffix), '--strip-unneeded', image],
-                output / ('gpu-redaction-strip-' + abi + '.log'), headers)
-        records.append({'abi': abi, 'file': image.name, 'bytes': image.stat().st_size,
-                        'sha256': hashlib.sha256(image.read_bytes()).hexdigest()})
-    return records
-
-
 def build(root, ndk, output, variant, headers):
     """Link both real ABIs and helpers with original flags, retaining matching public-source and output digests."""
     sys.path.insert(0, str(root))
     from runtime_baseline import verify_baseline
     verify_baseline(root)
+    metadata = validate_build_metadata(root, variant, headers)
     public_sources = public_source_hashes(root)
     runtime, crypto = source_inputs(root)
     suffix = '.exe' if sys.platform == 'win32' else ''
@@ -113,18 +115,13 @@ def build(root, ndk, output, variant, headers):
     if not all(tool.is_file() for tool in (cc, cxx, ar)):
         raise ValueError('The configured native-host NDK toolchain is unavailable')
     output.mkdir(parents=True, exist_ok=True)
-    records, tools, framework_agents = [], [], []
+    records, tools = [], []
     with tempfile.TemporaryDirectory(prefix='na-runtime-build-') as temporary:
         private = Path(temporary)
         for name, value in headers.items():
             destination = private / name
             destination.write_text(value, encoding='utf-8')
             destination.chmod(0o600)
-        redaction = build_redaction(root, toolchain, output, headers)
-        binding = '#pragma once\n' + ''.join(
-            '#define NATIVEPROFILE_GPU_REDACTION_' + row['abi'].upper() + '_SHA256 "' + row['sha256'] + '"\n'
-            for row in redaction)
-        (private / 'gpu-redaction-binding.hpp').write_text(binding, encoding='utf-8')
         for abi, target, basename in (('arm64', 'aarch64-linux-android26', 'arm64-v8a.so'),
                                       ('armv7', 'armv7a-linux-androideabi26', 'armeabi-v7a.so')):
             objects = []
@@ -175,24 +172,14 @@ def build(root, ndk, output, variant, headers):
             records.append({'abi': abi, 'variant': variant, 'file': basename,
                             'bytes': library.stat().st_size,
                             'sha256': hashlib.sha256(library.read_bytes()).hexdigest()})
-            agent = output / ('nativeprofile-framework-agent-' + abi + '.so')
-            agent_flags = ['--target=' + target, '-std=c11', '-Oz', '-fPIC', '-fvisibility=hidden',
-                           '-shared', '-Wl,--no-undefined', '-Wl,-z,relro,-z,now']
-            if abi == 'arm64':
-                agent_flags.append('-Wl,-z,max-page-size=16384')
-            execute([cc, *agent_flags, '-o', agent, root / 'framework-compat/agent.c'],
-                    output / ('framework-agent-' + abi + '.log'), headers)
-            execute([toolchain / 'llvm-strip', '--strip-unneeded', agent],
-                    output / ('strip-framework-agent-' + abi + '.log'), headers)
-            framework_agents.append({'abi': abi, 'file': agent.name, 'bytes': agent.stat().st_size,
-                                     'sha256': hashlib.sha256(agent.read_bytes()).hexdigest()})
             print('PASS linked runtime ABI=' + abi + ' variant=' + variant, flush=True)
     verify_baseline(root)
     if public_source_hashes(root) != public_sources:
         raise ValueError('Public runtime sources changed during compilation')
     (output / 'runtime-build.json').write_text(json.dumps(
-        {'libraries': records, 'tools': tools, 'redaction': redaction, 'public_sources': public_sources, 'framework_agents': framework_agents}, indent=2) + '\n', encoding='utf-8')
-    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in [*records, *tools, *redaction, *framework_agents]), encoding='utf-8')
+        {'libraries': records, 'tools': tools,
+         'public_sources': public_sources, 'metadata': metadata}, indent=2) + '\n', encoding='utf-8')
+    (output / 'SHA256SUMS').write_text(''.join(row['sha256'] + '  ' + row['file'] + '\n' for row in [*records, *tools]), encoding='utf-8')
 
 
 def main():

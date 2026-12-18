@@ -1,10 +1,3 @@
-# Before specialization, zygote may read only the root-owned generated notification definitions.
-type nativeprofile_framework_file
-typeattribute nativeprofile_framework_file file_type
-typeattribute nativeprofile_framework_file data_file_type
-allow zygote nativeprofile_framework_file dir { search getattr read open }
-allow zygote nativeprofile_framework_file file { open read getattr }
-
 # Only the authenticated, short-lived root mount worker enters this domain.
 # The target app keeps its own SELinux domain; enforcing and SUSFS settings stay intact.
 

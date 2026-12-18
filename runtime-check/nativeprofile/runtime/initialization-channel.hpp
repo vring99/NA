@@ -249,7 +249,7 @@ class Channel {
         return true;
     }
 
-    /** Restrict app acknowledgements to three verification words, never worker-owned metadata. */
+    /** Admit only the three application verification words, never worker-owned completion or metadata. */
     static bool acknowledgement(uint32_t offset, int32_t value) {
         if (offset == offsetof(State, app_specialized)) return value == 1;
         return (offset == offsetof(State, property_verified) || offset == offsetof(State, cpu_verified)) &&

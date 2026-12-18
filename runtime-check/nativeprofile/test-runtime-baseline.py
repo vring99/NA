@@ -28,18 +28,6 @@ class RuntimeBaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'property-edit-plan-cache.hpp'):
             verify_baseline(self.root)
 
-    def test_missing_gpu_metadata_policy(self):
-        """Reject omitted metadata policy code before compiling a target that requests it."""
-        (self.root / 'runtime/gpu-redaction.hpp').unlink()
-        with self.assertRaisesRegex(ValueError, 'gpu-redaction.hpp'):
-            verify_baseline(self.root)
-
-    def test_stale_gpu_metadata_hooks(self):
-        """Reject a stale loader callback even when the policy and runtime caller remain current."""
-        (self.root / 'runtime/gpu-redaction-hooks.hpp').write_bytes(b'old unreviewed GPU callback')
-        with self.assertRaisesRegex(ValueError, 'gpu-redaction-hooks.hpp'):
-            verify_baseline(self.root)
-
     def test_stale_property_plan_cache(self):
         """Reject stale cache code independently of caller hashes and optional fixture files."""
         (self.root / 'runtime/property-edit-plan-cache.hpp').write_bytes(b'old unchecked property plan')
@@ -47,8 +35,8 @@ class RuntimeBaselineTests(unittest.TestCase):
             verify_baseline(self.root)
 
     def setUp(self):
-        """Build an isolated copy of the exact accepted GPU input set."""
-        temporary = tempfile.TemporaryDirectory(prefix='na-gpu-baseline-')
+        """Build an isolated copy of the exact accepted model and CPU input set."""
+        temporary = tempfile.TemporaryDirectory(prefix='na-runtime-baseline-')
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         record = json.loads((ROOT / 'runtime/RUNTIME_BASELINE.json').read_text(encoding='utf-8'))
@@ -58,8 +46,21 @@ class RuntimeBaselineTests(unittest.TestCase):
             shutil.copyfile(ROOT / name, target)
 
     def test_accepted_sources(self):
-        """Allow the complete accepted input set."""
-        self.assertEqual(verify_baseline(self.root)['release'], '0.5.95')
+        """Require accepted sources to match the public module version, keeping version drift a failure."""
+        metadata = dict(line.split('=', 1) for line in (ROOT / 'module/module.prop').read_text(encoding='utf-8').splitlines() if '=' in line)
+        self.assertEqual(verify_baseline(self.root)['release'], metadata['version'])
+
+    def test_missing_cpu_data_validator(self):
+        """Reject a source bundle that omitted the CPU validator needed for original captured text."""
+        (self.root / 'cpu_data.hpp').unlink()
+        with self.assertRaisesRegex(ValueError, 'cpu_data.hpp'):
+            verify_baseline(self.root)
+
+    def test_stale_cpu_data_validator(self):
+        """Reject stale CPU validation bytes before an old Hardware requirement can enter a build."""
+        (self.root / 'cpu_data.hpp').write_bytes(b'old Hardware-required CPU validator')
+        with self.assertRaisesRegex(ValueError, 'cpu_data.hpp'):
+            verify_baseline(self.root)
 
     def test_stale_initialization_lifecycle(self):
         """Reject replacing the reviewed local state with a stale retained mapping before compilation."""
@@ -67,11 +68,11 @@ class RuntimeBaselineTests(unittest.TestCase):
         source = target.read_text(encoding='utf-8')
         accepted = 'status_ = &local_status_;'
         self.assertIn(accepted, source)
-        target.write_text(source.replace(accepted, 'status_ = retained_gpu_status_mapping;', 1), encoding='utf-8')
+        target.write_text(source.replace(accepted, 'status_ = untrusted_retained_status_mapping;', 1), encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'runtime/runtime_tail.inc'):
             verify_baseline(self.root)
 
-    def test_missing_gles_source(self):
+    def test_missing_file_view_source(self):
         """Reject an incomplete source snapshot before the compiler can reuse any artifacts."""
         (self.root / 'runtime/file-view.hpp').unlink()
         with self.assertRaisesRegex(ValueError, 'file-view.hpp'):

@@ -1,18 +1,17 @@
 #!/system/bin/sh
 # Shared install/boot selection; kernel symbol CRCs remain the final ABI gate.
 
-# Read only authenticated feature requirements; malformed or unavailable plans never authorize a KO load.
+# Read the exact model/CPU v3 contract; missing, duplicate or inconsistent requirements never authorize a KO load.
 np_load_backend_plan() {
-  NP_NEED_CPU=0 NP_NEED_GPU=0 NP_NEED_FILE_VIEW=0 NP_NEED_CPU_DIRECTORY=0 NP_PLAN_VERSION=
+  NP_NEED_CPU=0 NP_NEED_FILE_VIEW=0 NP_NEED_CPU_DIRECTORY=0 NP_PLAN_VERSION=
   NP_PLAN_OUTPUT=$("$NP_ID_STATUS" --boot-backends) || { echo backend_plan_unavailable; return 1; }
   NP_PLAN_SEEN=' '
   NP_PLAN_FIELDS=0
   while IFS='=' read -r NP_PLAN_KEY NP_PLAN_VALUE; do
     case "$NP_PLAN_SEEN" in *" $NP_PLAN_KEY "*) echo backend_plan_invalid; return 1 ;; esac
     case "$NP_PLAN_KEY=$NP_PLAN_VALUE" in
-      backend_plan=1|backend_plan=2) NP_PLAN_VERSION=$NP_PLAN_VALUE ;;
+      backend_plan=3) NP_PLAN_VERSION=$NP_PLAN_VALUE ;;
       cpu=0|cpu=1) NP_NEED_CPU=$NP_PLAN_VALUE ;;
-      gpu=0|gpu=1) NP_NEED_GPU=$NP_PLAN_VALUE ;;
       file_view=0|file_view=1) NP_NEED_FILE_VIEW=$NP_PLAN_VALUE ;;
       cpu_directory=0|cpu_directory=1) NP_NEED_CPU_DIRECTORY=$NP_PLAN_VALUE ;;
       *) echo backend_plan_invalid; return 1 ;;
@@ -23,15 +22,14 @@ np_load_backend_plan() {
 $NP_PLAN_OUTPUT
 EOF
   case "$NP_PLAN_VERSION:$NP_PLAN_FIELDS" in
-    1:4) [ "$NP_NEED_CPU_DIRECTORY" = 0 ] || return 1 ;;
-    2:5) ;;
+    3:4) ;;
     *) echo backend_plan_invalid; return 1 ;;
   esac
   [ "$NP_NEED_CPU_DIRECTORY" = 0 ] || [ "$NP_NEED_CPU" = 1 ] || { echo backend_plan_invalid; return 1; }
   [ "$NP_NEED_FILE_VIEW" = 1 ] || {
-    [ "$NP_NEED_CPU" = 0 ] && [ "$NP_NEED_GPU" = 0 ] || { echo backend_plan_invalid; return 1; }
+    [ "$NP_NEED_CPU" = 0 ] || { echo backend_plan_invalid; return 1; }
   }
-  printf 'backend_plan cpu=%s gpu=%s file_view=%s cpu_directory=%s\n' "$NP_NEED_CPU" "$NP_NEED_GPU" "$NP_NEED_FILE_VIEW" "$NP_NEED_CPU_DIRECTORY"
+  printf 'backend_plan cpu=%s file_view=%s cpu_directory=%s\n' "$NP_NEED_CPU" "$NP_NEED_FILE_VIEW" "$NP_NEED_CPU_DIRECTORY"
 }
 
 # Initialize this boot's failure journal only from the owning boot entry, never during installation.

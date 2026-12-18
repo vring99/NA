@@ -8,10 +8,10 @@ namespace nativeprofile::cache {
 using auth::Json;
 struct Snapshot { bool allow = false; Json config, cpu; std::string envelope, revision, state_revision; };
 
-/** Validate model, target and CPU fields together before encryption or use. */
+/** Bound configuration at 96 KiB and validate model, target and CPU fields before encryption or use. */
 inline bool valid_payload(const Json &payload) {
     if (!payload.is_object() || payload.size() != 2 || !payload.contains("config") || !payload.contains("cpu") ||
-        !nativeprofile::valid_document(payload["config"]) || payload["config"].dump().size() > 65536 ||
+        !nativeprofile::valid_document(payload["config"]) || payload["config"].dump().size() > 98304 ||
         !payload["cpu"].is_object() || payload["cpu"].size() > 64 || payload["cpu"].dump().size() > 262144) return false;
     for (auto entry = payload["cpu"].begin(); entry != payload["cpu"].end(); ++entry)
         if (!nativeprofile::identifier(entry.key()) || !entry->is_string() || !nativeprofile::valid_cpu_data(entry->get<std::string>())) return false;

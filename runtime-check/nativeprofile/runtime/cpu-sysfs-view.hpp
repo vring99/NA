@@ -189,9 +189,9 @@ struct CpuSysfsReadback {
     }
 };
 
-/** Bound large readbacks to four ordinary readers; thread exhaustion retains full serial verification. */
+/** Verify CPU records and selected external absences with ordinary credentials before accepting the snapshot. */
 inline bool verify_cpu_sysfs(const Profile &profile, const std::string &root = "/sys/devices/system/cpu/",
-                             unsigned readers = 4) {
+                             unsigned readers = 4, const std::string &sysroot = "/sys/") {
     CpuSysfsReadback work{profile, root};
     const unsigned count = profile.cpu_sysfs.size() < 32 ? 1 : std::min(std::max(readers, 1U), 4U);
     pthread_t threads[3]; unsigned started = 0;
@@ -208,6 +208,16 @@ inline bool verify_cpu_sysfs(const Profile &profile, const std::string &root = "
         const int result = lstat((root + relative).c_str(), &info);
         const int error = result ? errno : 0;
         if (result == 0 || error != ENOENT) return cpu_sysfs_readback_failure(root + relative, "expected_missing", error, 0, 0);
+    }
+    for (const auto &absolute : profile.cpu_sysfs_absent_paths) {
+        if (!cpu_sysfs_absent_path(absolute))
+            return cpu_sysfs_readback_failure(absolute, "invalid_missing", EINVAL, 0, 0);
+        const auto path = sysroot + absolute.substr(5);
+        struct stat info{};
+        const int result = lstat(path.c_str(), &info);
+        const int error = result ? errno : 0;
+        if (result == 0 || error != ENOENT)
+            return cpu_sysfs_readback_failure(path, "expected_missing", error, 0, 0);
     }
     return true;
 }

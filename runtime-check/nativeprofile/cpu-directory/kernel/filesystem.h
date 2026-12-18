@@ -21,5 +21,7 @@ int na_cpu_filesystem_attach_source(const struct na_cpu_directory_tree *tree, in
 
 /** Accept only a live root directory from this filesystem, with a fully committed immutable generation. */
 bool na_cpu_filesystem_is_root(struct file *file);
+/** Borrow the fixed route prefix from a pinned, published snapshot. */
+const char *na_cpu_filesystem_route_prefix(struct file *file);
 
 #endif

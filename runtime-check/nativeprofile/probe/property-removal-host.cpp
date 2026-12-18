@@ -346,7 +346,7 @@ int main(int argc, char **argv) {
         if (catalog.contains("property_removal_groups"))
             catalog["config"]["property_removal_groups"] = catalog["property_removal_groups"];
         check(nativeprofile::valid_document(catalog["config"]), "complete server catalog accepted");
-        for (const auto &key : {"huawei_bra_al00_mate60_android12", "huawei_vyg_al00_meta80_android16_9030s"}) {
+        for (const auto &key : {"huawei_bra_al00_mate60_android12", "huawei_aln_an00_maple_android14"}) {
             auto doc = catalog["config"];
             doc["targets"] = {{{"package", "dev.test.app"}, {"profile", key}, {"user", 0}}};
             auto selected = nativeprofile::select_profile(doc.dump(), "dev.test.app", 0, "15", {"OnePlus", "OPPO"});

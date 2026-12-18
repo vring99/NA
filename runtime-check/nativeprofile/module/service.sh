@@ -1,10 +1,8 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
+# Wait for Android settings readiness off the boot path; reconcile previously owned switches too.
+sh "$MODDIR/cosa-sync.sh" --boot >/dev/null 2>&1 &
 [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] || exit 0
-# Retry a failed early framework-cache preparation after Android runtime services become available.
-if [ -f "$MODDIR/framework-compat.sh" ]; then
-  sh "$MODDIR/framework-compat.sh" "$MODDIR" boot >/dev/null 2>&1 &
-fi
 # Sync OMK and RS from the SO-decrypted local configuration during boot.
 # The disable transition marks the module first, then restores OMK and removes NA's RS rules.
 "$MODDIR/omk-sync.sh" --boot >/dev/null 2>&1 &
@@ -15,9 +13,6 @@ case "$(uname -m)" in
   *) exit 1 ;;
 esac
 "$BOOT" >/dev/null 2>&1 &
-# PackageManager owns independent optional callbacks; retry at this normal service boundary.
-(sh "$MODDIR/gpu-redaction.sh" --install "$MODDIR" &&
- sh "$MODDIR/gpu-redaction.sh" --prune) >/dev/null 2>&1 &
 # One bounded reaper retires redirect rules whose owner process exited. It never chooses a
 # target app, never widens credentials, and stops while the module is disabled or removed.
 case "$(uname -m)" in

@@ -52,8 +52,6 @@ foreach ($nativeVariant in $nativeVariants) {
     New-Item -ItemType Directory -Force -Path $nativeOutput | Out-Null
     $nativeRootOutput = Split-Path -Parent $nativeOutput
     # Publish callbacks only from a separate authenticated PackageManager library.
-    & $Python (Join-Path $PSScriptRoot 'tools/build-gpu-redaction.py') --root $PSScriptRoot --ndk $NdkRoot --binding (Join-Path $nativeRootOutput 'gpu-redaction-binding.hpp')
-    if ($LASTEXITCODE -ne 0) { throw 'Independent GPU redaction runtime build failed' }
     $nativeDisplayVersion = if ($nativeVariant -eq 'debug') { "$nativeVersion-debug" } else { $nativeVersion }
     $nativeBuildHeader = "#pragma once`n#define NATIVEPROFILE_AUTH_PUBLIC `"$($nativeTrust.public)`"`n#define NATIVEPROFILE_AUTH_BUILD `"$nativeVersion-$nativeVariant`"`n#define NATIVEPROFILE_AUTH_VERSION `"$nativeDisplayVersion`"`n#define NATIVEPROFILE_AUTH_VARIANT `"$nativeVariant`"`n#define NATIVEPROFILE_AUTH_VERSION_CODE `"$nativeVersionCode`"`n"
     [IO.File]::WriteAllText((Join-Path $nativeRootOutput 'auth_build.hpp'), $nativeBuildHeader, [Text.UTF8Encoding]::new($false))
@@ -84,12 +82,6 @@ foreach ($nativeVariant in $nativeVariants) {
         Write-Host "Built $nativeVariant $($nativeAbi[1])"
         $nativeBinaryOutput = Join-Path $nativeRootOutput 'bin'
         New-Item -ItemType Directory -Force -Path $nativeBinaryOutput | Out-Null
-        # Android owns attachment and the lifetime of this callback-free notification compatibility agent.
-        $nativeFrameworkAgent = Join-Path $nativeBinaryOutput "nativeprofile-framework-agent-$nativeShortAbi.so"
-        & (Join-Path $nativeBin 'clang.exe') "--target=$($nativeAbi[0])" -std=c11 -Oz -fPIC -shared -fvisibility=hidden '-Wl,--no-undefined' '-Wl,-z,relro,-z,now' @nativeAlign -o $nativeFrameworkAgent (Join-Path $PSScriptRoot 'framework-compat/agent.c')
-        if ($LASTEXITCODE -ne 0) { throw 'Framework compatibility agent build failed' }
-        & $nativeStrip --strip-unneeded $nativeFrameworkAgent
-        if ($LASTEXITCODE -ne 0) { throw 'Framework compatibility agent strip failed' }
         $nativeStatus = Join-Path $nativeBinaryOutput "nativeprofile-status-$nativeShortAbi"
         $nativeStatusSources = @('status.cpp','auth.cpp','auth_device.cpp','cache_client.cpp') | ForEach-Object {
             $nativeReviewedFile = Join-Path $nativeRuntimeSource $_

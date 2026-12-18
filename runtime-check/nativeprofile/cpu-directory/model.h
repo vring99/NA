@@ -19,6 +19,7 @@ extern "C" {
 #define NA_CPU_DIRECTORY_MAX_PATH 128U
 #define NA_CPU_DIRECTORY_MAX_VALUE 8192U
 #define NA_CPU_DIRECTORY_MAX_BYTES 32768U
+#define NA_CPU_DIRECTORY_EXTERNAL_PATHS 8U
 
 enum na_cpu_directory_kind {
     NA_CPU_DIRECTORY_SOURCE = 0,
@@ -44,6 +45,9 @@ struct na_cpu_directory_view {
 };
 
 struct na_cpu_directory_tree;
+
+/** Return one fixed external missing-leaf name relative to /sys, or NULL after the catalog ends. */
+const char *na_cpu_directory_external_path(unsigned int index);
 
 /** Copy validated CPU records into an immutable path tree; inputs must already be trusted memory, never user pointers. */
 int na_cpu_directory_build(const struct na_cpu_directory_record *records, size_t count,

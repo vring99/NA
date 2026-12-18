@@ -234,7 +234,7 @@ $catalog=json_decode(file_get_contents('res/nativeprofile/config.json'));
 app\nativeprofile\InstallConfig::validate($catalog);
 $encoded=json_encode($catalog,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
 $decoded=json_decode($encoded);
-foreach (['huawei_bra_al00_mate60_android12','huawei_vyg_al00_meta80_android16_9030s'] as $key) {
+foreach (['huawei_bra_al00_mate60_android12','huawei_aln_an00_maple_android14'] as $key) {
     checkRemoval(in_array('oplus',$decoded->config->profiles->$key->remove_property_groups,true),'Catalog group reference dropped');
 }
 checkRemoval(in_array('ro.build.version.oplusrom.*',$decoded->property_removal_groups->oplus->properties,true),'Grouped version pattern dropped');

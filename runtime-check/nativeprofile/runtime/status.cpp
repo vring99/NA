@@ -22,6 +22,7 @@
 #include "profile.hpp"
 #include "backend_plan.hpp"
 #include "android_version_sync.hpp"
+#include "cosa_scope.hpp"
 #include "vendor_identity.hpp"
 #include "susfs.hpp"
 #include "cpu_data.hpp"
@@ -33,7 +34,7 @@
 namespace {
 using Json = nlohmann::ordered_json;
 constexpr const char *kModule = "/data/adb/modules/native_profile";
-constexpr size_t kMaxConfig = 65536;
+constexpr size_t kMaxConfig = 98304;
 
 nativeprofile::cache::Snapshot cache_snapshot;
 std::string cache_error;
@@ -208,12 +209,10 @@ Json config_summary(const Json &document) {
         if (nativeprofile::profile_cpu_requested(document, profile, target)) ++cpus;
     }
     const bool cpu = nativeprofile::model_requested(document) && document.value("cpu_enabled", true);
-    // Preserve response keys for older clients, but never report the retired GPU feature as active.
     return {{"enabled", document["enabled"]}, {"model_enabled", nativeprofile::model_requested(document)},
         {"profiles", document["profiles"].size()}, {"packages", packages.size()},
         {"cpu_enabled", cpu}, {"sys_enabled", nativeprofile::sys_requested(document)},
-        {"gpu_enabled", false}, {"cpu_targets", document["enabled"].get<bool>() ? cpus : 0},
-        {"gpu_targets", 0}};
+        {"cpu_targets", document["enabled"].get<bool>() ? cpus : 0}};
 }
 
 /** Collect this module's recent initialization logs without claiming running apps are continuously verified. */
@@ -325,8 +324,8 @@ bool startup_record_matches(const Json &event, double started, double now, const
     return time >= started - 0.25 && time <= now + 1;
 }
 
-/** Inspect live Zygisk processes and configured app PIDs; only matching startup records count as verified. */
-Json runtime_snapshot(const std::string &text, bool config_valid) {
+/** Label each live process from the saved profile and count only matching startup records as verified. */
+Json runtime_snapshot(const std::string &text, const Json *document) {
     Json result = {{"zygisk_daemon", false}, {"companion_running", false}, {"apps", Json::array()}};
     const auto events = ready_events();
     timespec now{}, uptime{};
@@ -348,16 +347,17 @@ Json runtime_snapshot(const std::string &text, bool config_valid) {
             command.rfind("zn-nsdaemon-zygote", 0) == 0) result["zygisk_daemon"] = true;
         if ((command.find("zygisk-companion") != std::string::npos || command.find("Zygisk-companion") != std::string::npos) &&
             command.find("native_profile") != std::string::npos) result["companion_running"] = true;
-        if (!config_valid) continue;
+        if (!document) continue;
         const auto process = command.substr(0, command.find(' '));
         const auto status = proc_text(path + "/status");
         const auto uid_start = status.find("\nUid:");
         if (uid_start == std::string::npos) continue;
         const long uid = strtol(status.c_str() + uid_start + 5, &end, 10);
         if (uid < 0 || uid > INT32_MAX || !end || (*end != '\t' && *end != ' ')) continue;
-        const auto profile = nativeprofile::select_profile(text, process, uid / 100000);
+        const auto profile = nativeprofile::select_profile_document(*document, process, uid / 100000);
         if (!profile.matched) continue;
         Json app = {{"pid", pid}, {"process", process}, {"user", uid / 100000}, {"profile", profile.key}, {"startup", nullptr}};
+        if ((*document)["profiles"][profile.key].value("follow_device", false)) app["follow_device"] = true;
         const auto event = events.find(pid);
         const auto started = process_start(path, boot_wall);
         if (event != events.end() && startup_record_matches(event->second, started, wall, revision(text))) app["startup"] = event->second;
@@ -403,7 +403,7 @@ bool fingerprint_parts(const std::string &fingerprint, std::vector<std::string> 
     return parts.size() == 8;
 }
 
-/** Resolve fingerprints from root-side system properties and check identity independently of configured Android release. */
+/** Check the first active custom identity, leaving local-device profiles out of fingerprint validation. */
 Json model_check(const Json &document, const Json &runtime) {
     Json result = {{"state", "not_checked"}, {"profile", ""}, {"build", Json::object()}, {"properties", Json::object()},
         {"residual_vendor_properties", Json::array()}, {"fingerprint_mismatches", Json::array()}, {"verified_apps", 0},
@@ -418,13 +418,26 @@ Json model_check(const Json &document, const Json &runtime) {
         return result;
     }
     const Json *selected = nullptr;
+    bool follows_device = false;
     for (const auto &target : document["targets"]) {
         if (target.contains("enabled") && !target["enabled"].get<bool>()) continue;
         const auto profile = document["profiles"].find(target["profile"].get<std::string>());
-        if (profile != document["profiles"].end()) { result["profile"] = target["profile"]; selected = &*profile; break; }
+        if (profile == document["profiles"].end()) continue;
+        if (profile->value("follow_device", false)) {
+            follows_device = true;
+            continue;
+        }
+        result["profile"] = target["profile"];
+        selected = &*profile;
+        break;
     }
     if (!selected) {
-        result["message"] = "没有启用的完整机型配置。";
+        if (follows_device) {
+            result["state"] = "follow_device";
+            result["message"] = "机型跟随本机，保留系统型号、版本和指纹。";
+        } else {
+            result["message"] = "没有启用的完整机型配置。";
+        }
         return result;
     }
     const std::pair<const char *, const char *> fields[] = {
@@ -515,10 +528,10 @@ std::string system_property(const char *key) {
     return value;
 }
 
-/** Return environment health even when configuration is invalid, keeping readiness separate from app results. */
+/** Keep environment health available while only valid saved profiles contribute app results. */
 Json health_status(const std::string &text, const Json &document) {
     const bool valid = nativeprofile::valid_document(document);
-    Json state = valid ? config_summary(document) : Json{{"enabled", false}, {"profiles", 0}, {"packages", 0}, {"cpu_enabled", false}, {"sys_enabled", false}, {"gpu_enabled", false}, {"cpu_targets", 0}};
+    Json state = valid ? config_summary(document) : Json{{"enabled", false}, {"profiles", 0}, {"packages", 0}, {"cpu_enabled", false}, {"sys_enabled", false}, {"cpu_targets", 0}};
     const auto backend = cpu_readiness();
     const bool backend_available = backend.available;
     utsname machine{};
@@ -554,7 +567,7 @@ Json health_status(const std::string &text, const Json &document) {
     state["environment"] = {{"root", geteuid() == 0}, {"module_version", version}, {"android", system_property("ro.build.version.release")},
         {"sdk", system_property("ro.build.version.sdk")}, {"model", system_property("ro.product.model")}, {"architecture", machine.machine},
         {"kernel", machine.release}, {"native_library", header == std::string("\177ELF", 4)}};
-    state["runtime"] = runtime_snapshot(text, valid);
+    state["runtime"] = runtime_snapshot(text, valid ? &document : nullptr);
     state["model_check"] = model_check(document, state["runtime"]);
     if (!valid && !cache_error.empty()) state["model_check"]={{"state","waiting"},{"message","本地加密配置尚未就绪："+cache_error}};
     state["recent"] = recent_records();
@@ -611,7 +624,7 @@ int web_save() {
         !nativeprofile::valid_document(request["config"])) return fail("invalid_config", "配置校验失败，请检查包名、机型字段、用户范围和重复规则。");
     if (cache_config().empty()) return fail(cache_error.c_str(),"本地加密配置尚未就绪，请稍后重试。");
     if (!cpu_files_valid(request["config"])) return fail("invalid_cpu","本地 CPU 数据不存在或不完整。");
-    if (request["config"].dump().size()>kMaxConfig) return fail("too_large","配置超过 64 KB。");
+    if (request["config"].dump().size()>kMaxConfig) return fail("too_large","配置超过 96 KB。");
     Json response; std::string error;
     if (!nativeprofile::cache::call({{"operation","save"},{"config",request["config"]},{"revision",request["revision"]}},response,error,true))
         return fail(error.c_str(),error=="conflict"?"本地加密配置已更新，请刷新后重新编辑。":"本地加密保存未完成，请刷新确认。");
@@ -676,8 +689,23 @@ int main(int argc, char **argv) {
             start_cache_for_config();
             if (!nativeprofile::backend_plan(Json::parse(cache_config(), nullptr, false), plan)) return 1;
         }
-        printf("backend_plan=2\ncpu=%d\ngpu=%d\nfile_view=%d\ncpu_directory=%d\n",
-            plan.cpu, plan.gpu, plan.file_view, plan.cpu_directory);
+        if (fputs(nativeprofile::backend_plan_wire(plan).c_str(), stdout) == EOF) return 1;
+        return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "--cosa-plan")) {
+        if (geteuid() != 0) return 1;
+        char *end = nullptr;
+        const long user = strtol(argv[2], &end, 10);
+        if (!end || end == argv[2] || *end || user < 0 || user > 21474) return 2;
+        if (access((std::string(kModule) + "/disable").c_str(), F_OK) == 0 ||
+            access((std::string(kModule) + "/remove").c_str(), F_OK) == 0) {
+            puts("restore");
+            return 0;
+        }
+        start_cache_for_config();
+        const auto document = Json::parse(cache_config(), nullptr, false);
+        if (!nativeprofile::valid_document(document)) return 1;
+        puts(nativeprofile::cosa::needs_pause(document, static_cast<int>(user)) ? "pause" : "restore");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--boot-omk-version")) {

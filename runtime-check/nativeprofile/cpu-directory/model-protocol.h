@@ -68,6 +68,7 @@ struct na_cpu_model_route {
 #define NA_CPU_MODEL_FEATURE_OPEN_TREE 1U
 #define NA_CPU_MODEL_FEATURE_SOURCE_TREE 2U
 #define NA_CPU_MODEL_FEATURE_PATH_ROUTE 4U
+#define NA_CPU_MODEL_FEATURE_SYSTEM_PATHS 8U
 
 /* This independent device does not bind a PID or route a system path. */
 #define NA_CPU_MODEL_BEGIN _IO(0xBD, 0x01)
