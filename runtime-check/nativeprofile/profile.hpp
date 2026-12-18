@@ -141,6 +141,11 @@ inline bool sys_requested(const nlohmann::ordered_json &document) {
     return model_requested(document) && document.value("sys_enabled", false);
 }
 
+/** Use a scheme's SYS default only when the user has not explicitly saved the global switch. */
+inline bool sys_requested(const nlohmann::ordered_json &document, const nlohmann::ordered_json &profile) {
+    return model_requested(document) && document.value("sys_enabled", profile.value("sys_enabled", false));
+}
+
 /** Apply installation choices with CPU subordinate to model, preserving all saved scheme values. */
 inline void set_feature_choices(nlohmann::ordered_json &document, bool model, bool cpu) {
     document["enabled"] = model;
@@ -367,7 +372,7 @@ inline bool valid_document(const nlohmann::ordered_json &document) {
         "SYSTEM_EXT_BRAND", "SYSTEM_EXT_DEVICE", "SYSTEM_EXT_MANUFACTURER", "SYSTEM_EXT_MODEL", "SYSTEM_EXT_NAME", "SYSTEM_EXT_FINGERPRINT"};
     for (auto entry = profiles->begin(); entry != profiles->end(); ++entry) {
         if (!identifier(entry.key()) || !entry->is_object()) return false;
-        for (const char *feature : {"cpu_enabled", "follow_device"}) {
+        for (const char *feature : {"cpu_enabled", "sys_enabled", "follow_device"}) {
             const auto flag = entry->find(feature);
             if (flag != entry->end() && !flag->is_boolean()) return false;
         }
@@ -521,7 +526,7 @@ inline void inherit_partition_aliases(Profile &profile, const nlohmann::ordered_
     }
 }
 
-/** Select CPU data first so local-device profiles never process identity edits or vendor cleanup. */
+/** Resolve CPU/SYS per scheme before identity work; explicit global SYS choices override scheme defaults. */
 inline Profile select_profile_document(const nlohmann::ordered_json &document, std::string process, int user,
     const std::string &system_version = system_android_version(), const DeviceIdentity &source = system_device_identity()) {
     Profile result;
@@ -546,7 +551,7 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
     result.key = (*selected)["profile"].get<std::string>();
     const auto &configured = document["profiles"][result.key];
     if (!model_requested(document)) return result;
-    result.sys_enabled = sys_requested(document);
+    result.sys_enabled = sys_requested(document, configured);
     if (profile_cpu_requested(document, configured, *selected)) {
         result.cpu_file = configured["cpu"].get<std::string>();
         if (result.sys_enabled && configured.contains("cpu_sysfs")) {

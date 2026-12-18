@@ -198,20 +198,24 @@ bool cpu_files_valid(const Json &document) {
     return true;
 }
 
-/** Summarize config coverage separately from CPU initialization evidence. */
+/** Summarize active scheme defaults and explicit global switches separately from initialization evidence. */
 Json config_summary(const Json &document) {
     std::set<std::string> packages;
     size_t cpus = 0;
+    bool sys = nativeprofile::sys_requested(document);
     for (const auto &target : document["targets"]) {
         if (target.contains("enabled") && !target["enabled"].get<bool>()) continue;
         packages.insert(target["package"].get<std::string>());
         const auto &profile = document["profiles"][target["profile"].get<std::string>()];
-        if (nativeprofile::profile_cpu_requested(document, profile, target)) ++cpus;
+        if (nativeprofile::profile_cpu_requested(document, profile, target)) {
+            ++cpus;
+            sys |= nativeprofile::sys_requested(document, profile);
+        }
     }
     const bool cpu = nativeprofile::model_requested(document) && document.value("cpu_enabled", true);
     return {{"enabled", document["enabled"]}, {"model_enabled", nativeprofile::model_requested(document)},
         {"profiles", document["profiles"].size()}, {"packages", packages.size()},
-        {"cpu_enabled", cpu}, {"sys_enabled", nativeprofile::sys_requested(document)},
+        {"cpu_enabled", cpu}, {"sys_enabled", sys},
         {"cpu_targets", document["enabled"].get<bool>() ? cpus : 0}};
 }
 

@@ -23,8 +23,12 @@ uint64_t observed_namespace() {
     return stat("/proc/thread-self/ns/mnt", &value) ? 0 : static_cast<uint64_t>(value.st_ino);
 }
 
-/** Reuse an exact live property plan; optional reused reports only data reuse, never application authorization. */
+/** Skip property inspection for CPU-only views; reused reports plan reuse, never application authorization. */
 std::map<std::string, std::vector<Edit>> cached_profile_edits(const nativeprofile::Profile &profile, bool *reused = nullptr) {
+    if (!nativeprofile::property_view_requested(profile)) {
+        if (reused) *reused = false;
+        return {};
+    }
     using ReadSerial = uint32_t (*)();
     static const auto serial = reinterpret_cast<ReadSerial>(dlsym(RTLD_DEFAULT, "__system_property_area_serial"));
     static nativeprofile::property_plan::Cache<std::map<std::string, std::vector<Edit>>> cache;
@@ -819,9 +823,10 @@ void namespace_companion(int socket) {
     const auto edits = cached_profile_edits(profile);
     status->edits_us = observed_clock_us() - observed_edits;
     const auto observed_preparation = observed_clock_us();
-    const auto prepared_key = prepared_properties_key(config,request,profile,edits);
     const bool property_requested = nativeprofile::property_view_requested(profile);
     const bool property_edits_requested = property_requested && (!profile.properties.empty() || !edits.empty());
+    const auto prepared_key = property_edits_requested ? prepared_properties_key(config,request,profile,edits) :
+        std::string();
     const auto prepared = property_edits_requested ? prepared_properties_get(prepared_key,request,profile,edits) :
         std::shared_ptr<PreparedProperties>{};
     status->preparation_us = observed_clock_us() - observed_preparation;
@@ -1136,7 +1141,7 @@ public:
         api_ = api;
         env_ = env;
     }
-    /** Leave unmatched apps untouched after selection; probe CPU only when this process requests it. */
+    /** Select CPU/SYS normally while preparing property reload and rollback only for property requests. */
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
         const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
         if (!name) { api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY); return; }
@@ -1157,34 +1162,39 @@ public:
             return;
         }
         config_hash_=config_hash(config);
-        omit_unavailable_version_aliases(profile_);
-        vendor_mask_ = vendor_identity_mask(profile_);
-        vivo_mask_ = vivo_identity_mask(profile_);
+        if (nativeprofile::property_view_requested(profile_)) {
+            omit_unavailable_version_aliases(profile_);
+            vendor_mask_ = vendor_identity_mask(profile_);
+            vivo_mask_ = vivo_identity_mask(profile_);
+        }
+        const bool property_requested = nativeprofile::property_view_requested(profile_);
         // Removal-only vendor keys must not become required empty assignments.
         // The app must not open the root-only control node; the companion checks it again before publishing CPU data.
         if (!profile_.cpu_file.empty() && !cpu_condition_met_document(snapshot.config,snapshot,false)) profile_.cpu_file.clear();
         if (profile_.matched) {
-            // Bionic reload is main-thread only and absent before API 35; file-view startup does not require it.
-            if (getpid() == syscall(SYS_gettid)) property_reload_ = nativeprofile_zygote_reload;
-            original_ = profile_;
-            // Restoration must reopen every changed area without applying the target's vendor-removal policy.
-            original_.matched = false;
-            original_.explicit_properties.clear();
-            original_.remove_properties.clear();
-            original_.remove_property_keywords.reset();
-            original_.grouped_property_removal = false;
-            // Added scheme keys had no original prop_info record and must disappear on rollback.
-            original_.properties.erase(std::remove_if(original_.properties.begin(), original_.properties.end(),
-                [](const auto &property) { return !__system_property_find(property.first.c_str()); }), original_.properties.end());
-            for (auto &property : original_.properties) {
-                read_property_value(property.first.c_str(), property.second);
+            if (property_requested) {
+                // Bionic reload is main-thread only and absent before API 35.
+                if (getpid() == syscall(SYS_gettid)) property_reload_ = nativeprofile_zygote_reload;
+                original_ = profile_;
+                // Restoration must reopen every changed area without applying the target's vendor-removal policy.
+                original_.matched = false;
+                original_.explicit_properties.clear();
+                original_.remove_properties.clear();
+                original_.remove_property_keywords.reset();
+                original_.grouped_property_removal = false;
+                // Added scheme keys had no original prop_info record and must disappear on rollback.
+                original_.properties.erase(std::remove_if(original_.properties.begin(), original_.properties.end(),
+                    [](const auto &property) { return !__system_property_find(property.first.c_str()); }), original_.properties.end());
+                for (auto &property : original_.properties) {
+                    read_property_value(property.first.c_str(), property.second);
+                }
             }
             // Original-value getters prime contexts before specialization. Capture rollback paths only on failure,
             // after the worker has revoked its view; successful startup does not need an extra maps/file scan.
             if (!profile_.cpu_file.empty()) {
                 cpu_bytes_=snapshot.cpu[profile_.cpu_file].get<std::string>();
             }
-            if (nativeprofile::property_view_requested(profile_) || !profile_.cpu_file.empty()) {
+            if (property_requested || !profile_.cpu_file.empty()) {
                     int socket = snapshot_socket_;
                     const bool retained_socket = socket >= 0 && api_->exemptFd(socket);
                     initialization_mode_ = retained_socket ? 1 : 2;

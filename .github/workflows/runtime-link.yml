@@ -61,6 +61,14 @@ jobs:
               probe/cpu-filesystem-host.cpp -o artifacts/cpu-filesystem-lifecycle-host
             timeout 20s artifacts/cpu-filesystem-lifecycle-host 2>&1 | tee artifacts/cpu-filesystem-lifecycle.log
           fi
+      - name: Check CPU-only preparation and scheme SYS defaults
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-cpu-only-initialization.py --compiler "$(command -v g++)" \
+            --output artifacts/cpu-only-initialization 2>&1 | tee artifacts/cpu-only-initialization.log
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/probe/profile-features-host.cpp -o artifacts/profile-features-host
+          artifacts/profile-features-host 2>&1 | tee artifacts/profile-features-host.log
       - name: Check manufacturer keywords and selected scheme precedence
         run: |
           set -o pipefail

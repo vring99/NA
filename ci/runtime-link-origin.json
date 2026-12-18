@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "dev",
-  "owningHead": "4aeaa163d9840cdbe5a7d014377d2fc33f674fa6",
+  "owningHead": "cd51ac0cb9844a7ddf5cf6ef7017b8ac55a4da8e",
   "uncommittedCandidate": true,
-  "scope": "NA 0.6.22 release with configured per-app SYS file records and local model; MRS identity consistency remains unimplemented",
+  "scope": "NA 0.6.23 release: CPU-only property preparation is skipped; 9030S SYS defaults on unless explicitly disabled; MRS synchronization unchanged",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.22-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.22",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.23-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.23",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "172"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "173"
   },
   "files": [
     {
@@ -403,7 +403,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "d30bddea6a1ca4dbdd400ec5a6a198976d06dc89d67886c09010be307a2ad182"
+      "sha256": "2000567b3244de309ddb4e197e60ab2b9aefb371ed19f71a1d2b129f686d4736"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -640,6 +640,12 @@
       "sha256": "85eafb58c6ba6d3ef9edc810c59801560232f75ce7e54a606bbb6c2d07c5b951"
     },
     {
+      "path": "runtime-check/nativeprofile/probe/cpu-only-initialization-host.cpp",
+      "origin": "probe/cpu-only-initialization-host.cpp",
+      "bytes": 4342,
+      "sha256": "e0f1f8747f0fad7f60249fa3ca4e912df08891a5215fcf777002c9c10de7b375"
+    },
+    {
       "path": "runtime-check/nativeprofile/probe/cpu-owner-host.cpp",
       "origin": "probe/cpu-owner-host.cpp",
       "bytes": 3871,
@@ -732,8 +738,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/cpu-sysfs-host.cpp",
       "origin": "probe/cpu-sysfs-host.cpp",
-      "bytes": 10081,
-      "sha256": "d2920863aae2efc7ff556520d0cbe2d1c49a9776e0625de65174ce2a845fd2cb"
+      "bytes": 10431,
+      "sha256": "eca52f5a0763f8b0ba5f614837908fe77b1a6730cc66c9bd42d789ebe4af3814"
     },
     {
       "path": "runtime-check/nativeprofile/probe/deferred-brand-selection.cpp",
@@ -1008,8 +1014,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/profile-features-host.cpp",
       "origin": "probe/profile-features-host.cpp",
-      "bytes": 3948,
-      "sha256": "be696f34f5997c65aa32eab47883f5a103ff0b206e6e7c9e7a0b8072e32284eb"
+      "bytes": 6928,
+      "sha256": "93828afcc885ad1326db422cd102c4a028f3d75d58c503410087e6be57fb8fa8"
     },
     {
       "path": "runtime-check/nativeprofile/probe/profile-pipeline.cpp",
@@ -1266,8 +1272,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 41189,
-      "sha256": "6c74a282cf6ea4dc6028c6fa7f283c0a69ab45fddf0e35f07395bddf84fc5f7c"
+      "bytes": 41539,
+      "sha256": "5ef048d4ab1fe269ba444802b6357b74fb222863e95205a23c84b9a11b0a73ed"
     },
     {
       "path": "runtime-check/nativeprofile/profile_tests.cpp",
@@ -1308,8 +1314,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 25192,
-      "sha256": "d79e58ff2100c1e28283b4964c7e61ecee5542e522125e56a3fdb1fd70831d30"
+      "bytes": 25303,
+      "sha256": "b44ada3c2b413f25a6918179c79711c91148b32ee0f5cda6d9d6f0f64de84039"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
@@ -1536,8 +1542,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 90424,
-      "sha256": "5c8073c78e679283cf3573ea7fc61a27fcc51098dfc18e97fb9aceb058fbfcc0"
+      "bytes": 90825,
+      "sha256": "58c44813c98cf42901d74051a2b46be1f5e60c7536b5ef407ae502189349d83c"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -1554,8 +1560,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/status.cpp",
       "origin": "runtime/status.cpp",
-      "bytes": 42568,
-      "sha256": "302d5ed3fba3af6071772ee5639007ecf4c8ffbbfdeb206f250a0cbabbe23431"
+      "bytes": 42712,
+      "sha256": "636856b1103ae612ce75d4af41608cf386c5e19104bd271a09c165335a73f752"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/susfs-control.hpp",
@@ -1712,6 +1718,12 @@
       "origin": "test-cpu-namespace.cjs",
       "bytes": 2027,
       "sha256": "9f89ff29e903f090c656a9ddfe5cb6cf9f97f04ad81a5c27b151359f034a4688"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-cpu-only-initialization.py",
+      "origin": "test-cpu-only-initialization.py",
+      "bytes": 2264,
+      "sha256": "e556c0a6e8bd8d4997fe742ec2461fbe0e2f82f458f9907b261330f5c8143d06"
     },
     {
       "path": "runtime-check/nativeprofile/test-cpu-owner.cjs",
@@ -2112,8 +2124,8 @@
     {
       "path": "runtime-check/nativeprofile/test-startup-property-contract.py",
       "origin": "test-startup-property-contract.py",
-      "bytes": 7817,
-      "sha256": "897187dee7d4276c78be7741232a9668a2f72ee2e2f10eb0f99c8b00f9b957e8"
+      "bytes": 7843,
+      "sha256": "9959076bfdcc498472abd47c8b4659c2bb4d0db77a312c3b10487278dfff8f2b"
     },
     {
       "path": "runtime-check/nativeprofile/test-startup-wait-adb.cjs",
@@ -3204,8 +3216,8 @@
     {
       "path": "runtime-check/nativeprofile/tools/cloud-runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 8508,
-      "sha256": "2739db3c863fa2329c83186d3b05b1dee31dd9e95ebfb03a9783c0d054ac304b"
+      "bytes": 9117,
+      "sha256": "ab51d436468271b909acbb6737e32fdc88d61f0106cea365c82ee6738224f659"
     },
     {
       "path": "runtime-check/nativeprofile/vendor_identity.hpp",
@@ -3240,8 +3252,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 8508,
-      "sha256": "2739db3c863fa2329c83186d3b05b1dee31dd9e95ebfb03a9783c0d054ac304b"
+      "bytes": 9117,
+      "sha256": "ab51d436468271b909acbb6737e32fdc88d61f0106cea365c82ee6738224f659"
     }
   ]
 }

@@ -1,7 +1,7 @@
 #include "backend_plan.hpp"
 #include <cstdio>
 
-/** Exercise selected-scheme behavior through production app selection and boot dependency resolution. */
+/** Exercise scheme CPU/SYS defaults, explicit user overrides and matching boot dependencies. */
 int main() {
     using Json = nlohmann::ordered_json;
     const auto fixture = Json::parse(R"({"schema":1,"enabled":true,
@@ -49,7 +49,7 @@ int main() {
     config["targets"][2]["enabled"] = false;
     check(nativeprofile::backend_plan(config, plan) && !plan.cpu,
           "inactive target cannot force disabled-feature backends to load");
-    for (const char *key : {"cpu_enabled"}) {
+    for (const char *key : {"cpu_enabled", "sys_enabled"}) {
         for (const auto &invalid : {Json(1), Json("false"), Json(nullptr), Json::object()}) {
             config = fixture; config["profiles"]["plain"][key] = invalid;
             check(!nativeprofile::valid_document(config), "unused scheme feature flags must also be booleans");
@@ -63,6 +63,47 @@ int main() {
     config["profiles"]["full"]["cpu_enabled"] = true;
     check(nativeprofile::backend_plan(config, plan) && !plan.cpu,
           "explicit legacy global-off remains a compatibility master disable");
+    config = fixture;
+    auto &local = config["profiles"]["local"];
+    local = {{"label", "Local CPU"}, {"follow_device", true}, {"cpu", "fixture_cpu"},
+             {"sys_enabled", true}, {"cpu_sysfs", {
+                 {"cpu0/regs/identification/midr_el1", "midr\n"},
+                 {"cpu0/regs/identification/revidr_el1", "revidr\n"},
+                 {"cpu0/regs/identification/smidr_el1", "smidr\n"}}}};
+    const auto register_nodes = local["cpu_sysfs"];
+    config["targets"][0]["profile"] = "local";
+    const auto unchanged = config;
+    auto selected = nativeprofile::select_profile_document(config, "com.example.app", 0);
+    check(selected.matched && selected.sys_enabled && selected.cpu_sysfs.size() == 3 &&
+          selected.properties.empty() && selected.java_build.empty() && !selected.defer_brand &&
+          !selected.huawei_framework.enabled && !nativeprofile::property_view_requested(selected),
+          "local CPU scheme opts in to exactly its SYS records without model or Java hooks");
+    check(nativeprofile::backend_plan(config, plan) && plan.cpu && plan.file_view && plan.cpu_directory,
+          "scheme SYS default requests its real directory backend");
+    check(config == unchanged, "scheme SYS default never rewrites user settings");
+    config["sys_enabled"] = false;
+    selected = nativeprofile::select_profile_document(config, "com.example.app", 0);
+    check(selected.matched && !selected.sys_enabled && selected.cpu_sysfs.empty() &&
+          nativeprofile::backend_plan(config, plan) && plan.cpu && plan.cpu_directory,
+          "explicit global SYS off withdraws the view while retaining the backend for later activation");
+    config.erase("sys_enabled");
+    config["targets"][0]["cpu"] = false;
+    selected = nativeprofile::select_profile_document(config, "com.example.app", 0);
+    check(!selected.matched && selected.cpu_file.empty() && selected.cpu_sysfs.empty() &&
+          nativeprofile::backend_plan(config, plan) && !plan.cpu && !plan.cpu_directory,
+          "per-app CPU off also withdraws the CPU-only SYS view");
+    config["targets"][0].erase("cpu");
+    config["targets"][0]["profile"] = "full";
+    config["profiles"]["full"]["cpu_sysfs"] = register_nodes;
+    selected = nativeprofile::select_profile_document(config, "com.example.app", 0);
+    check(selected.matched && !selected.properties.empty() && !selected.sys_enabled && selected.cpu_sysfs.empty() &&
+          nativeprofile::backend_plan(config, plan) && plan.cpu && plan.cpu_directory,
+          "an unused local SYS default cannot enable SYS for another scheme");
+    config["sys_enabled"] = true;
+    selected = nativeprofile::select_profile_document(config, "com.example.app", 0);
+    check(selected.sys_enabled && selected.cpu_sysfs.size() == 3 &&
+          nativeprofile::backend_plan(config, plan) && plan.cpu_directory,
+          "explicit global SYS on retains the legacy model-plus-CPU behavior");
     std::printf("profile-feature checks=%d failures=%d\n", checks, failures);
     return failures ? 1 : 0;
 }

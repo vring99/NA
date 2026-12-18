@@ -85,6 +85,10 @@ int main(int argc, char **argv) {
           "local profile preserves literal bytes and denied state without supplying model properties");
     auto default_sys=local;
     default_sys.erase("sys_enabled");
+    const auto scheme_sys=select_profile_document(default_sys,"test.cpu.snapshot",0,"16");
+    check(scheme_sys.matched && scheme_sys.sys_enabled && scheme_sys.cpu_sysfs.size()==3,
+          "local scheme SYS default starts register coverage without a saved global switch");
+    default_sys["profiles"]["local_kirin_9030s"].erase("sys_enabled");
     const auto local_default=select_profile_document(default_sys,"test.cpu.snapshot",0,"16");
     check(local_default.matched && local_default.cpu_file=="kirin_9030s" && local_default.cpu_sysfs.empty() &&
           local_default.cpu_sysfs_missing.empty(), "omitted SYS opt-in keeps CPU text and skips every register");

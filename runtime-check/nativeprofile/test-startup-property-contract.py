@@ -28,12 +28,12 @@ def section(source, start, end, offset=0):
 class StartupPropertyContractTest(unittest.TestCase):
     """An absent removed key cannot also be a mandatory empty assignment."""
 
-    # Compile setup call sites and the real final verifier against the captured lookup state.
+    # Compile complete guarded setup blocks and the real verifier against the captured lookup state.
     def test_setup_and_verification_agree_after_vendor_removal(self):
         runtime = (ROOT / "runtime/runtime.cpp").read_text(encoding="utf-8")
         tail = (ROOT / "runtime/runtime_tail.inc").read_text(encoding="utf-8")
-        app = section(tail, "omit_unavailable_version_aliases(profile_);",
-                      "// The app must not open")
+        app = method(tail[tail.index("void preAppSpecialize("):],
+                     "if (nativeprofile::property_view_requested(profile_))")
         companion = section(tail, "omit_unavailable_version_aliases(profile);",
                             "if (request.cpu_requested")
         standalone = section(tail, "omit_unavailable_version_aliases(profile);",
