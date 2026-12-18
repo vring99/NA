@@ -65,7 +65,11 @@ function main() {
     cpu.events.change();
     assert.equal(context.catalog.profiles.local_kirin_9030s.cpu,value);
     assert.equal(context.catalog.profiles.local_kirin_9030s.follow_device,true);
-    vm.runInContext('validate(state.config)',context);
+    // A saved SYS snapshot requires its CPU key; toggling CPU never removes this reference.
+    if (!value && context.catalog.profiles.local_kirin_9030s.cpu_sysfs)
+      assert.throws(() => vm.runInContext('validate(state.config)',context),/CPU 节点配置无效/);
+    else
+      vm.runInContext('validate(state.config)',context);
   }
   assert.equal(JSON.stringify(context.catalog),localBefore);
   for (const field of ['device','properties','long_properties','java_build','huawei_framework',
@@ -85,21 +89,21 @@ function main() {
   vm.runInContext('validate(sized)',context);
   context.sized.padding+='x';
   assert.throws(() => vm.runInContext('validate(sized)',context),/96 KiB/);
-  const huaweiKey=Object.keys(catalog.profiles).find(key => catalog.profiles[key].properties?.['ro.product.brand']?.toLowerCase()==='huawei');
-  assert.ok(huaweiKey,'Huawei fixture must use a configured profile');
+  const editableKey=Object.keys(catalog.profiles).find(key => key!=='oppo_pad4_pro_coloros' && catalog.profiles[key].properties?.['ro.product.brand']);
+  assert.ok(editableKey,'Editable fixture must use a configured property profile');
   // Exercise the editable market field independently of the evolving server catalog.
-  catalog.profiles[huaweiKey].properties['ro.product.marketname']='Fixture market name';
+  catalog.profiles[editableKey].properties['ro.product.marketname']='Fixture market name';
   context.catalog=structuredClone(catalog);
-  context.huaweiKey=huaweiKey;
+  context.editableKey=editableKey;
   const before=JSON.stringify(context.catalog);
-  const commonBefore=JSON.stringify(context.catalog.profiles[huaweiKey].device);
-  vm.runInContext('state.config=catalog;state.selectedProfile=huaweiKey;renderProfileFields();validate(state.config);',context);
+  const commonBefore=JSON.stringify(context.catalog.profiles[editableKey].device);
+  vm.runInContext('state.config=catalog;state.selectedProfile=editableKey;renderProfileFields();validate(state.config);',context);
   assert.equal(JSON.stringify(context.catalog),before,'Rendering must not recreate device or mutate the configuration');
   const market=controls.profileFields.children.find(item => item.label==='市场名称');
-  assert.equal(market.input.value,catalog.profiles[huaweiKey].properties['ro.product.marketname']);
+  assert.equal(market.input.value,catalog.profiles[editableKey].properties['ro.product.marketname']);
   market.input.value='Edited market name'; market.input.events.input();
-  assert.equal(context.catalog.profiles[huaweiKey].properties['ro.product.marketname'],'Edited market name');
-  assert.equal(JSON.stringify(context.catalog.profiles[huaweiKey].device),commonBefore,'Editing an independent property preserves common device fields');
+  assert.equal(context.catalog.profiles[editableKey].properties['ro.product.marketname'],'Edited market name');
+  assert.equal(JSON.stringify(context.catalog.profiles[editableKey].device),commonBefore,'Editing an independent property preserves common device fields');
   const oppoBefore=JSON.stringify(context.catalog.profiles.oppo_pad4_pro_coloros);
   vm.runInContext('state.selectedProfile="oppo_pad4_pro_coloros";renderProfileFields();',context);
   assert.equal(JSON.stringify(context.catalog.profiles.oppo_pad4_pro_coloros),oppoBefore);

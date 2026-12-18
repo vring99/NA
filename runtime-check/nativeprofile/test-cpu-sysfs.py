@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 # Replay the entire captured SYS tree, including all recorded identification states, in a test-only catalog.
 def main():
     catalog = json.loads((ROOT.parents[1] / 'res/nativeprofile/config.json').read_text(encoding='utf-8'))
-    profile = catalog['config']['profiles']['huawei_bra_al00_mate60_android12']
+    profile = catalog['config']['profiles']['vivo_v2564a_iqoo15t_kirin9000s_android17']
     capture = json.loads((ROOT / 'probe/cpu-profile-fixture/captured-paths.json').read_text(encoding='utf-8'))
     prefix = '/sys/devices/system/cpu/'
     profile['cpu_sysfs'] = {path[len(prefix):]: value for path, value in capture.items() if path.startswith(prefix)}

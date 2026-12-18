@@ -346,7 +346,7 @@ int main(int argc, char **argv) {
         if (catalog.contains("property_removal_groups"))
             catalog["config"]["property_removal_groups"] = catalog["property_removal_groups"];
         check(nativeprofile::valid_document(catalog["config"]), "complete server catalog accepted");
-        for (const auto &key : {"huawei_bra_al00_mate60_android12", "huawei_aln_an00_maple_android14"}) {
+        for (const auto &key : {"vivo_v2564a_iqoo15t_kirin9000s_android17", "xiaomi_m367fc_pad9_pro_max_android17"}) {
             auto doc = catalog["config"];
             doc["targets"] = {{{"package", "dev.test.app"}, {"profile", key}, {"user", 0}}};
             auto selected = nativeprofile::select_profile(doc.dump(), "dev.test.app", 0, "15", {"OnePlus", "OPPO"});
@@ -357,11 +357,19 @@ int main(int argc, char **argv) {
         for (const auto &entry : catalog["config"]["profiles"].items()) {
             auto doc = catalog["config"];
             doc["targets"] = {{{"package", "dev.test.app"}, {"profile", entry.key()}, {"user", 0}}};
-            const bool vivo = entry.key() == "vivo_v2564a_iqoo15t_android17";
+            const bool vivo = entry.key() == "vivo_v2564a_iqoo15t_kirin9000s_android17";
             const bool oplus = entry.key() == "oppo_pad4_pro_coloros";
+            const bool xiaomi = entry.key() == "xiaomi_m367fc_pad9_pro_max_android17";
             for (const char *brand : {"OnePlus", "iQOO", "Redmi", "REDMAGIC", "Unknown"}) {
                 const auto selected = nativeprofile::select_profile(doc.dump(), "dev.test.app", 0, "15", {brand, brand});
                 const nativeprofile::VendorRemovalPolicy policy(selected);
+                if (entry.value().value("follow_device", false)) {
+                    check(selected.matched && !nativeprofile::property_view_requested(selected) &&
+                        !selected.grouped_property_removal, "device-following catalog profile keeps the source identity");
+                    removal(selected, "log.tag.OnePlusKeywordProbe", false);
+                    removal(selected, "log.tag.VivoKeywordProbe", false);
+                    continue;
+                }
                 const bool clear_oplus = std::string(brand) == "OnePlus" && !oplus;
                 const bool clear_vivo = std::string(brand) == "iQOO" && !vivo;
                 check(selected.matched, "active catalog selects every source/replacement pair");
@@ -371,7 +379,7 @@ int main(int argc, char **argv) {
                 removal(selected, "log.tag.VivoKeywordProbe", clear_vivo);
                 removal(selected, "log.tag.IqOoKeywordProbe", clear_vivo);
                 removal(selected, "log.tag.OnePlusKeywordProbe", clear_oplus);
-                removal(selected, "log.tag.MiuiKeywordProbe", std::string(brand) == "Redmi");
+                removal(selected, "log.tag.MiuiKeywordProbe", std::string(brand) == "Redmi" && !xiaomi);
                 removal(selected, "log.tag.NubiaKeywordProbe", std::string(brand) == "REDMAGIC");
                 removal(selected, "ro.build.version.oplusrom.display", clear_oplus);
                 for (const auto &value : {"vivo phone", "iQOO 15T"}) {

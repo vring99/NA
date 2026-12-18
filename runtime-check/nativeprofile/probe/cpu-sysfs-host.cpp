@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
     auto config = payload["config"];
     if (payload.contains("property_removal_groups"))
         config["property_removal_groups"] = payload["property_removal_groups"];
-    config["targets"] = nlohmann::ordered_json::array({{{"package","test.cpu.snapshot"},{"profile","huawei_bra_al00_mate60_android12"},{"user",0}}});
+    config["targets"] = nlohmann::ordered_json::array({{{"package","test.cpu.snapshot"},{"profile","vivo_v2564a_iqoo15t_kirin9000s_android17"},{"user",0}}});
     int failures = 0;
     const auto check = [&](bool ok, const char *name) { std::cout << (ok ? "PASS " : "FAIL ") << name << '\n'; if (!ok) ++failures; };
     config["sys_enabled"] = true;
@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
     check(!files.leaves["cpu7/cpufreq/scaling_governor"].second && !files.leaves.count("cpu0/topology/cluster_id"), "read denials and absent nodes remain distinct");
     check(!cpu_sysfs_path("../gpu/gpuclk") && !cpu_sysfs_path("cpu0/../online") && !cpu_sysfs_path("cpufreq/policy256/cpuinfo_max_freq") && !cpu_sysfs_path("cpu00/online"), "path traversal and out-of-range nodes rejected");
     for (auto value : {nlohmann::ordered_json(true),nlohmann::ordered_json(123),nlohmann::ordered_json(std::string(8193,'x')),nlohmann::ordered_json(std::string(1,'\0'))}) {
-        auto bad=config; bad["profiles"]["huawei_bra_al00_mate60_android12"]["cpu_sysfs"]["cpu0/online"]=value;
+        auto bad=config; bad["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"]["cpu_sysfs"]["cpu0/online"]=value;
         check(!valid_document(bad), "malformed node values rejected before selection");
     }
     auto disabled=config; disabled["cpu_enabled"]=false;
@@ -93,14 +93,14 @@ int main(int argc, char **argv) {
     check(omitted.cpu_sysfs.size()==2 && omitted.cpu_sysfs_missing.empty(), "omitting SMIDR does not mark it absent");
     check(mate.cpu_sysfs_absent_paths.size() == 8, "SoC absence selection contains only the eight permitted leaves");
     auto legacy = config;
-    legacy["profiles"]["huawei_bra_al00_mate60_android12"].erase("cpu_sysfs_absent_paths");
+    legacy["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"].erase("cpu_sysfs_absent_paths");
     check(valid_document(legacy) && select_profile(legacy.dump(),"test.cpu.snapshot",0,"15").cpu_sysfs_absent_paths.empty(),
           "legacy profiles keep their CPU-only source scope");
     for (unsigned gate = 0; gate < 5; ++gate) {
         auto off = config;
         if (gate == 0) off["cpu_enabled"] = false;
         if (gate == 1) off["sys_enabled"] = false;
-        if (gate == 2) off["profiles"]["huawei_bra_al00_mate60_android12"]["cpu_enabled"] = false;
+        if (gate == 2) off["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"]["cpu_enabled"] = false;
         if (gate == 3) off["targets"][0]["cpu"] = false;
         if (gate == 4) off["targets"][0]["enabled"] = false;
         check(select_profile(off.dump(),"test.cpu.snapshot",0,"15").cpu_sysfs_absent_paths.empty(),
@@ -116,11 +116,11 @@ int main(int argc, char **argv) {
              nlohmann::ordered_json::array({"/sys/class/kgsl/kgsl-3d0/gpuclk/child"}),
              nlohmann::ordered_json::array({"/proc/cpuinfo"})}) {
         auto bad = config;
-        bad["profiles"]["huawei_bra_al00_mate60_android12"]["cpu_sysfs_absent_paths"] = paths;
+        bad["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"]["cpu_sysfs_absent_paths"] = paths;
         check(!valid_document(bad), "malformed or out-of-scope external absences rejected");
     }
     auto incomplete = config;
-    incomplete["profiles"]["huawei_bra_al00_mate60_android12"].erase("cpu_sysfs");
+    incomplete["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"].erase("cpu_sysfs");
     check(!valid_document(incomplete), "external absences require the existing explicit CPU snapshot");
     std::cout << "cpu snapshot failures=" << failures << '\n'; return failures ? 1 : 0;
 }

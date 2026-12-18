@@ -12,7 +12,6 @@ CATALOG = ROOT.parents[1] / "res/nativeprofile/config.json"
 ORIGINALS = {
     "kirin_9030s": (3235, "70c80400de9dcab501616d45e6c1529582cc680240ab8a983dbf439c306f193a"),
     "kirin9000s_bra_al00": (2776, "92b1d0aec0984c24fb0a39231651c2cdde56537d15387600f3b613ffac2f5912"),
-    "mt6993_v2564a": (4048, "2ca3134daa9a451e124a069247dacb103e96e7469185111a821f03372d72ddbe"),
 }
 
 

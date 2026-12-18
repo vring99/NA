@@ -16,7 +16,7 @@ int main(int argc, char **argv) {
         if (!ok) ++failures;
     };
     check(nativeprofile::cache::valid_payload(payload),"original catalog remains valid");
-    const auto sample=payload["config"]["profiles"]["huawei_bra_al00_mate60_android12"];
+    const auto sample=payload["config"]["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"];
     unsigned index=0;
     while (payload["config"].dump().size()<=65536)
         payload["config"]["profiles"]["budget_"+std::to_string(index++)]=sample;

@@ -65,7 +65,7 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     catalog = json.loads((ROOT.parents[1] / "res/nativeprofile/config.json").read_text(encoding="utf-8"))
-    profile = catalog["config"]["profiles"]["vivo_v2564a_iqoo15t_android17"]
+    profile = catalog["config"]["profiles"]["vivo_v2564a_iqoo15t_kirin9000s_android17"]
     keys = sorted(set(profile.get("properties", {})) | set(profile.get("long_properties", {})))
     key_file = args.output / "iq-keys.txt"
     key_file.write_text("\n".join(keys) + "\n", encoding="utf-8")

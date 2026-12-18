@@ -56,16 +56,14 @@ int main(int argc, char **argv) {
         auto configured = catalog["config"];
         if (catalog.contains("property_removal_groups"))
             configured["property_removal_groups"] = catalog["property_removal_groups"];
-        std::string huawei;
-        for (auto profile = configured["profiles"].begin(); profile != configured["profiles"].end(); ++profile)
-            if (nativeprofile::configured_property(*profile, "ro.product.brand", "BRAND") == "HUAWEI" &&
-                profile.key() == "huawei_aln_an00_maple_android14" &&
-                nativeprofile::configured_property(*profile, "ro.build.version.release", "ANDROID_VERSION") == "14")
-                huawei = profile.key();
-        require(!huawei.empty(), "restored Huawei 9020 uses Android 14 in the server catalog");
-        for (auto &target : configured["targets"]) target["profile"] = huawei;
+        const std::string profile_key = "vivo_v2564a_iqoo15t_kirin9000s_android17";
+        const auto &profile = configured["profiles"].at(profile_key);
+        require(nativeprofile::configured_property(profile, "ro.build.version.release", "ANDROID_VERSION") == "17" &&
+            nativeprofile::configured_property(profile, "ro.build.version.sdk", "SDK") == "37",
+            "current IQ profile keeps Android release 17 distinct from SDK 37");
+        for (auto &target : configured["targets"]) target["profile"] = profile_key;
         require(nativeprofile::version_sync::resolve_rs_versions(configured, rules, error) &&
-            rules.find("com.liuzh.deviceinfo=14.0.0\n") != std::string::npos &&
-            rules.find("com.tencent.tmgp.dfm=14.0.0\n") != std::string::npos, "restored Huawei 9020 exports Android release 14 independently of SDK 34");
+            rules.find("com.liuzh.deviceinfo=17.0.0\n") != std::string::npos &&
+            rules.find("com.tencent.tmgp.dfm=17.0.0\n") != std::string::npos, "current IQ profile exports Android release 17 independently of SDK 37");
     }
 }

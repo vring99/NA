@@ -31,11 +31,11 @@ def main():
         assert len(rows) == len(catalog['property_removal_groups']) * 2
         assert all(line.rstrip(',').endswith(']') for line in rows)
         base = catalog['config']
-        iq = 'vivo_v2564a_iqoo15t_android17'
-        hw = 'huawei_aln_an00_maple_android14'
+        iq = 'vivo_v2564a_iqoo15t_kirin9000s_android17'
+        other = 'xiaomi_m367fc_pad9_pro_max_android17'
         same = 'oppo_pad4_pro_coloros'
         assert {p['cpu'] for p in base['profiles'].values() if p.get('cpu')} == set(catalog['cpu'])
-        assert base['profiles'][hw]['cpu'] == 'kirin_9020_maple'
+        assert base['profiles'][other]['cpu'] == 'xring_o3_m367fc'
         assert 'huawei_vyg_al00_meta80_android16_9030s' not in base['profiles']
 
         def plan(targets, user=0, **flags):
@@ -46,7 +46,7 @@ def main():
                                   capture_output=True, check=True, env=env).stdout.strip()
 
         first = dict(package='example.first', profile=iq, user='all')
-        second = dict(package='example.second', profile=hw, user=0)
+        second = dict(package='example.second', profile=other, user=0)
         own = dict(package='example.first', profile=same, user=0)
         assert plan(base['targets']) == 'restore'
         assert plan([first]) == plan([second]) == plan([first, second]) == 'pause'

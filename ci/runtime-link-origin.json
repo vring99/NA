@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
-  "owningBranch": "master",
+  "owningBranch": "dev",
   "owningHead": "4aeaa163d9840cdbe5a7d014377d2fc33f674fa6",
   "uncommittedCandidate": true,
-  "scope": "Follow local device identity, select configured CPU, and preserve per-core MIDR REVIDR SMIDR grammar; no register values invented",
+  "scope": "NA 0.6.22 release with configured per-app SYS file records and local model; MRS identity consistency remains unimplemented",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.21-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.21",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.22-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.22",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "171"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "172"
   },
   "files": [
     {
@@ -403,7 +403,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "d969b7b08e74a1c5a3531ad0508efcd56d9a4ec7a437b0f0d6fa0163e8565031"
+      "sha256": "d30bddea6a1ca4dbdd400ec5a6a198976d06dc89d67886c09010be307a2ad182"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -492,8 +492,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/android-version-sync-host.cpp",
       "origin": "probe/android-version-sync-host.cpp",
-      "bytes": 5390,
-      "sha256": "ef6c16362a3730895fa7274b92bf4bc467ecf3269f188c2b6dd1af539ece8b70"
+      "bytes": 5272,
+      "sha256": "1714d4b2f046d56cb8f0317570585fb7e4e0a5246b78698d6f004c9c7047b9d6"
     },
     {
       "path": "runtime-check/nativeprofile/probe/auth-files-windows.hpp",
@@ -552,8 +552,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/config-budget-host.cpp",
       "origin": "probe/config-budget-host.cpp",
-      "bytes": 1716,
-      "sha256": "d586371d0574ed3a30b340430f29dd58e7a669def6b86cd293146033f7d8392f"
+      "bytes": 1724,
+      "sha256": "930374e38e46d867fad89082d089ce400b6f938b7727149deee2a46aeaf30819"
     },
     {
       "path": "runtime-check/nativeprofile/probe/configured-properties-device.cpp",
@@ -732,8 +732,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/cpu-sysfs-host.cpp",
       "origin": "probe/cpu-sysfs-host.cpp",
-      "bytes": 10033,
-      "sha256": "04b26924eb8b887639f18cf8022f1dc90404e94e18fc6dae437f501a40ed97a7"
+      "bytes": 10081,
+      "sha256": "d2920863aae2efc7ff556520d0cbe2d1c49a9776e0625de65174ce2a845fd2cb"
     },
     {
       "path": "runtime-check/nativeprofile/probe/deferred-brand-selection.cpp",
@@ -1086,8 +1086,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/property-removal-host.cpp",
       "origin": "probe/property-removal-host.cpp",
-      "bytes": 26456,
-      "sha256": "ad7a5856552abf507aeabc19c812e23951fd2afcf4d0fa2b3cb3f134cc675bd2"
+      "bytes": 27074,
+      "sha256": "758b4b8bfa3707b10d8999ccbed1d4d8e6e322b935edd25c337b90bf012f701b"
     },
     {
       "path": "runtime-check/nativeprofile/probe/property-removal-runtime-host.cpp",
@@ -1309,7 +1309,7 @@
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
       "bytes": 25192,
-      "sha256": "2a899f6c0885ac34fb422b3b12ee2cf538922b7f9e4bece15c901370eee42f5f"
+      "sha256": "d79e58ff2100c1e28283b4964c7e61ecee5542e522125e56a3fdb1fd70831d30"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
@@ -1692,8 +1692,8 @@
     {
       "path": "runtime-check/nativeprofile/test-cosa-sync.py",
       "origin": "test-cosa-sync.py",
-      "bytes": 8794,
-      "sha256": "ffec48cd369a7376ec742b095a3f4473ec74a944a6d9f8e75a619d7fa3bc174a"
+      "bytes": 8818,
+      "sha256": "655589d3764d9a1d252836db2c875c253aa142543efb387d6569d7cf044b7f4d"
     },
     {
       "path": "runtime-check/nativeprofile/test-cpu-control-channel.py",
@@ -1704,8 +1704,8 @@
     {
       "path": "runtime-check/nativeprofile/test-cpu-data.py",
       "origin": "test-cpu-data.py",
-      "bytes": 4144,
-      "sha256": "eabcf97ea67034fa8414ed8815d7e6cd7b9b7b60ce38a807c6858d4711faf65e"
+      "bytes": 4046,
+      "sha256": "f417472183cb5541e4251385cbbc353e64cecaed1ebc3e267d02be547a988261"
     },
     {
       "path": "runtime-check/nativeprofile/test-cpu-namespace.cjs",
@@ -1758,8 +1758,8 @@
     {
       "path": "runtime-check/nativeprofile/test-cpu-sysfs.py",
       "origin": "test-cpu-sysfs.py",
-      "bytes": 1890,
-      "sha256": "021d62ce036d2c2428125df905788f5927fa27032c9ddf88a62b26a1e0e505be"
+      "bytes": 1898,
+      "sha256": "e58374917335a5215fefd254069e127eaf845a366f6b82113a86939e790a3927"
     },
     {
       "path": "runtime-check/nativeprofile/test-custom-kernel-name.py",
@@ -1992,8 +1992,8 @@
     {
       "path": "runtime-check/nativeprofile/test-profile-form.cjs",
       "origin": "test-profile-form.cjs",
-      "bytes": 11015,
-      "sha256": "451df972a4ba4550758e5440dbb0c30c3a99dfe13eeb44bcccf1e3919815d8bc"
+      "bytes": 11336,
+      "sha256": "e51b3ba1979956737b845b6b567e7f92ca8a60438d642eeca7ca260a10a63462"
     },
     {
       "path": "runtime-check/nativeprofile/test-profile.cjs",
@@ -2016,8 +2016,8 @@
     {
       "path": "runtime-check/nativeprofile/test-property-context-overlay.py",
       "origin": "test-property-context-overlay.py",
-      "bytes": 4102,
-      "sha256": "cf348d35594342264154b3af7a85397ba11e2eb100ab9b051fbfba813695cbab"
+      "bytes": 4113,
+      "sha256": "155f9a4ed9ba376077ddab63f144a815328f04daa11e70a39b840bc1725bf365"
     },
     {
       "path": "runtime-check/nativeprofile/test-property-directory.cjs",
@@ -2046,8 +2046,8 @@
     {
       "path": "runtime-check/nativeprofile/test-property-removal.py",
       "origin": "test-property-removal.py",
-      "bytes": 17857,
-      "sha256": "6d82d8892589be3f44a43b74292c58a7baabc6f4800d14a0308ab073dee78fdc"
+      "bytes": 17939,
+      "sha256": "dd84a82dfc7a057ae157a82b6bf76c7e1dabf3d1188a623c41d94b8b66dc94ce"
     },
     {
       "path": "runtime-check/nativeprofile/test-property-selection-adb.py",

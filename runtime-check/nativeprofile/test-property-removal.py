@@ -14,8 +14,9 @@ def main():
     parser.add_argument('--compiler', type=Path, default=Path('D:/mingw64/bin/g++.exe'))
     parser.add_argument('--php', default='D:/phpstudy_pro/Extensions/php/php8.0.2nts/php.exe')
     parser.add_argument('--runtime-source', type=Path, default=ROOT / 'runtime/runtime.cpp')
+    parser.add_argument('--output', type=Path, default=ROOT / 'build/property-removal-tests')
     args = parser.parse_args()
-    output = ROOT / 'build/property-removal-tests'
+    output = args.output
     output.mkdir(parents=True, exist_ok=True)
     binary = output / 'property-removal.exe'
     command = [str(args.compiler)]
@@ -234,7 +235,7 @@ $catalog=json_decode(file_get_contents('res/nativeprofile/config.json'));
 app\nativeprofile\InstallConfig::validate($catalog);
 $encoded=json_encode($catalog,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
 $decoded=json_decode($encoded);
-foreach (['huawei_bra_al00_mate60_android12','huawei_aln_an00_maple_android14'] as $key) {
+foreach (['vivo_v2564a_iqoo15t_kirin9000s_android17','xiaomi_m367fc_pad9_pro_max_android17'] as $key) {
     checkRemoval(in_array('oplus',$decoded->config->profiles->$key->remove_property_groups,true),'Catalog group reference dropped');
 }
 checkRemoval(in_array('ro.build.version.oplusrom.*',$decoded->property_removal_groups->oplus->properties,true),'Grouped version pattern dropped');
