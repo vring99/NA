@@ -1306,6 +1306,12 @@
       "sha256": "a40dc49dc382d86c09ccb03abd539f2d450ed99b155818ca76954b23ab05bde1"
     },
     {
+      "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
+      "origin": "runtime/RUNTIME_BASELINE.json",
+      "bytes": 25192,
+      "sha256": "2a899f6c0885ac34fb422b3b12ee2cf538922b7f9e4bece15c901370eee42f5f"
+    },
+    {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
       "origin": "runtime/auth.cpp",
       "bytes": 12742,
