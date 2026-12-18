@@ -3226,6 +3226,12 @@
       "sha256": "f91340a574710748bc0eff1665563e4859f009ba095e6dab31eba7736e8aaea6"
     },
     {
+      "path": "probe/cpu-filesystem-host.cpp",
+      "origin": "probe/cpu-filesystem-host.cpp",
+      "bytes": 23433,
+      "sha256": "1b3d5dfcbe1160016e29326507fd8c00bc72553301d8113d78b07bbd46ae5fb1"
+    },
+    {
       "path": "tools/cloud-runtime-build.py",
       "origin": "tools/cloud-runtime-build.py",
       "bytes": 11903,
