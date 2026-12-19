@@ -140,5 +140,17 @@ class RuntimeBaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cache_ipc.hpp'):
             verify_baseline(self.root)
 
+    def test_stale_manual_binding_reader(self):
+        """Reject a stale read boundary independently of its daemon caller."""
+        (self.root / 'runtime/cache_store.hpp').write_bytes(b'old payload loader without supplementary bindings')
+        with self.assertRaisesRegex(ValueError, 'cache_store.hpp'):
+            verify_baseline(self.root)
+
+    def test_missing_manual_state_fingerprint(self):
+        """Reject omission of the state guard needed to invalidate manual rule snapshots."""
+        (self.root / 'runtime/initialization_session.hpp').unlink()
+        with self.assertRaisesRegex(ValueError, 'initialization_session.hpp'):
+            verify_baseline(self.root)
+
 if __name__ == '__main__':
     unittest.main()

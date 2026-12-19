@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASH = "C:/Program Files/Git/bin/bash.exe"
-NA_NAME = "09-NativeProfile-0.6.21.zip"
+NA_NAME = None
 
 
 # Create inert ZIP metadata; no child module code executes in these fixtures.
@@ -86,7 +86,9 @@ install_module() {
   name=$(basename "$ZIPFILE")
   printf '%s\n' "$name" >> "$CASE_ROOT/installed"
   command cp "$ZIPFILE" "$CASE_ROOT/installed-$name" || return 94
-  if [ "$MODE" = install-failed ] && [ "$name" = 09-NativeProfile-0.6.21.zip ]; then return 95; fi
+  if [ "$MODE" = install-failed ]; then
+    case "$name" in 09-NativeProfile-*.zip) return 95 ;; esac
+  fi
   ZIPFILE=child-global
   CLEAN=child-global
 }
@@ -134,8 +136,9 @@ ui_print() { printf '%s\n' "$*"; }
     return {"case": mode, "passed": True, "requests": requests}
 
 
-# Cover aggregate failures and exact published bytes without requesting any NA single resource.
+# Cover aggregate failures using the actual package version without requesting any NA single resource.
 def main():
+    global NA_NAME
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--installer", type=Path, default=ROOT / "res/install-module.sh")
     parser.add_argument("--package", type=Path, required=True)
@@ -143,6 +146,10 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--scratch", type=Path, required=True)
     args = parser.parse_args()
+    with zipfile.ZipFile(args.package) as package:
+        metadata = dict(line.split("=", 1) for line in package.read("module.prop").decode("utf-8").splitlines() if "=" in line)
+    assert metadata.get("id") == "native_profile" and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", metadata["version"])
+    NA_NAME = "09-NativeProfile-" + metadata["version"] + ".zip"
     source = args.installer.read_text(encoding="utf-8")
     statements = sections(source)
     rows = []
@@ -160,6 +167,7 @@ def main():
         "passed": len(rows), "failed": 0, "scope": "real production shell statements; inert children; no Android or live network",
         "installer_sha256": hashlib.sha256(args.installer.read_bytes()).hexdigest(),
         "package_sha256": hashlib.sha256(args.package.read_bytes()).hexdigest(),
+        "package_version": metadata["version"], "package_version_code": metadata["versionCode"],
         "bundle_sha256": hashlib.sha256(args.bundle.read_bytes()).hexdigest(),
         "results": rows,
     }

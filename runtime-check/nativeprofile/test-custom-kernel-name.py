@@ -22,8 +22,8 @@ CASES = {
 
 class CustomKernelTests(unittest.TestCase):
     """Verify that the user release selects a candidate and unknown families preserve installation assets."""
-    def test_custom_release_installs_and_reaches_susfs_loader(self):
-        """Run the complete production installer and boot dispatch for each supported family with custom suffixes."""
+    def test_custom_release_retires_bundled_susfs(self):
+        """Retire old SUSFS payloads on every supported family without invoking its loader."""
         for release, family in CASES.items():
             with self.subTest(release=release), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
@@ -31,12 +31,11 @@ class CustomKernelTests(unittest.TestCase):
                 helper.fixture(root)
                 result = helper.install(root, TEST_KERNEL=release)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual([p.name for p in (root / 'ko').glob('susfs_guard_lkm-*.ko')],
-                                 ['susfs_guard_lkm-' + family + '.ko'])
+                self.assertFalse(list((root / 'ko').glob('susfs_guard_lkm-*.ko')))
                 result = helper.boot(root, TEST_KERNEL=release)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('susfs_guard_lkm-' + family + '.ko', (root / 'loaded').read_text())
-                self.assertIn('selected_kmi=' + family, (root / 'state/logs/susfs-lkm.log').read_text())
+                self.assertFalse((root / 'loaded').exists())
+                self.assertIn('susfs_integration=external_only', (root / 'state/logs/susfs-lkm.log').read_text())
 
     def test_custom_release_preserves_each_backend(self):
         """All four backend groups retain the matching 6.1 artifact through the actual installer."""
@@ -45,7 +44,7 @@ class CustomKernelTests(unittest.TestCase):
             helper = BASE.LkmTests()
             helper.fixture(root)
             groups = [('cpu-provider', 'na_cpu_provider'), ('file-view', 'na_file_view'),
-                      ('namespace-verifier', 'na_namespace_verifier')]
+                      ('namespace-verifier', 'na_namespace_verifier'), ('cpu-directory', 'na_cpu_directory_model')]
             for directory, prefix in groups:
                 target = root / 'ko'
                 target.mkdir(exist_ok=True)
@@ -64,9 +63,12 @@ class CustomKernelTests(unittest.TestCase):
                 root = Path(temporary)
                 helper = BASE.LkmTests()
                 helper.fixture(root)
-                before = {p.name: p.read_bytes() for p in (root / 'ko').glob('susfs_guard_lkm-*.ko')}
+                target = root / 'ko/na_cpu_provider-android14-6.1.ko'
+                target.write_bytes(b'fixture')
+                before = {p.name: p.read_bytes() for p in (root / 'ko').glob('na_cpu_provider-*.ko')}
                 self.assertEqual(helper.install(root, TEST_KERNEL=release).returncode, 0)
-                self.assertEqual(before, {p.name: p.read_bytes() for p in (root / 'ko').glob('susfs_guard_lkm-*.ko')})
+                self.assertEqual(before, {p.name: p.read_bytes() for p in (root / 'ko').glob('na_cpu_provider-*.ko')})
+                self.assertFalse(list((root / 'ko').glob('susfs_guard_lkm-*.ko')))
                 helper.boot(root, TEST_KERNEL=release)
                 self.assertFalse((root / 'loaded').exists())
 
@@ -76,10 +78,11 @@ class CustomKernelTests(unittest.TestCase):
             root = Path(temporary)
             helper = BASE.LkmTests()
             helper.fixture(root)
-            (root / 'ko/susfs_guard_lkm-android14-6.1.ko').unlink()
-            before = {p.name: p.read_bytes() for p in (root / 'ko').glob('susfs_guard_lkm-*.ko')}
+            target = root / 'ko/na_cpu_provider-android15-6.6.ko'
+            target.write_bytes(b'fixture')
+            before = {p.name: p.read_bytes() for p in (root / 'ko').glob('na_cpu_provider-*.ko')}
             self.assertEqual(helper.install(root, TEST_KERNEL=next(iter(CASES))).returncode, 0)
-            self.assertEqual(before, {p.name: p.read_bytes() for p in (root / 'ko').glob('susfs_guard_lkm-*.ko')})
+            self.assertEqual(before, {p.name: p.read_bytes() for p in (root / 'ko').glob('na_cpu_provider-*.ko')})
 
     def test_custom_release_reaches_each_backend_loader(self):
         """Pass the exact reported release through production boot code to every native loader boundary."""

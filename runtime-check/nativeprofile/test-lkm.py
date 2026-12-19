@@ -131,41 +131,71 @@ abort() { exit 1; }
                               env={**os.environ, 'KSU': 'true', 'MODPATH': shell_path(root),
                                    'TEST_ROOT': shell_path(root), **extra})
 
-    def test_install_keeps_only_current_kmi_and_boot_still_loads_it(self):
-        """Prune seven unused KOs while preserving the signed list and the selected KO's boot path."""
-        for kernel, kmi in KMIS.items():
-            with self.subTest(kmi=kmi), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                self.fixture(root)
-                checksums = (root / 'ko/SHA256SUMS').read_bytes()
-                result = self.install(root, TEST_KERNEL=kernel)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual([p.name for p in (root / 'ko').glob('*.ko')],
-                                 [f'susfs_guard_lkm-{kmi}.ko'])
-                self.assertEqual((root / 'ko/SHA256SUMS').read_bytes(), checksums)
-                self.assertFalse((root / 'loaded').exists(), 'installation must not load a KO')
-                result = self.boot(root, TEST_KERNEL=kernel)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(f'susfs_guard_lkm-{kmi}.ko control_name=hhhhhhhhhhhh', (root / 'loaded').read_text())
 
-    def test_install_keeps_unclassified_kos_and_other_files(self):
-        """Unsupported or unclassified environments retain assets rather than deleting every candidate."""
-        for extra in [{'TEST_KERNEL': '6.19.118-vendor'}, {'TEST_ARCH': 'armv7l'}]:
-            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                self.fixture(root)
-                other = root / 'ko/keep.txt'
-                other.write_bytes(b'preserve')
-                before = {p.name: p.read_bytes() for p in (root / 'ko').glob('*.ko')}
-                result = self.install(root, **extra)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual({p.name: p.read_bytes() for p in (root / 'ko').glob('*.ko')}, before)
-                self.assertEqual(other.read_bytes(), b'preserve')
-                self.assertTrue((root / 'bin/susfs_probe').is_file())
-                self.assertTrue((root / 'bin/susfs_insmod').is_file())
+    # Boot must never invoke cached SUSFS tools, including when its old probe reports absence or failure.
+    def test_boot_uses_no_embedded_susfs_for_any_kernel(self):
+        for kernel in [*KMIS, '6.20.0-unsupported']:
+            for probe in ('0', '10', '17'):
+                with self.subTest(kernel=kernel, probe=probe), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    self.fixture(root)
+                    result = self.boot(root, TEST_KERNEL=kernel, TEST_PROBE=probe)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    events = (root / 'events').read_text()
+                    self.assertNotIn('probe', events)
+                    self.assertNotIn('insmod', events)
+                    self.assertFalse((root / 'loaded').exists())
+                    self.assertIn('susfs_integration=external_only', (root / 'state/logs/susfs-lkm.log').read_text())
 
+    # A new package must install without the retired loader, probe or SUSFS KO files.
+    def test_fresh_install_needs_no_susfs_payload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root)
+            for path in [*(root / 'ko').glob('susfs_guard_lkm-*.ko'), root / 'bin/susfs_probe', root / 'bin/susfs_insmod']:
+                path.unlink()
+            result = self.install(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('susfs_probe', (root / 'perms').read_text())
+            self.assertNotIn('susfs_insmod', (root / 'perms').read_text())
+            self.assertFalse((root / 'loaded').exists())
+
+    # Upgrade removes only known files under this module and preserves signed lists and unrelated artifacts.
+    def test_upgrade_retires_cached_payload_and_preserves_other_backends(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root)
+            other = root / 'ko/unrelated.ko'
+            other.write_bytes(b'preserve')
+            keep = root / 'bin/unrelated'
+            keep.write_bytes(b'preserve')
+            for group in ('na_cpu_provider', 'na_file_view', 'na_namespace_verifier', 'na_cpu_directory_model'):
+                (root / ('ko/' + group + '-android15-6.6.ko')).write_bytes(b'NA backend')
+            checksums = (root / 'ko/SHA256SUMS').read_bytes()
+            result = self.install(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(list((root / 'ko').glob('susfs_guard_lkm-*.ko')))
+            self.assertFalse((root / 'bin/susfs_probe').exists())
+            self.assertFalse((root / 'bin/susfs_insmod').exists())
+            self.assertEqual(other.read_bytes(), b'preserve')
+            self.assertEqual(keep.read_bytes(), b'preserve')
+            self.assertEqual((root / 'ko/SHA256SUMS').read_bytes(), checksums)
+            self.assertEqual(len(list((root / 'ko').glob('na_*.ko'))), 4)
+
+    # State outside this module is never uninstalled, unloaded or changed by migration.
+    def test_existing_external_susfs_is_not_changed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root)
+            external = root / 'existing-external-susfs'
+            external.write_bytes(b'external state')
+            self.assertEqual(self.install(root).returncode, 0)
+            self.assertEqual(self.boot(root, TEST_PROBE='0').returncode, 0)
+            self.assertEqual(external.read_bytes(), b'external state')
+            self.assertFalse((root / 'loaded').exists())
+
+    # Invalid authenticated names cannot authorize any kernel operation.
     def test_invalid_installation_mapping_refuses_all_kernel_loading(self):
-        """A failed authenticated mapping never falls back to fixed public module names."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.fixture(root)
@@ -174,47 +204,10 @@ abort() { exit 1; }
             self.assertFalse((root / 'loaded').exists())
             self.assertEqual((root / 'events').read_text().splitlines(), ['verify'])
 
-    # Require label setup and readback before the selected KO load and its post-load probe.
-    def test_absent_loads_correct_ko_for_all_eight_kmis(self):
-        for kernel, kmi in KMIS.items():
-            with self.subTest(kmi=kmi), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                self.fixture(root)
-                result = self.boot(root, TEST_KERNEL=kernel)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual((root / 'loaded').read_text().strip(),
-                                 f'--module-name eeeeeeeeeeeeeee {shell_path(root)}/ko/susfs_guard_lkm-{kmi}.ko control_name=hhhhhhhhhhhh')
-                self.assertEqual((root / 'events').read_text().splitlines(),
-                                 ['verify', *POLICY_EVENTS, 'probe', 'insmod', 'probe'])
-
-    def test_612_requires_both_manager_probe_and_live_control(self):
-        """Never call 6.12 ready when either the manager query or scoped CPU channel fails."""
-        for probe, control, expected in [('0','0','loaded'),('10','0','post_load_probe_failed'),('0','1','scoped_control_unavailable')]:
-            with self.subTest(probe=probe,control=control), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                self.fixture(root)
-                result = self.boot(root, TEST_KERNEL='6.12.38-android16-5-test',
-                                   TEST_AFTER=probe, TEST_CONTROL=control)
-                self.assertEqual(result.returncode, 0)
-                log = (root / 'state/logs/susfs-lkm.log').read_text()
-                self.assertIn('\n'+expected+'\n', log)
-                self.assertEqual('\nloaded\n' in log, probe=='0' and control=='0')
-
-    # Existing SUSFS skips its loader while retaining the CPU installation label setup.
-    def test_existing_skips_even_with_unsupported_kernel_or_missing_ko(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.fixture(root)
-            for path in (root / 'ko').glob('*.ko'):
-                path.unlink()
-            self.assertEqual(self.boot(root, TEST_PROBE='0', TEST_KERNEL='unknown').returncode, 0)
-            self.assertFalse((root / 'loaded').exists())
-            self.assertEqual((root / 'events').read_text().splitlines(), ['verify', *POLICY_EVENTS, 'probe'])
-
+    # Disabled or unsupported environments retain their existing no-operation contract.
     def test_disabled_removed_and_other_environments_skip(self):
-        """Disabled Na and non-KSU/ARM64/root environments must never execute the loader."""
         for marker, extra in [('disable', {}), ('remove', {}), (None, {'KSU': 'false'}),
-                               (None, {'KSU': ''}), (None, {'TEST_ARCH': 'armv7l'}), (None, {'TEST_UID': '2000'})]:
+                              (None, {'KSU': ''}), (None, {'TEST_ARCH': 'armv7l'}), (None, {'TEST_UID': '2000'})]:
             with self.subTest(marker=marker, extra=extra), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 self.fixture(root)
@@ -223,95 +216,14 @@ abort() { exit 1; }
                 self.assertEqual(self.boot(root, **extra).returncode, 0)
                 self.assertFalse((root / 'events').exists())
 
-    def test_unknown_unsupported_integrity_and_loader_failures_do_not_block_boot(self):
-        """Refuse unsafe loads and keep a diagnostic without propagating failure into the boot chain."""
-        for extra, loaded, text in [({'TEST_PROBE': '12'}, False, 'probe_inconclusive'),
-                                   ({'TEST_KERNEL': '6.19.118-vendor'}, False, 'unsupported_kmi'),
-                                   ({'TEST_LOAD': '7'}, True, 'load_failed'),
-                                   ({'TEST_AFTER': '10'}, True, 'post_load_probe_failed'),
-                                   ({'TEST_VERIFY': '3'}, False, 'integrity_failed')]:
-            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                self.fixture(root)
-                self.assertEqual(self.boot(root, **extra).returncode, 0)
-                self.assertEqual((root / 'loaded').exists(), loaded)
-                self.assertIn(text, (root / 'state/logs/susfs-lkm.log').read_text())
-
-    def test_tampered_or_missing_binaries_are_not_executed(self):
-        """Verify the probe before execution and the selected loader/KO before loading."""
-        for name in ['bin/susfs_probe', 'bin/susfs_insmod', 'ko/susfs_guard_lkm-android15-6.6.ko']:
-            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                self.fixture(root)
-                (root / name).write_bytes(b'tampered')
-                self.assertEqual(self.boot(root).returncode, 0)
-                self.assertFalse((root / 'loaded').exists())
-                self.assertIn('integrity_failed', (root / 'state/logs/susfs-lkm.log').read_text())
-
-    def test_skip_is_reprobed_each_boot_and_no_module_prop_is_needed(self):
-        """A prior skip or the main installer removing metadata must not disable future boot loading."""
+    # Failed program integrity remains a boot no-op rather than triggering any fallback loader.
+    def test_integrity_failure_does_not_execute_a_backend(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.fixture(root)
-            (root / 'module.prop').unlink()
-            self.boot(root, TEST_PROBE='0')
+            self.assertEqual(self.boot(root, TEST_VERIFY='1').returncode, 0)
+            self.assertEqual((root / 'events').read_text().splitlines(), ['verify'])
             self.assertFalse((root / 'loaded').exists())
-            self.boot(root)
-            self.assertTrue((root / 'loaded').exists())
-            self.assertFalse((root / 'disable').exists())
-
-    def test_install_sets_permissions_without_loading(self):
-        """Na installation must prepare executables only; first kernel loading belongs to boot."""
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.fixture(root)
-            result = self.install(root)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            permissions = (root / 'perms').read_text().splitlines()
-            for name in ['post-fs-data.sh', 'bin/susfs_probe', 'bin/susfs_insmod']:
-                self.assertIn(f'{shell_path(root)}/{name} 0755', permissions)
-            self.assertEqual((root / 'events').read_text().splitlines(), ['install'])
-            self.assertFalse((root / 'loaded').exists())
-
-    def test_upgrade_cleans_retired_backend_directories_only(self):
-        """An in-place extraction removes old backend payloads after setup while keeping state and new tools."""
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.fixture(root)
-            for name in ['cpu-provider', 'file-view', 'namespace-verifier', 'susfs-lkm']:
-                retired = root / name / 'source'
-                retired.mkdir(parents=True, exist_ok=True)
-                (retired / 'old.bin').write_bytes(b'old payload')
-            config = root / 'state/config.enc'
-            config.write_bytes(b'preserved encrypted configuration')
-            self.assertEqual(self.install(root).returncode, 0)
-            self.assertTrue(all(not (root / name).exists() for name in ['cpu-provider', 'file-view', 'namespace-verifier', 'susfs-lkm']))
-            self.assertEqual(config.read_bytes(), b'preserved encrypted configuration')
-            self.assertTrue((root / 'bin/susfs_probe').is_file())
-            self.assertTrue((root / 'ko/susfs_guard_lkm-android15-6.6.ko').is_file())
-
-
-    # Keep both 6.12 generations during install, select the reported generation, and reject a changed preferred image.
-    def test_generation_specific_susfs_is_retained_and_verified(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.fixture(root)
-            name = 'ko/susfs_guard_lkm-android16-6.12-6.ko'
-            payload = b'generation-six-fixture'
-            (root / name).write_bytes(payload)
-            with (root / 'ko/SHA256SUMS').open('a', encoding='ascii', newline='\n') as record:
-                record.write(hashlib.sha256(payload).hexdigest() + '  ' + name + '\n')
-            env = {'TEST_KERNEL': '6.12.58-android16-6-test'}
-            self.assertEqual(self.install(root, **env).returncode, 0)
-            retained = {p.name for p in (root / 'ko').glob('*.ko')}
-            self.assertEqual(retained, {'susfs_guard_lkm-android16-6.12.ko', 'susfs_guard_lkm-android16-6.12-6.ko'})
-            self.assertEqual(self.boot(root, **env).returncode, 0)
-            self.assertIn(name, (root / 'loaded').read_text())
-            (root / 'loaded').unlink()
-            (root / name).write_bytes(b'tampered')
-            self.assertEqual(self.boot(root, **env).returncode, 0)
-            self.assertFalse((root / 'loaded').exists())
-            self.assertIn('integrity_failed', (root / 'state/logs/susfs-lkm.log').read_text())
 
 
 if __name__ == '__main__':

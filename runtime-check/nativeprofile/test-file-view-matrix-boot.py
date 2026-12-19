@@ -45,6 +45,11 @@ class FileViewMatrixBootTests(unittest.TestCase):
         path = root / "events"
         return [line for line in path.read_text().splitlines() if line.startswith("file-view-load:")] if path.exists() else []
 
+    # Check that optional failures reach the end of the NA chain without invoking retired SUSFS helpers.
+    def assert_chain_completed(self, root):
+        self.assertIn('susfs_integration=external_only', (root / 'state/logs/susfs-lkm.log').read_text())
+        self.assertNotIn('probe', (root / 'events').read_text())
+
     # Every family survives installation; the reported generation remains the first boot candidate.
     def test_matching_install_artifact_is_the_first_boot_candidate(self):
         for kernel, key in CASES:
@@ -73,7 +78,7 @@ class FileViewMatrixBootTests(unittest.TestCase):
             result = helper.boot(root, TEST_KERNEL="6.6.89-android15-8-test", TEST_PROBE="0")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(self.calls(root), [])
-            self.assertIn("probe", (root / "events").read_text())
+            self.assert_chain_completed(root)
 
     # Content corruption must never reach a loader even when its KMI filename matches.
     def test_corrupt_matching_artifact_is_not_loaded(self):
@@ -85,9 +90,9 @@ class FileViewMatrixBootTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(self.calls(root), [])
             self.assertIn("file_view_hash_failed", (root / "state/logs/file-view.log").read_text())
-            self.assertIn("probe", (root / "events").read_text())
+            self.assert_chain_completed(root)
 
-    # Optional load failures retain boot success and the existing backend probe.
+    # Optional load failures retain boot success and complete the remaining NA backend chain.
     def test_optional_loader_rejection_does_not_block_existing_chain(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -96,7 +101,7 @@ class FileViewMatrixBootTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(len(self.calls(root)), 1)
             self.assertIn("file_view_load_failed", (root / "state/logs/file-view.log").read_text())
-            self.assertIn("probe", (root / "events").read_text())
+            self.assert_chain_completed(root)
 
     # Preserve evidence when the family is absent, and accept supported custom suffixes as before.
     def test_unknown_or_missing_family_preserves_file_view_evidence(self):

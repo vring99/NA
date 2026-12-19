@@ -97,6 +97,83 @@ inline bool identifier(const std::string &value, bool package = false) {
     return !first;
 }
 
+constexpr const char *kPackageBindingsFile = "packages.conf";
+constexpr size_t kPackageBindingsLimit = 65536;
+
+/** Trim only the whitespace permitted around one manually maintained binding field. */
+inline std::string binding_field(const std::string &value) {
+    const auto first = value.find_first_not_of(" \t\r");
+    if (first == std::string::npos) return {};
+    return value.substr(first, value.find_last_not_of(" \t\r") - first + 1);
+}
+
+/** Parse an entire package=profile-ID file atomically; unknown profiles or duplicate packages reject all entries. */
+inline bool parse_package_bindings(const std::string &text, const nlohmann::ordered_json &profiles,
+                                   nlohmann::ordered_json &targets) {
+    targets = nlohmann::ordered_json::array();
+    if (!profiles.is_object() || text.size() > kPackageBindingsLimit || text.find('\0') != std::string::npos) return false;
+    nlohmann::ordered_json parsed = nlohmann::ordered_json::array();
+    std::set<std::string> seen;
+    size_t offset = text.compare(0, 3, "\xef\xbb\xbf") == 0 ? 3 : 0;
+    while (offset <= text.size()) {
+        const auto end = text.find('\n', offset);
+        const auto line = binding_field(text.substr(offset, end == std::string::npos ? std::string::npos : end - offset));
+        if (!line.empty() && line.front() != '#') {
+            const auto equal = line.find('=');
+            if (equal == std::string::npos || line.find('=', equal + 1) != std::string::npos) return false;
+            const auto package = binding_field(line.substr(0, equal));
+            const auto profile = binding_field(line.substr(equal + 1));
+            if (!identifier(package, true) || !identifier(profile) || !profiles.contains(profile) ||
+                !profiles[profile].is_object() || !seen.insert(package).second || parsed.size() >= 512) return false;
+            parsed.push_back({{"package", package}, {"profile", profile}, {"user", "all"}});
+        }
+        if (end == std::string::npos) break;
+        offset = end + 1;
+    }
+    targets = std::move(parsed);
+    return true;
+}
+
+/** Add optional package rules and override only the selected profile for matching built-in targets. */
+inline bool merge_package_bindings(nlohmann::ordered_json &config, const nlohmann::ordered_json &manual) {
+    if (!manual.is_array() || !config.contains("targets") || !config["targets"].is_array()) return false;
+    std::map<std::string, std::string> selected;
+    for (const auto &target : manual)
+        selected[target["package"].get<std::string>()] = target["profile"].get<std::string>();
+    auto merged = config["targets"];
+    std::set<std::string> existing;
+    for (auto &target : merged) {
+        const auto package = target["package"].get<std::string>();
+        existing.insert(package);
+        const auto found = selected.find(package);
+        if (found != selected.end()) target["profile"] = found->second;
+    }
+    for (const auto &target : manual)
+        if (!existing.count(target["package"].get<std::string>())) merged.push_back(target);
+    if (merged.size() > 512) return false;
+    config["targets"] = std::move(merged);
+    return true;
+}
+
+/** Keep manual selections out of encrypted edits, preserving original binding profiles and unrelated UI changes. */
+inline void strip_package_binding_overlays(nlohmann::ordered_json &edited,
+        const nlohmann::ordered_json &stored, const nlohmann::ordered_json &manual) {
+    std::set<std::string> packages;
+    for (const auto &target : manual) packages.insert(target["package"].get<std::string>());
+    auto targets = nlohmann::ordered_json::array();
+    for (auto target : edited["targets"]) {
+        if (!packages.count(target["package"].get<std::string>())) { targets.push_back(target); continue; }
+        for (const auto &original : stored["targets"])
+            if (target["package"] == original["package"] && target.value("user", nlohmann::ordered_json("all")) ==
+                    original.value("user", nlohmann::ordered_json("all"))) {
+                target["profile"] = original["profile"];
+                targets.push_back(target);
+                break;
+            }
+    }
+    edited["targets"] = std::move(targets);
+}
+
 /** Limit explicit Java metadata to captured string fields; field absence and booleans are not string assignments. */
 inline bool java_build_field(const std::string &field) {
     return field == "SKU" || field == "ODM_SKU" || field == "HWFINGERPRINT" || field == "FINGERPRINTEX";

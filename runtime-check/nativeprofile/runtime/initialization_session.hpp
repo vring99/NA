@@ -14,8 +14,9 @@ struct Identity {
     std::string process;
 };
 
-/** Read only protected regular ciphertext/key files through the already-open state directory. */
-inline bool append_file(int directory, const char *name, size_t limit, bool optional, std::string &material) {
+/** Read protected regular state files; only an explicitly permitted manual binding file may be empty. */
+inline bool append_file(int directory, const char *name, size_t limit, bool optional, std::string &material,
+                        bool allow_empty = false) {
     const int fd = openat(directory, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0) {
         if (!optional || errno != ENOENT) return false;
@@ -25,7 +26,8 @@ inline bool append_file(int directory, const char *name, size_t limit, bool opti
     struct stat before{}, after{};
     std::string bytes; auth::WipeString wipe(bytes);
     bool ok = !fstat(fd, &before) && S_ISREG(before.st_mode) && before.st_uid == 0 &&
-        !(before.st_mode & 0077) && before.st_size > 0 && static_cast<uint64_t>(before.st_size) <= limit;
+        !(before.st_mode & 0077) && before.st_size >= 0 && (before.st_size > 0 ||
+            (allow_empty && std::string(name) == "packages.conf")) && static_cast<uint64_t>(before.st_size) <= limit;
     if (ok) {
         bytes.resize(static_cast<size_t>(before.st_size));
         size_t done = 0;
@@ -47,7 +49,7 @@ inline bool append_file(int directory, const char *name, size_t limit, bool opti
     return ok;
 }
 
-/** Fingerprint current encrypted state by its actual bytes; no identity, key or plaintext is persisted. */
+/** Fingerprint encrypted settings and the manual application list; no key or plaintext is persisted. */
 inline bool capture_state(const std::string &state, std::string &revision) {
     revision.clear();
     const int directory = open(state.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
@@ -58,6 +60,9 @@ inline bool capture_state(const std::string &state, std::string &revision) {
         !(info.st_mode & 0077) && append_file(directory, "config.enc", 1048576, false, material) &&
         append_file(directory, "config.key", 32, false, material) &&
         append_file(directory, "overrides.enc", 524288, true, material);
+    // Invalid optional rules are ignored, while protected encrypted/key failures still reject the request.
+    if (ok && !append_file(directory, "packages.conf", 65536, true, material, true))
+        material += "packages.conf\nignored\n";
     close(directory);
     if (ok) revision = auth::sha256(material);
     return ok && revision.size() == 64;

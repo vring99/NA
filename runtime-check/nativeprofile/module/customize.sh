@@ -9,11 +9,14 @@ esac
 
 . "$MODPATH/kernel-modules.sh" || abort 'Missing kernel compatibility selector'
 
-# Preserve this kernel family's SUSFS variants; keep the signed checksum list and helpers intact.
-np_prune_lkm() (
-  NP_LIB="$MODPATH/ko"
-  [ -d "$NP_LIB" ] && [ ! -L "$NP_LIB" ] || return 1
-  np_prune_backend ko susfs_guard_lkm
+# Retire only this module's old embedded SUSFS files; never unload or alter a device's existing backend.
+np_retire_susfs_payloads() (
+  [ -d "$MODPATH/ko" ] && [ ! -L "$MODPATH/ko" ] || return 1
+  for NP_RETIRED_SUSFS in "$MODPATH/ko"/susfs_guard_lkm-*.ko "$MODPATH/bin/susfs_probe" "$MODPATH/bin/susfs_insmod" "$MODPATH/licenses/susfs-lkm.txt"; do
+    [ -e "$NP_RETIRED_SUSFS" ] || [ -L "$NP_RETIRED_SUSFS" ] || continue
+    [ -f "$NP_RETIRED_SUSFS" ] && [ ! -L "$NP_RETIRED_SUSFS" ] || return 1
+    rm -f -- "$NP_RETIRED_SUSFS" || return 1
+  done
 )
 
 # Preserve all authenticated candidates in the current kernel family for boot-time ABI checks.
@@ -41,8 +44,6 @@ set_perm "$STATUS" 0 0 0755
 for SCRIPT in action.sh service.sh webui.sh post-fs-data.sh uninstall.sh; do set_perm "$MODPATH/$SCRIPT" 0 0 0755; done
 set_perm "$MODPATH/omk-sync.sh" 0 0 0755
 set_perm "$MODPATH/cosa-sync.sh" 0 0 0755
-set_perm "$MODPATH/bin/susfs_probe" 0 0 0755
-set_perm "$MODPATH/bin/susfs_insmod" 0 0 0755
 if [ -f "$MODPATH/collect-diagnostics.sh" ]; then set_perm "$MODPATH/collect-diagnostics.sh" 0 0 0755; fi
 set_perm "$MODPATH/bin/nativeprofile-status-arm64" 0 0 0755
 set_perm "$MODPATH/bin/na_insmod-arm64" 0 0 0755
@@ -68,7 +69,7 @@ fi
 for NP_RETIRED_GPU in gpu-runtime.sh gpu-redaction.sh bin/nativeprofile-gpu-runtime.apk bin/nativeprofile-gpu-runtime.conf bin/nativeprofile-gpu-redaction.apk bin/nativeprofile-gpu-redaction.conf bin/.gpu-runtime-arm64.path bin/.gpu-runtime-armv7.path bin/.gpu-redaction-arm64.path bin/.gpu-redaction-armv7.path; do
     rm -f -- "$MODPATH/$NP_RETIRED_GPU" || abort '旧 GPU 资源清理失败'
 done
-np_prune_lkm || abort '内置 KO 精简失败，请重新安装完整模块包'
+np_retire_susfs_payloads || abort '旧 SUSFS 安装载荷清理失败'
 np_prune_cpu || abort '内置 CPU KO 精简失败，请重新安装完整模块包'
 np_prune_namespace_verifier || abort '可选 namespace KO 精简失败，请重新安装完整模块包'
 np_prune_file_view || abort '文件视图 KO 精简失败，请重新安装完整模块包'
@@ -80,6 +81,6 @@ for NP_RETIRED in cpu-provider namespace-verifier file-view susfs-lkm; do
 done
 rm -f "$MODPATH/.auth_boot.json" "$MODPATH/.auth_status.json" "$MODPATH/.auth_worker.lock"
 ui_print '安装状态已就绪；机型、CPU 与包名配置由主模块安装流程下发'
-ui_print 'CPU 读取接管当前需要 KernelSU + SUSFS open_redirect'
-ui_print 'Na 开机自动补充受支持的 SUSFS 后端；已有 SUSFS 时跳过'
+ui_print 'CPU 读取接管需要 KernelSU 与匹配的 NA 内核后端'
+ui_print 'NA 不再内置或自动加载 SUSFS；兼容通道仅使用设备已有后端'
 ui_print '安装完成后重启；配置变化在每个新进程中读取'

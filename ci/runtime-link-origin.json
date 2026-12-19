@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
-  "owningBranch": "dev",
-  "owningHead": "cd51ac0cb9844a7ddf5cf6ef7017b8ac55a4da8e",
+  "owningBranch": "master",
+  "owningHead": "b6999b259afbfb33c6ae2d981d3c0ad688ebb59f",
   "uncommittedCandidate": true,
-  "scope": "NA 0.6.23 release: CPU-only property preparation is skipped; 9030S SYS defaults on unless explicitly disabled; MRS synchronization unchanged",
+  "scope": "NA 0.6.24 release: optional manual package rules with file priority; external-only SUSFS output; existing CPU and SYS behavior retained",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.23-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.23",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.24-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.24",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "173"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "174"
   },
   "files": [
     {
@@ -378,8 +378,8 @@
     {
       "path": "runtime-check/nativeprofile/module/customize.sh",
       "origin": "module/customize.sh",
-      "bytes": 4738,
-      "sha256": "d070729dd2fa452dc46b91bfef99ec37f051e17558d11805e591eac80733fdbe"
+      "bytes": 4966,
+      "sha256": "72b131aa644c831b88f947a66dbd77610f17b4df4572af8f67a73e1c97b5252d"
     },
     {
       "path": "runtime-check/nativeprofile/module/file-view.sh",
@@ -403,7 +403,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "2000567b3244de309ddb4e197e60ab2b9aefb371ed19f71a1d2b129f686d4736"
+      "sha256": "2e640f925e0f3b5f4140f1fdb74eedc3779ad05dd49fa904f0a5468c8497a529"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -414,8 +414,8 @@
     {
       "path": "runtime-check/nativeprofile/module/post-fs-data.sh",
       "origin": "module/post-fs-data.sh",
-      "bytes": 8735,
-      "sha256": "97c0c58ac7e01d977f53e6a86a86574ed4b028f742662575d079e88e3cc582ea"
+      "bytes": 5918,
+      "sha256": "755868949fd723ba691b9b092ee14a28ee27eda5fae792c2ab7fc90923b6fcef"
     },
     {
       "path": "runtime-check/nativeprofile/module/retire-gpu.sh",
@@ -1272,8 +1272,8 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 41539,
-      "sha256": "5ef048d4ab1fe269ba444802b6357b74fb222863e95205a23c84b9a11b0a73ed"
+      "bytes": 45744,
+      "sha256": "0288ca5911a9efdca1af3f96e04e7b13ee0c3b2b5cab10002d8f184056580d31"
     },
     {
       "path": "runtime-check/nativeprofile/profile_tests.cpp",
@@ -1314,8 +1314,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
-      "bytes": 25303,
-      "sha256": "b44ada3c2b413f25a6918179c79711c91148b32ee0f5cda6d9d6f0f64de84039"
+      "bytes": 26285,
+      "sha256": "8fd19b6f2a0707b30bc38b7d6de9a96f8bc08ad6a8b71d77a5a5ce5ab52b85e0"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
@@ -1368,8 +1368,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cache_daemon.cpp",
       "origin": "runtime/cache_daemon.cpp",
-      "bytes": 12484,
-      "sha256": "5d69be4af8303a26d0b7b5912fa9c356e77dcae9a1ae3c635290b154c996df1f"
+      "bytes": 13425,
+      "sha256": "4e6cc14dc4de1637beae1f4c7490be9d3d4a688db1758add1ab32aede90581f2"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cache_ipc.hpp",
@@ -1380,8 +1380,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/cache_store.hpp",
       "origin": "runtime/cache_store.hpp",
-      "bytes": 9190,
-      "sha256": "6fa632c1dae53f0cc368048eb0cd4198b6da0305e412fd85b731816388013756"
+      "bytes": 10826,
+      "sha256": "b785119ad2160b3ae7683d93501330f25244ecd14b32f81931e6bb854d98a6bb"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/cpu-directory-view.hpp",
@@ -1464,8 +1464,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/initialization_session.hpp",
       "origin": "runtime/initialization_session.hpp",
-      "bytes": 4742,
-      "sha256": "7ba158184ba365a38bede7a72b795154b02a78c52f597ac704bbf431dac13d38"
+      "bytes": 5132,
+      "sha256": "3c80dd73b24b5ff70b8c4d29594c0b192a09b89f49f9a633fb0b2bdf9ffef942"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/install_config.hpp",
@@ -1560,8 +1560,8 @@
     {
       "path": "runtime-check/nativeprofile/runtime/status.cpp",
       "origin": "runtime/status.cpp",
-      "bytes": 42712,
-      "sha256": "636856b1103ae612ce75d4af41608cf386c5e19104bd271a09c165335a73f752"
+      "bytes": 42897,
+      "sha256": "125191427e486ce113f0450ef1314760762c5b6cc4827f7cce802a0ecf82513a"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/susfs-control.hpp",
@@ -1584,8 +1584,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime_baseline.py",
       "origin": "runtime_baseline.py",
-      "bytes": 4005,
-      "sha256": "17b8a4cbb52b46f85433d2a5696e141bc94acc9cd5b9b6120ab1d72367475b37"
+      "bytes": 4095,
+      "sha256": "1e87419c86ad75dd90ba540ae81bb5a4fbfa07bc52a17cdfaa3305f37414072d"
+    },
+    {
+      "path": "runtime-check/nativeprofile/runtime_layout.py",
+      "origin": "runtime_layout.py",
+      "bytes": 5148,
+      "sha256": "83da2447d0df50d74d9fbc0db9943ebb441b38741041c69f4b59626620aa69e2"
     },
     {
       "path": "runtime-check/nativeprofile/signature_memo.hpp",
@@ -1656,8 +1662,8 @@
     {
       "path": "runtime-check/nativeprofile/test-backend-switches.py",
       "origin": "test-backend-switches.py",
-      "bytes": 5553,
-      "sha256": "b11f1fc6b03e5355f222881373f8f3f48b7ac2891f48b5b59cfd5732dfc73d12"
+      "bytes": 5734,
+      "sha256": "6f86afdd77a2c874715005ee07085a8cb0c80ea4e342d3657ae13d1d45b3f185"
     },
     {
       "path": "runtime-check/nativeprofile/test-base64-decoder.py",
@@ -1674,8 +1680,8 @@
     {
       "path": "runtime-check/nativeprofile/test-bundle-install.py",
       "origin": "test-bundle-install.py",
-      "bytes": 7523,
-      "sha256": "95507fa0fb2892caaf7b842a409b19636114c35d122fffa2a74df6e0adbe97af"
+      "bytes": 7996,
+      "sha256": "67c4e7d7535e80592e8bcc7a0a20953ebaef528c2a8715b96c796177b5716559"
     },
     {
       "path": "runtime-check/nativeprofile/test-cache-startup-adb.py",
@@ -1698,8 +1704,8 @@
     {
       "path": "runtime-check/nativeprofile/test-cosa-sync.py",
       "origin": "test-cosa-sync.py",
-      "bytes": 8818,
-      "sha256": "655589d3764d9a1d252836db2c875c253aa142543efb387d6569d7cf044b7f4d"
+      "bytes": 9947,
+      "sha256": "dcd3730f01e4c81a91e35ee0621aab76b6937dfa71fa7cfe00e437d783384815"
     },
     {
       "path": "runtime-check/nativeprofile/test-cpu-control-channel.py",
@@ -1776,8 +1782,8 @@
     {
       "path": "runtime-check/nativeprofile/test-custom-kernel-name.py",
       "origin": "test-custom-kernel-name.py",
-      "bytes": 6399,
-      "sha256": "f7b2c286558d9ff186919ee523074e5a0e1b21572fdb463494a7f2a8bc44f8e8"
+      "bytes": 6541,
+      "sha256": "679f654681627177ac638767bfb74cae78a8b89955f05d664ce478a4f4fc3197"
     },
     {
       "path": "runtime-check/nativeprofile/test-deferred-brand.py",
@@ -1812,8 +1818,8 @@
     {
       "path": "runtime-check/nativeprofile/test-file-view-matrix-boot.py",
       "origin": "test-file-view-matrix-boot.py",
-      "bytes": 7179,
-      "sha256": "c8966ee5ee65e4b15f140d937392a461fb1faeaf668ce7ece877d72f6911ee5d"
+      "bytes": 7458,
+      "sha256": "65ccae8e992c2c69a9b2110f6d8c6f1f6a445fc3312278a0271beb8872c8a15c"
     },
     {
       "path": "runtime-check/nativeprofile/test-gpu-retirement.py",
@@ -1872,8 +1878,8 @@
     {
       "path": "runtime-check/nativeprofile/test-lkm.py",
       "origin": "test-lkm.py",
-      "bytes": 18255,
-      "sha256": "234196564ddb25d102159756d7341583d0373cff1d5193cd7bb262a13d870e79"
+      "bytes": 12141,
+      "sha256": "3a610487456442a8f1502aaf7eeee996fddab8af142c4e1e60fc19fd944ca225"
     },
     {
       "path": "runtime-check/nativeprofile/test-long-properties.py",
@@ -1952,6 +1958,18 @@
       "origin": "test-omk-sync.py",
       "bytes": 5418,
       "sha256": "663fcab5065904582ce97694f2d8d603886573486b2484e0e5cd656253eb030c"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-package-bindings-state.py",
+      "origin": "test-package-bindings-state.py",
+      "bytes": 8569,
+      "sha256": "a2a6c58da49e417933a892d429334d934430574c410043ffb4239f869c156d96"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-package-bindings.py",
+      "origin": "test-package-bindings.py",
+      "bytes": 10121,
+      "sha256": "c57d98ccb88e824255391a0a39d18f55897ec3195c07c485c5610a27e6349ac4"
     },
     {
       "path": "runtime-check/nativeprofile/test-package-identity.py",
@@ -2088,8 +2106,14 @@
     {
       "path": "runtime-check/nativeprofile/test-runtime-baseline.py",
       "origin": "test-runtime-baseline.py",
-      "bytes": 7701,
-      "sha256": "40d6dbf2f46c76b3b8ed030217c935e522e87f0dba1d997eebd58e43dd4ef629"
+      "bytes": 8395,
+      "sha256": "496f7f6e29a2f10e849d5329daba3d8969d356f3d3733f5e4dc9ee6b4d36c089"
+    },
+    {
+      "path": "runtime-check/nativeprofile/test-runtime-layout.py",
+      "origin": "test-runtime-layout.py",
+      "bytes": 3591,
+      "sha256": "6c39489ea52da47523e2c7507f1856b307bd70e578d9a96db53c1e028532e3c4"
     },
     {
       "path": "runtime-check/nativeprofile/test-signed-claims-cache.py",

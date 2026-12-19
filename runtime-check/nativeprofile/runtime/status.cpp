@@ -553,6 +553,8 @@ Json health_status(const std::string &text, const Json &document) {
     state["authorization"] = {{"authorized", authorization.authorized}, {"code", authorization.code}, {"build", nativeprofile::auth::build_id()}};
     state["authorization"]["mode"]="local_install";
     state["config_source"]="encrypted_local";
+    state["targets_source"]="encrypted_local+optional_manual_file";
+    state["targets_file"]=std::string(nativeprofile::auth::kStateDirectory)+"/"+nativeprofile::kPackageBindingsFile;
     state["cache_ready"]=valid;
     state["cpu_backend"] = {{"available", backend_available},
         {"version", backend.version}, {"content_view", backend.content_view}};

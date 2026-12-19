@@ -163,6 +163,31 @@ esac'''}
         calls.write_text('')
         reinstall()
         assert not calls.read_text()
+        # A manual supplement survives reinstall without causing application-enhancement restoration.
+        manual = work / 'state/packages.conf'
+        manual.parent.mkdir()
+        text = 'com.example.extra=local_kirin_9030s\n'
+        manual.write_text(text)
+        (manual.parent / 'overrides.enc').write_text('old installation')
+        (manual.parent / '.old-install').touch()
+        reinstall()
+        assert manual.read_text() == text and list(manual.parent.iterdir()) == [manual]
+        assert not calls.read_text()
+        manual.write_text('')
+        reinstall()
+        assert manual.exists() and not manual.read_bytes()
+        setting.write_text('true')
+        run('pause', 'false')
+        (work / 'failed').touch()
+        reinstall()
+        assert marker.exists() and manual.exists()
+        (work / 'failed').unlink()
+        reinstall()
+        assert setting.read_text().strip() == 'true' and not marker.exists() and manual.exists()
+        manual.unlink()
+        calls.write_text('')
+        reinstall()
+        assert not manual.parent.exists() and not calls.read_text()
         print('PASS COSA scope, catalog, user precedence, original on/off, errors, disable, uninstall and reinstall')
 
 

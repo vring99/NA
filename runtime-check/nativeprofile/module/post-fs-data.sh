@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Optional SUSFS backend belongs to this Na module and is selected anew on every boot.
+# Start only the required NA backends; existing external SUSFS is never loaded or modified here.
 MODDIR=${0%/*}
 [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] || exit 0
 [ "${KSU:-}" = true ] && [ "$(uname -m)" = aarch64 ] && [ "$(id -u)" = 0 ] || exit 0
@@ -110,62 +110,6 @@ if [ "$NP_NEED_CPU" = 1 ]; then
 else
   echo cpu_provider_skipped
 fi
-NP_LKM="$MODDIR"
-
-# SUSFS serves only the CPU compatibility transport; never load or alter it for model properties alone.
-[ "$NP_NEED_CPU" = 1 ] || { echo susfs_skipped_cpu_disabled_or_unused; exit 0; }
-"$NP_ID_STATUS" --cpu-content-view && { echo susfs_skipped_original_inode_view; exit 0; }
-
-# A loaded installation backend is identified through its authenticated ioctl, including ioctl-only builds.
-if [ -d "/sys/module/$NP_MODULE_SUSFS" ] && "$NP_ID_STATUS" --install-control; then
-  echo existing_installation_susfs
-  exit 0
-fi
-
-# Verify exactly one fixed relative artifact from the program-signed SHA256 list.
-np_lkm_verify() (
-  cd "$MODDIR" || exit 1
-  NP_RECORD=$(awk -v name="$1" '$2 == name { print; count++ } END { if (count != 1) exit 1 }' ko/SHA256SUMS) || exit 1
-  printf '%s\n' "$NP_RECORD" | sha256sum -c - >/dev/null 2>&1
-)
-
-np_lkm_verify bin/susfs_probe || { echo integrity_failed; np_diagnostics_failure susfs probe_hash_failed; exit 0; }
-"$NP_LKM/bin/susfs_probe"
-NP_RESULT=$?
-case "$NP_RESULT" in
-  0) echo existing_susfs; exit 0 ;;
-  10) ;;
-  *) echo "probe_inconclusive=$NP_RESULT"; np_diagnostics_failure susfs "probe_exit=$NP_RESULT"; exit 0 ;;
-esac
-
-# Use the same kernel-series selection as installation and the CPU/file-view backends.
-NP_KERNEL=$(cat /proc/sys/kernel/osrelease) || { echo kernel_unavailable; np_diagnostics_failure susfs kernel_unavailable; exit 0; }
-NP_INFO=$(np_kernel_kmi) || { echo kernel_unavailable; np_diagnostics_failure susfs kernel_unavailable; exit 0; }
-NP_KMI=${NP_INFO%% *}
-[ -n "$NP_KMI" ] || { echo "unsupported_kmi=$NP_KERNEL"; np_diagnostics_failure susfs unsupported_kmi; exit 0; }
-NP_KO="ko/susfs_guard_lkm-$NP_KMI.ko"
-# Prefer a shipped generation-specific image; the upstream loader's generic failure code is not an ABI retry signal.
-for NP_CANDIDATE in $(np_backend_candidates "$MODDIR/ko" susfs_guard_lkm "$NP_KMI" "${NP_INFO#* }"); do
-  NP_KO=${NP_CANDIDATE#"$MODDIR/"}
-  break
-done
-np_lkm_verify bin/susfs_insmod && np_lkm_verify "$NP_KO" || { echo integrity_failed; np_diagnostics_failure susfs artifact_hash_failed; exit 0; }
-echo "selected_kmi=$NP_KMI"
-"$NP_LKM/bin/susfs_insmod" --module-name "$NP_MODULE_SUSFS" "$MODDIR/$NP_KO" "control_name=$NP_DEVICE_SUSFS"
-NP_RESULT=$?
-[ "$NP_RESULT" = 0 ] || { echo "load_failed=$NP_RESULT"; np_diagnostics_failure susfs "load_exit=$NP_RESULT"; exit 0; }
-# Require the public SUSFS query ABI as well as the installation control used by CPU workers.
-"$NP_LKM/bin/susfs_probe" || { echo post_load_probe_failed; np_diagnostics_failure susfs post_load_probe_failed; exit 0; }
-# Android creates misc nodes asynchronously; require a bounded management receipt.
-NP_CTL_TRIES=0
-while ! "$NP_ID_STATUS" --install-control; do
-  NP_CTL_TRIES=$((NP_CTL_TRIES + 1))
-  [ "$NP_CTL_TRIES" -lt 20 ] || {
-    echo scoped_control_unavailable
-    np_diagnostics_failure susfs scoped_control_unavailable
-    exit 0
-  }
-  sleep 0.1
-done
-echo loaded
+# The compatibility client may use a backend already supplied by the device.
+echo susfs_integration=external_only
 exit 0

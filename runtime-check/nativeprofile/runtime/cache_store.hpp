@@ -81,8 +81,33 @@ inline bool load_server_payload(const auth::Binding &binding, Json &payload, std
     return decode_install(source, binding.device_hash, auth::public_key(), master, payload, error);
 }
 
-/** Layer authenticated local edits over the signed original without tying readability to the running build. */
-inline bool load_payload(const auth::Binding &binding, const std::string &key, Json &payload, std::string &error) {
+/** Read optional root-owned private supplementary rules without creating or modifying their file. */
+inline bool read_package_bindings(const Json &profiles, Json &targets) {
+    targets = Json::array();
+    const auto path = std::string(auth::kStateDirectory) + "/" + kPackageBindingsFile;
+    struct stat info{};
+    if (lstat(path.c_str(), &info)) return errno == ENOENT;
+    if (!S_ISREG(info.st_mode) || info.st_uid != 0 || (info.st_mode & 0077) ||
+        info.st_size < 0 || static_cast<uint64_t>(info.st_size) > kPackageBindingsLimit) {
+        return false;
+    }
+    const auto text = auth::read_regular(path, kPackageBindingsLimit);
+    return !(text.empty() && info.st_size > 0) && parse_package_bindings(text, profiles, targets);
+}
+
+/** Overlay valid supplementary profiles; missing, invalid or oversized supplements never disable built-in rules. */
+inline bool apply_package_bindings(Json &payload, std::string &error) {
+    error.clear();
+    Json manual;
+    if (!read_package_bindings(payload["config"]["profiles"], manual) || manual.empty()) return true;
+    auto original = payload["config"]["targets"];
+    if (!merge_package_bindings(payload["config"], manual) || !valid_payload(payload))
+        payload["config"]["targets"] = std::move(original);
+    return true;
+}
+
+/** Read the authenticated built-in settings without folding supplementary file rules into storage. */
+inline bool load_stored_payload(const auth::Binding &binding, const std::string &key, Json &payload, std::string &error) {
     std::string source;
     if (!load_server_payload(binding, payload, source, error)) return false;
     const auto path = std::string(auth::kStateDirectory) + "/overrides.enc";
@@ -103,6 +128,11 @@ inline bool load_payload(const auth::Binding &binding, const std::string &key, J
     error.clear(); return true;
 }
 
+/** Authenticate built-in settings and then add valid optional manual rules for the returned snapshot only. */
+inline bool load_payload(const auth::Binding &binding, const std::string &key, Json &payload, std::string &error) {
+    return load_stored_payload(binding, key, payload, error) && apply_package_bindings(payload, error);
+}
+
 /** Commit NPO3 edits using the random local key, dynamic device binding and signed original. */
 inline bool store_payload(const auth::Binding &binding, const std::string &key, const Json &payload, std::string &error) {
     error = "cache_write_failed";
@@ -120,7 +150,7 @@ inline bool store_payload(const auth::Binding &binding, const std::string &key, 
 /** During explicit upgrade, recover NPO2 using only the installed package's signed build identity. */
 inline bool migrate_local_install(const auth::Binding &binding, const std::string &key, std::string &error) {
     Json payload;
-    if (load_payload(binding,key,payload,error)) return true;
+    if (load_stored_payload(binding,key,payload,error)) return true;
     const auto record = auth::read_regular(std::string(auth::kStateDirectory) + "/overrides.enc",kLocalRecordLimit);
     if (record.compare(0,4,"NPO2")) return false;
     Json previous;
@@ -131,7 +161,7 @@ inline bool migrate_local_install(const auth::Binding &binding, const std::strin
         !auth::string_claim(previous,"module","native_profile") || !previous.contains("build") ||
         !previous["build"].is_string() || !local_build(previous["build"].get<std::string>())) return false;
     auth::Binding origin = binding; origin.build = previous["build"].get<std::string>();
-    if (origin.build == binding.build || !load_payload(origin,key,payload,error)) return false;
+    if (origin.build == binding.build || !load_stored_payload(origin,key,payload,error)) return false;
     return store_payload(binding,key,payload,error);
 }
 

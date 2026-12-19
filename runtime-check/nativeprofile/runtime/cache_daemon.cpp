@@ -125,7 +125,7 @@ int defaults(const std::string &module, bool model_enabled, bool cpu_enabled) {
     return store_payload(binding, key, payload, error) ? 0 : 3;
 }
 
-/** Serve root-only IPC with fresh authentication; reuse decoded data only after exact locked-state checks. */
+/** Serve authenticated settings; optional manual overrides affect snapshots without being persisted into built-ins. */
 int run(const std::string &module, bool for_config) {
     if (geteuid() != 0 || access((module + "/remove").c_str(), F_OK) == 0) return 3;
     (void)apply_startup_worker_affinity();
@@ -163,7 +163,7 @@ int run(const std::string &module, bool for_config) {
             if (accepted && request.contains("transaction") && !request["transaction"].is_boolean()) {
                 accepted = false; error = "invalid_request";
             }
-            if (accepted && transaction) {
+            if (accepted && (transaction || op == "save")) {
                 // The state sampled before and after decryption belongs to this locked request only.
                 accepted = initialization::capture_state(auth::kStateDirectory, state_before) &&
                     auth::load_binding(auth::collect_identity(), binding, key, error);
@@ -190,13 +190,25 @@ int run(const std::string &module, bool for_config) {
             if (accepted && op == "save") {
                 if (!request.contains("revision") || !request["revision"].is_string() || request["revision"] != auth::sha256(payload.dump())) {
                     accepted = false; error = "conflict";
-                } else if (!request.contains("config")) { accepted = false; error = "invalid_config"; }
+                } else if (!request.contains("config") || !request["config"].is_object()) { accepted = false; error = "invalid_config"; }
                 else {
                     payload["config"] = request["config"];
-                    if (valid_document(payload["config"]))
+                    if (valid_document(payload["config"])) {
                         set_feature_choices(payload["config"], model_requested(payload["config"]),
                             payload["config"].value("cpu_enabled", true));
-                    accepted = store_payload(binding, key, payload, error);
+                        Json stored, manual;
+                        accepted = load_stored_payload(binding, key, stored, error);
+                        if (accepted && read_package_bindings(stored["config"]["profiles"], manual)) {
+                            auto effective = stored;
+                            if (merge_package_bindings(effective["config"], manual) && valid_payload(effective))
+                                strip_package_binding_overlays(payload["config"], stored["config"], manual);
+                        }
+                    }
+                    if (accepted && (!initialization::capture_state(auth::kStateDirectory, state_after) || state_after != state_before)) {
+                        accepted = false; error = "conflict";
+                    }
+                    if (accepted) accepted = store_payload(binding, key, payload, error);
+                    if (accepted) accepted = apply_package_bindings(payload, error);
                 }
             } else if (accepted && op != "get") { accepted = false; error = "invalid_request"; }
             if (accepted) {

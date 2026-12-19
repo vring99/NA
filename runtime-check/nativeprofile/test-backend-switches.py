@@ -50,8 +50,9 @@ esac
                 stream.write(f'{hashlib.sha256(data).hexdigest()}  {relative}\n')
         return helper
 
+    # Required NA backends must remain functional without running bundled SUSFS tools.
     def test_feature_combinations_use_only_required_loaders(self):
-        """CPU off must skip both its provider and SUSFS; properties alone retain only file-view."""
+        """CPU controls its provider while SUSFS remains outside every automatic boot combination."""
         for cpu, view in [(0, 0), (0, 1), (1, 1)]:
             with self.subTest(cpu=cpu, view=view), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
@@ -61,7 +62,9 @@ esac
                 events = (root / 'events').read_text()
                 self.assertEqual('na_file_view-' in events, bool(view), events)
                 self.assertEqual('na_cpu_provider-' in events, bool(cpu), events)
-                self.assertEqual((root / 'loaded').exists(), bool(cpu), events)
+                self.assertFalse((root / 'loaded').exists(), events)
+                self.assertNotIn('probe', events)
+                self.assertNotIn('insmod', events)
                 self.assertNotIn('na_namespace_verifier-', events, 'file-view verifier must be reused')
                 self.assertEqual('guard:' in events, bool(cpu), 'CPU off must not patch CPU policy')
 
