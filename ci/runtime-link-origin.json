@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master",
-  "owningHead": "b6999b259afbfb33c6ae2d981d3c0ad688ebb59f",
+  "owningHead": "4881bbbb58455a61fc3bf869dba5fa609aba3f84",
   "uncommittedCandidate": true,
-  "scope": "NA 0.6.24 release: optional manual package rules with file priority; external-only SUSFS output; existing CPU and SYS behavior retained",
+  "scope": "NA 0.6.25 release metadata paired with CPU directory 6.6 native VFS compatibility; runtime business logic unchanged",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.24-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.24",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.25-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.25",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "174"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "175"
   },
   "files": [
     {
@@ -403,7 +403,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "2e640f925e0f3b5f4140f1fdb74eedc3779ad05dd49fa904f0a5468c8497a529"
+      "sha256": "83a43d10d37fc7863d76af40eb3dcd9aa341dda6f673ad7789ef4daadea793fa"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -1315,7 +1315,7 @@
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
       "bytes": 26285,
-      "sha256": "8fd19b6f2a0707b30bc38b7d6de9a96f8bc08ad6a8b71d77a5a5ce5ab52b85e0"
+      "sha256": "c0fe336a81b70c9e98176b9ee696b1c60a541b26c0a7b484284ad603458ddd93"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
