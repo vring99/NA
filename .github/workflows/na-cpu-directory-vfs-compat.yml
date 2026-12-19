@@ -1,5 +1,5 @@
 name: CPU directory native VFS compatibility
-run-name: CPU directory VFS compatibility seven KMI builds
+run-name: CPU directory VFS compatibility android14-6.1 only
 on:
   workflow_dispatch:
 permissions:
@@ -14,7 +14,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: na-builds/vfs-compat/20261219-c8b4f7a2/kernel
+        working-directory: na-builds/vfs-compat/20261219-df66352d/kernel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,7 +36,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: NA-vfs-compat-host-${{ github.run_number }}
-          path: na-builds/vfs-compat/20261219-c8b4f7a2/kernel/artifacts/
+          path: na-builds/vfs-compat/20261219-df66352d/kernel/artifacts/
           retention-days: 14
           if-no-files-found: error
   directory:
@@ -45,16 +45,16 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 1
       matrix:
-        include: [{"kmi": "android12-5.10", "image": "ghcr.io/ylarod/ddk-min@sha256:272ada1e61c525116032246df2a790d1ccec1804b7a9e0b09203c5e650dcb78e"}, {"kmi": "android13-5.15", "image": "ghcr.io/ylarod/ddk-min@sha256:9e68cd9fcab748584755d31ba88ef134efc938dbde17f258c2652315f6cd81cd"}, {"kmi": "android14-6.1", "image": "ghcr.io/ylarod/ddk-min@sha256:1dd6ac340b627a90a4031d6d0df6b129d8cc949b139fb56032c898f023d3d5d3"}, {"kmi": "android15-6.6", "image": "ghcr.io/ylarod/ddk-min@sha256:51159bc935c75a282fc65bc87e02f16bd098d1cdf55dc558c4fdd0fcf7a132e2"}, {"kmi": "android16-6.12", "image": "ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee"}, {"kmi": "android16-6.12-6", "image": "ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee"}, {"kmi": "android17-6.18", "image": "ghcr.io/ylarod/ddk-min@sha256:fb8b66200bf402cf65a751060fc1aa29524b9fa8840feef16c7b196a4f3f0e6e"}]
+        include: [{"kmi": "android14-6.1", "image": "ghcr.io/ylarod/ddk-min@sha256:1dd6ac340b627a90a4031d6d0df6b129d8cc949b139fb56032c898f023d3d5d3"}]
     env:
       NA_DIRECTORY_KMI: ${{ matrix.kmi }}
       NA_DIRECTORY_IMAGE: ${{ matrix.image }}
     defaults:
       run:
         shell: bash
-        working-directory: na-builds/vfs-compat/20261219-c8b4f7a2/kernel
+        working-directory: na-builds/vfs-compat/20261219-df66352d/kernel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -72,19 +72,19 @@ jobs:
       - name: Compile CPU directory module
         run: |
           mkdir -p "$RUNNER_TEMP/na-universal/$NA_DIRECTORY_KMI"
-          docker run --rm --user 0 --entrypoint /bin/sh             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace"             --mount "type=bind,source=$RUNNER_TEMP/na-universal/$NA_DIRECTORY_KMI,target=/kernel-env"             --env NA_DIRECTORY_SOURCE=/workspace/na-builds/vfs-compat/20261219-c8b4f7a2/kernel             --env NA_DIRECTORY_KMI="$NA_DIRECTORY_KMI" --env NA_DIRECTORY_ENV=/kernel-env             "$NA_DIRECTORY_IMAGE" /workspace/na-builds/vfs-compat/20261219-c8b4f7a2/kernel/cpu-directory/cloud/build-current.sh
+          docker run --rm --user 0 --entrypoint /bin/sh             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace"             --mount "type=bind,source=$RUNNER_TEMP/na-universal/$NA_DIRECTORY_KMI,target=/kernel-env"             --env NA_DIRECTORY_SOURCE=/workspace/na-builds/vfs-compat/20261219-df66352d/kernel             --env NA_DIRECTORY_KMI="$NA_DIRECTORY_KMI" --env NA_DIRECTORY_ENV=/kernel-env             "$NA_DIRECTORY_IMAGE" /workspace/na-builds/vfs-compat/20261219-df66352d/kernel/cpu-directory/cloud/build-current.sh
           sudo chown -R "$(id -u):$(id -g)" artifacts
       - name: Verify raw ELF CRC CFI and rejection controls
         run: |
           python3 cpu-directory/cloud/verify-kernel.py --kmi "$NA_DIRECTORY_KMI" --artifacts "artifacts/$NA_DIRECTORY_KMI/cpu-directory"
           python3 cpu-directory/cloud/test-kernel-verifier.py --kmi "$NA_DIRECTORY_KMI" --artifacts "artifacts/$NA_DIRECTORY_KMI/cpu-directory"
-          python3 -c 'import os,sys;sys.path.insert(0,".");from pathlib import Path;from cpu_artifacts import elf_sections,version_records;kmi=os.environ["NA_DIRECTORY_KMI"];p=Path("artifacts")/kmi/"cpu-directory/na_cpu_directory_model.ko";imports=version_records(elf_sections(p.read_bytes())[1]);assert kmi!="android15-6.6" or not ({"file_open_root","inode_permission","vfs_get_link"}&set(imports)),"unavailable 6.6 VFS imports retained"'
+          python3 -c 'import os,sys;sys.path.insert(0,".");from pathlib import Path;from cpu_artifacts import elf_sections,version_records;kmi=os.environ["NA_DIRECTORY_KMI"];p=Path("artifacts")/kmi/"cpu-directory/na_cpu_directory_model.ko";imports=version_records(elf_sections(p.read_bytes())[1]);assert kmi!="android14-6.1" or not ({"file_open_root","inode_permission","vfs_get_link","dentry_open","vfs_getattr","vfs_iter_read"}&set(imports)),"unavailable 6.1 VFS imports retained"'
           sha256sum -c source-inputs.sha256 > "artifacts/$NA_DIRECTORY_KMI/source-after.txt"
       - name: Retain raw modules and build evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: NA-cpureg-${{ matrix.kmi }}-${{ github.run_number }}
-          path: na-builds/vfs-compat/20261219-c8b4f7a2/kernel/artifacts/
+          path: na-builds/vfs-compat/20261219-df66352d/kernel/artifacts/
           retention-days: 14
           if-no-files-found: error

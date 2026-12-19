@@ -1,0 +1,41 @@
+{
+  "project": "root-hide-manger",
+  "branch": "master",
+  "owner_head": "11f1d67c4ea2e266992608f6a1c98213f1387378",
+  "scope": "CPU directory 6.1 native VFS compatibility for six unavailable exports; current uncommitted source; unchanged other-family calls",
+  "module": "na_cpu_directory_model",
+  "module_version": "0.0.2",
+  "families": [
+    "android14-6.1"
+  ],
+  "kernel_loaded": false,
+  "files": {
+    "cpu-directory/model.h": "1606ff19de54ea0c2c941ed008a4d6a9f120233af0ad7d5f55327efd391e47fe",
+    "cpu-directory/model.c": "1fa46a6ecdadc83fcd708a09bf67d0347ce0c0967e2ebd3d83f052a9d956ccfc",
+    "cpu-directory/transaction.h": "57e592e0b73759cd0ea10376c9fe163dc70be8933751260f29cb3dd0c469ec0b",
+    "cpu-directory/transaction.c": "7a65c2ac6949da2b7f6543e9ac7b41bb162a90ab93e94df1d99ccedaee8e85d4",
+    "cpu-directory/model-protocol.h": "8fba3ce3bbfe0fdc10dc0dec014c9e6fdc9f865c3fa142243daaf103ba1c6192",
+    "cpu-directory/kernel/Makefile": "4cdae43924cc547df6c2b09730a5a37ab1d5eb8122029fea28aef43619819fe8",
+    "cpu-directory/kernel/control.c": "118cb25a1d924b51ed907d90b56fc5d8246027ed4d53f52004fd0568566c8ca6",
+    "cpu-directory/kernel/model-core.c": "b9a0c83be62aa03ce01ae15bab59a05d0a422114a2d76498791e2ae98a454a84",
+    "cpu-directory/kernel/transaction-core.c": "ba260117d6a8646ffc062c66b4ad17c71288f286b81bc4a2b180dc47f2cd79da",
+    "cpu-directory/kernel/filesystem.h": "374d4b85c154e4aaf0123c1c20680f0b4924b25011fecfb5800a32dedc719a87",
+    "cpu-directory/kernel/filesystem.c": "cb9a0addde0d6aa91c4a0f1470c761ad268516c5606d1738034bc464b80b3c77",
+    "cpu-directory/kernel/router.h": "653e26537a180e4435dd909120e43bd1cdc56bdbf8288885f9f2b08d3e9751e9",
+    "cpu-directory/kernel/router.c": "261f64f0fe07d248eee564482090a69cce8aad475885f0368102e31d5c966680",
+    "cpu_artifacts.py": "493e5982ede893ccffa219dd9d8f3392363960ca2e09dcdbb1c63369d80f83e0",
+    "cpu-provider/ddk-matrix.json": "ed8134c939e5e442ae1979d7d7145f22cec17d515db2b12691e7aca4d0b14e23",
+    "cpu-directory/cloud/prepare-kernel.py": "30cc4b933d2921708ef50650fdc2c2fb3f9e9569ce7675cee97d164241cc5bb0",
+    "cpu-directory/cloud/environments.json": "dfd965618d76c5c33f54d250b7b827d2f484dc4e710eff61ceaffc4783ba24e3",
+    "cpu-directory/cloud/verify-kernel.py": "43c1f1810a838802086682d2bc957cf64e7e25f09439afdc31f3434558c4b766",
+    "cpu-directory/cloud/test-kernel-verifier.py": "8f7bb67186c1b0731ec57af1e99f9024ce5222a0caff6da6baed4811e114a223",
+    "cpu-directory/cloud/vfs-compat-test.py": "87aade7be4491a7f93cb4671f32646fe700bc3299958ea980413c66ebd3c9885",
+    "cpu-directory/cloud/open-source-test.py": "1a1f2478036b870c44592dcba787c50248fd0ecc86f00815cebe051aa8ca5f1b",
+    "cpu-directory/cloud/getattr-source-test.py": "fd95defdf5a6ac3105922a8a43c6018a0d1331678b77bf8a2d43f77951a0c91a",
+    "cpu-directory/cloud/iterate-source-test.py": "97e68068013c4f3b2da577730d94e99da79d0d9c2b48a50b165befb996a6732c",
+    "abi/android14-6.1/kernel.config": "03c7ad0219bd1e1f6b44224f8eb6884c240fb77dcd5c71a9de09d84dce68510e",
+    "abi/android14-6.1/Module.symvers": "5e4c2c3a22a455afd5e4c6ca74e5270d64e25b7af115e779d40c5cf4bff105ee",
+    "abi/android14-6.1/modpost.c": "d133b1a312992badd704fc68681920de17050147ee43d8f098c8600121a58ef8",
+    "cpu-directory/cloud/build-current.sh": "296b8c0b41dd4c250c6dc0bbe8e831541b6de40480ddc4768ed6204ae1a662c1"
+  }
+}
