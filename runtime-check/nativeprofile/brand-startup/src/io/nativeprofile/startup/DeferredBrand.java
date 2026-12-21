@@ -18,6 +18,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Objects;
 
 /** Optional, process-local startup compatibility. All callbacks are Java-owned after the NA image unloads. */
 public final class DeferredBrand implements Application.ActivityLifecycleCallbacks, Runnable {
@@ -27,10 +28,16 @@ public final class DeferredBrand implements Application.ActivityLifecycleCallbac
     private static DeferredBrand active;
     private final Field brandField;
     private final Field manufacturerField;
+    private final Field attestationBrandField;
+    private final Field attestationManufacturerField;
     private final String originalBrand;
     private final String originalManufacturer;
+    private final String originalAttestationBrand;
+    private final String originalAttestationManufacturer;
     private final String targetBrand;
     private final String targetManufacturer;
+    private final String targetAttestationBrand;
+    private final String targetAttestationManufacturer;
     private final Method queryFromApp;
     private final Method childFromApp;
     private Handler handler;
@@ -41,27 +48,47 @@ public final class DeferredBrand implements Application.ActivityLifecycleCallbac
     private boolean pending = true;
     private boolean observedWindow;
 
-    /** Capture only the two existing fields; never create vendor fields or alter native property visibility. */
-    private DeferredBrand(String brand, String manufacturer) throws Exception {
+    /** Look up an optional existing field; only field absence is a compatible no-op. */
+    private static Field optionalField(String name) throws Exception {
+        try {
+            Field field = Build.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException absent) {
+            return null;
+        }
+    }
+
+    /** Capture the ordinary pair and any existing optional pair without changing native property visibility. */
+    private DeferredBrand(String brand, String manufacturer, String attestationBrand,
+                          String attestationManufacturer) throws Exception {
         brandField = Build.class.getDeclaredField("BRAND");
         manufacturerField = Build.class.getDeclaredField("MANUFACTURER");
         brandField.setAccessible(true);
         manufacturerField.setAccessible(true);
         originalBrand = (String) brandField.get(null);
         originalManufacturer = (String) manufacturerField.get(null);
+        attestationBrandField = optionalField("BRAND_FOR_ATTESTATION");
+        attestationManufacturerField = optionalField("MANUFACTURER_FOR_ATTESTATION");
+        originalAttestationBrand = attestationBrandField == null ? null : (String) attestationBrandField.get(null);
+        originalAttestationManufacturer = attestationManufacturerField == null ? null : (String) attestationManufacturerField.get(null);
         targetBrand = brand;
         targetManufacturer = manufacturer;
+        targetAttestationBrand = attestationBrand;
+        targetAttestationManufacturer = attestationManufacturer;
         queryFromApp = AccessibilityNodeInfo.class.getMethod("setQueryFromAppProcessEnabled", View.class, boolean.class);
         childFromApp = AccessibilityNodeInfo.class.getMethod("getChild", int.class, int.class);
         deadline = SystemClock.elapsedRealtime() + 15000;
     }
 
     /** Start only an explicitly selected main process. Failure leaves the normal immediate writer in control. */
-    public static synchronized boolean start(String process, String brand, String manufacturer) {
+    public static synchronized boolean start(String process, String brand, String manufacturer,
+                                             String attestationBrand, String attestationManufacturer) {
         if (active != null || !PACKAGE.equals(process) || brand == null || manufacturer == null ||
+            attestationBrand == null || attestationManufacturer == null ||
             (!"huawei".equalsIgnoreCase(brand) && !"huawei".equalsIgnoreCase(manufacturer))) return false;
         try {
-            DeferredBrand instance = new DeferredBrand(brand, manufacturer);
+            DeferredBrand instance = new DeferredBrand(brand, manufacturer, attestationBrand, attestationManufacturer);
             if (!instance.write(false, "armed_original")) return false;
             Thread bootstrap = new Thread(() -> instance.awaitMainLooper(), "np-brand-startup");
             bootstrap.setDaemon(true);
@@ -94,15 +121,21 @@ public final class DeferredBrand implements Application.ActivityLifecycleCallbac
         }
     }
 
-    /** Write and read back both real static fields inside this VM; report a failure instead of claiming restoration. */
+    /** Write and verify the ordinary and existing optional pairs together, preserving separate explicit targets. */
     private boolean write(boolean configured, String reason) {
         try {
             String brand = configured ? targetBrand : originalBrand;
             String manufacturer = configured ? targetManufacturer : originalManufacturer;
+            String attestationBrand = configured ? targetAttestationBrand : originalAttestationBrand;
+            String attestationManufacturer = configured ? targetAttestationManufacturer : originalAttestationManufacturer;
             brandField.set(null, brand);
             manufacturerField.set(null, manufacturer);
-            boolean verified = brand.equals(brandField.get(null)) &&
-                manufacturer.equals(manufacturerField.get(null));
+            if (attestationBrandField != null) attestationBrandField.set(null, attestationBrand);
+            if (attestationManufacturerField != null) attestationManufacturerField.set(null, attestationManufacturer);
+            boolean verified = Objects.equals(brand, brandField.get(null)) &&
+                Objects.equals(manufacturer, manufacturerField.get(null)) &&
+                (attestationBrandField == null || Objects.equals(attestationBrand, attestationBrandField.get(null))) &&
+                (attestationManufacturerField == null || Objects.equals(attestationManufacturer, attestationManufacturerField.get(null)));
             Log.i(TAG, "stage=" + (configured ? "configured" : "original") +
                 " reason=" + reason + " verified=" + verified +
                 " elapsed_ms=" + (SystemClock.elapsedRealtime() - startedAt) +
@@ -214,7 +247,7 @@ public final class DeferredBrand implements Application.ActivityLifecycleCallbac
         handler.postDelayed(this, 50);
     }
 
-    /** Start a new guard window before a recreated main activity reads the two fields again. */
+    /** Start a new guard window before a recreated main activity reads the paired identity fields again. */
     @Override public void onActivityPreCreated(Activity owner, Bundle state) {
         if (!ACTIVITY.equals(owner.getClass().getName())) return;
         current = new WeakReference<>(owner);

@@ -675,10 +675,15 @@ bool namespace_is_exclusive(ino_t namespace_inode, int requested_pid, const std:
     return exclusive;
 }
 
-/** Omit only derived absent aliases; explicit server properties remain requested for private insertion. */
+/** Keep optional identity nodes existence-only; other explicit properties retain their private-insertion behavior. */
 void omit_unavailable_version_aliases(nativeprofile::Profile &profile) {
     auto &properties = profile.properties;
     properties.erase(std::remove_if(properties.begin(), properties.end(), [&profile](const auto &property) {
+        if (nativeprofile::attestation_property(property.first)) {
+            if (__system_property_find(property.first.c_str())) return false;
+            profile.explicit_properties.erase(property.first);
+            return true;
+        }
         if (profile.explicit_properties.count(property.first)) return false;
         const bool alias = property.first == "ro.build.version.sdk_full" ||
             property.first == "ro.build.version.release_or_codename" ||

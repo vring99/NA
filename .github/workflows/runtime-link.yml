@@ -47,6 +47,14 @@ jobs:
             python3 runtime-check/nativeprofile/test-startup-property-contract.py 2>&1 | tee artifacts/startup-property-test.log
             python3 runtime-check/nativeprofile/test-namespace-content-view.py 2>&1 | tee artifacts/namespace-contract-test.log
           fi
+      - name: Check selected application Build identity strings
+        run: |
+          set -o pipefail
+          python3 runtime-check/nativeprofile/test-build-identity.py --compiler "$(command -v g++)" \
+            --output artifacts/build-identity 2>&1 | tee artifacts/build-identity.log
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I runtime-check/nativeprofile \
+            runtime-check/nativeprofile/profile_tests.cpp -o artifacts/profile-tests
+          artifacts/profile-tests 2>&1 | tee artifacts/profile-tests.log
       - name: Check default-off SYS with unchanged cpuinfo dependencies
         run: |
           set -o pipefail

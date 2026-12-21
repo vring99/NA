@@ -101,6 +101,13 @@ struct IdentityEnv {
 #include "build_identity.hpp"
 #endif
 
+std::set<std::string> visible_properties;
+/** Model native lookup without creating absent property records in the host fixture. */
+const char *__system_property_find(const char *key) {
+    return visible_properties.count(key) ? key : nullptr;
+}
+#include "build-optional-properties-under-test.inc"
+
 struct IdentityFixture {
     IdentityEnv *env_;
     nativeprofile::Profile profile_;
@@ -113,7 +120,8 @@ IdentityEnv oneplus_cache() {
     IdentityEnv env;
     const std::string build = "android/os/Build.", version = "android/os/Build$VERSION.";
     for (const char *name : {"MODEL", "BRAND", "MANUFACTURER", "DEVICE", "BOARD", "HARDWARE", "PRODUCT", "FINGERPRINT",
-                             "SOC_MANUFACTURER", "SOC_MODEL", "TYPE", "TAGS", "DISPLAY", "ID", "BOOTLOADER", "HOST", "USER", "ODM_SKU", "SKU", "CPU_ABI", "CPU_ABI2"})
+                             "SOC_MANUFACTURER", "SOC_MODEL", "TYPE", "TAGS", "DISPLAY", "ID", "BOOTLOADER", "HOST", "USER", "ODM_SKU", "SKU", "CPU_ABI", "CPU_ABI2",
+                             "MANUFACTURER_FOR_ATTESTATION", "BRAND_FOR_ATTESTATION", "DEVICE_FOR_ATTESTATION", "MODEL_FOR_ATTESTATION", "PRODUCT_FOR_ATTESTATION"})
         env.fields.emplace(build + name, Field{"Ljava/lang/String;", "oneplus", 0, {}});
     env.fields.at(build + "HOST").text = "kvm-slave-build-s-system-14711625";
     env.fields.at(build + "USER").text = "root";
@@ -249,6 +257,77 @@ int main() {
             startup_env.fields.at(prefix + "MANUFACTURER").text == "HUAWEI" &&
             !startup_env.pending && startup_env.references == 0,
             "disabled or failed deferral retains the normal immediate writer", failures);
+    }
+    {
+        auto document = nlohmann::ordered_json::parse(R"({"schema":1,"enabled":true,"profiles":{"test":{"device":{"MODEL":"model","BRAND":"brand","MANUFACTURER":"maker","DEVICE":"device","PRODUCT":"product"}}},"targets":[{"package":"dev.identity.test","profile":"test"}]})");
+        auto selected = nativeprofile::select_profile_document(document, "dev.identity.test", 0);
+        auto rejected_env = oneplus_cache();
+        IdentityFixture rejected{&rejected_env, selected};
+        rejected.apply(false);
+        identity_check(rejected_env.fields.at(prefix + "MODEL").text == "oneplus" &&
+            rejected_env.fields.at(prefix + "MODEL_FOR_ATTESTATION").text == "oneplus" &&
+            !rejected_env.pending && rejected_env.references == 0,
+            "a rejected property transaction never publishes the selected ordinary or optional Java identity", failures);
+        auto aligned_env = oneplus_cache();
+        IdentityFixture aligned{&aligned_env, selected};
+        aligned.apply();
+        const std::pair<const char *, const char *> values[] = {
+            {"MANUFACTURER", "maker"}, {"BRAND", "brand"}, {"DEVICE", "device"}, {"MODEL", "model"}, {"PRODUCT", "product"}
+        };
+        for (const auto &value : values)
+            identity_check(aligned_env.fields.at(prefix + value.first).text == value.second &&
+                aligned_env.fields.at(prefix + value.first + "_FOR_ATTESTATION").text == value.second,
+                "ordinary and optional Build strings inherit the same selected identity", failures);
+        document["profiles"]["test"]["properties"] = {
+            {"ro.product.model_for_attestation", "explicit-model"}, {"ro.product.brand_for_attestation", ""}
+        };
+        aligned.profile_ = nativeprofile::select_profile_document(document, "dev.identity.test", 0);
+        aligned.apply();
+        identity_check(aligned_env.fields.at(prefix + "MODEL_FOR_ATTESTATION").text == "explicit-model" &&
+            aligned_env.fields.at(prefix + "MODEL").text == "model" &&
+            aligned_env.fields.at(prefix + "BRAND_FOR_ATTESTATION").text == "brand",
+            "explicit optional values win and empty optional properties fall back to the ordinary identity", failures);
+        const auto java_before = aligned.profile_.java_attestation;
+        visible_properties = {"ro.product.model_for_attestation"};
+        omit_unavailable_version_aliases(aligned.profile_);
+        bool only_existing = true;
+        for (const auto &property : aligned.profile_.properties)
+            if (nativeprofile::attestation_property(property.first) && !visible_properties.count(property.first)) only_existing = false;
+        aligned.apply();
+        identity_check(only_existing && aligned.profile_.java_attestation == java_before &&
+            !aligned.profile_.explicit_properties.count("ro.product.brand_for_attestation") &&
+            aligned_env.fields.at(prefix + "MANUFACTURER_FOR_ATTESTATION").text == "maker" &&
+            aligned_env.fields.at(prefix + "MODEL_FOR_ATTESTATION").text == "explicit-model",
+            "absent optional nodes are removed before native transactions without losing Java targets or explicit values", failures);
+        document["profiles"]["test"] = {{"properties", {{"ro.product.model_for_attestation", "java-only-model"}}}};
+        auto java_only_env = oneplus_cache();
+        IdentityFixture java_only{&java_only_env, nativeprofile::select_profile_document(document, "dev.identity.test", 0)};
+        visible_properties.clear();
+        omit_unavailable_version_aliases(java_only.profile_);
+        java_only.apply();
+        identity_check(java_only.profile_.properties.empty() && !java_only.profile_.java_attestation.empty() &&
+            java_only_env.fields.at(prefix + "MODEL_FOR_ATTESTATION").text == "java-only-model" &&
+            !java_only_env.pending && java_only_env.references == 0,
+            "an explicit Java target survives even when no matching native property exists", failures);
+        auto old_env = oneplus_cache();
+        for (const auto &value : values) old_env.fields.erase(prefix + value.first + "_FOR_ATTESTATION");
+        const auto optional = nativeprofile::build_identity::apply(&old_env, selected);
+        identity_check(optional.unavailable == 5 && optional.failed == 0 && !old_env.pending && old_env.references == 0,
+            "older Android skips five absent fields without JNI errors or failed writes", failures);
+        auto deferred_env = oneplus_cache();
+        IdentityFixture deferred{&deferred_env, selected};
+        deferred.brand_deferred_ = true;
+        deferred.apply();
+        identity_check(deferred_env.fields.at(prefix + "BRAND_FOR_ATTESTATION").text == "oneplus" &&
+            deferred_env.fields.at(prefix + "MANUFACTURER_FOR_ATTESTATION").text == "oneplus" &&
+            deferred_env.fields.at(prefix + "MODEL_FOR_ATTESTATION").text == "model",
+            "armed brand deferral includes its optional pair but not the other three fields", failures);
+        deferred.brand_deferred_ = false;
+        deferred.apply();
+        identity_check(deferred_env.fields.at(prefix + "BRAND_FOR_ATTESTATION").text == "brand" &&
+            deferred_env.fields.at(prefix + "MANUFACTURER_FOR_ATTESTATION").text == "maker" &&
+            !deferred_env.pending && deferred_env.references == 0,
+            "disabled or failed brand deferral writes both optional fields immediately", failures);
     }
     printf("build identity failures=%d\n", failures);
     return failures ? 1 : 0;

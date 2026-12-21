@@ -26,6 +26,9 @@ int local_profile_checks(const char *catalog_path) {
     const auto &scheme = doc.at("profiles").at(key);
     if (!scheme.value("follow_device", false) || !scheme.value("cpu_enabled", false) ||
         scheme.at("cpu") != "kirin_9030s" || !catalog.at("cpu").contains("kirin_9030s")) return 1;
+    const bool has_directory_data = scheme.contains("cpu_sysfs") && !scheme["cpu_sysfs"].empty();
+    // This fixture checks CPU-only behavior; the current catalog separately opts into SYS by default.
+    doc["sys_enabled"] = false;
     doc["targets"] = {{{"profile", key}, {"package", "dev.demo.app"}}};
     const auto original = doc;
     int errors = 0;
@@ -46,7 +49,7 @@ int local_profile_checks(const char *catalog_path) {
         !resolve_omk_version(doc, version, error) || version != "auto" ||
         !nativeprofile::version_sync::resolve_rs_versions(doc, rules, error) || !rules.empty() ||
         nativeprofile::cosa::needs_pause(doc, 0) || !nativeprofile::backend_plan(doc, plan) ||
-        !plan.cpu || plan.cpu_directory || doc != original) ++errors;
+        !plan.cpu || plan.cpu_directory != has_directory_data || doc != original) ++errors;
     for (int mode = 0; mode < 7; ++mode) {
         auto off = doc;
         if (mode == 0) off["enabled"] = false;
@@ -55,7 +58,11 @@ int local_profile_checks(const char *catalog_path) {
         if (mode == 3) off["targets"][0]["cpu"] = false;
         if (mode == 4) off["model_enabled"] = false;
         if (mode == 5) off["targets"][0]["enabled"] = false;
-        if (mode == 6) off["profiles"][key]["cpu"] = "";
+        if (mode == 6) {
+            off["profiles"][key]["cpu"] = "";
+            off["profiles"][key].erase("cpu_sysfs");
+            off["profiles"][key].erase("cpu_sysfs_absent_paths");
+        }
         if (nativeprofile::select_profile_document(off, "dev.demo.app", 0).matched ||
             !nativeprofile::backend_plan(off, plan) || plan.cpu || plan.file_view || plan.cpu_directory) ++errors;
     }

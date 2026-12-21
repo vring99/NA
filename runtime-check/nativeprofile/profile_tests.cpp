@@ -240,10 +240,40 @@ int canonical_properties() {
     return errors;
 }
 
-/** Verify package/user boundaries, both profile formats, Android versions, CPU toggles, and malformed input. */
+/** Resolve all five optional identity properties after literal overrides without changing CPU-only profiles. */
+int build_attestation_alignment() {
+    auto document = nlohmann::ordered_json::parse(R"({"schema":1,"enabled":true,"profiles":{"owner":{"device":{"MODEL":"target-model","BRAND":"target-brand","MANUFACTURER":"target-maker","DEVICE":"target-device","PRODUCT":"target-product"}}},"targets":[{"package":"dev.demo.app","profile":"owner"}]})");
+    int errors = 0;
+    const std::pair<const char *, const char *> expected[] = {
+        {"ro.product.model_for_attestation", "target-model"},
+        {"ro.product.brand_for_attestation", "target-brand"},
+        {"ro.product.manufacturer_for_attestation", "target-maker"},
+        {"ro.product.device_for_attestation", "target-device"},
+        {"ro.product.name_for_attestation", "target-product"}
+    };
+    auto profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0);
+    if (!profile.matched || profile.java_attestation.size() != 5 || !profile.java_build.empty()) ++errors;
+    for (const auto &entry : expected) errors += expect_property(profile, entry.first, entry.second);
+    document["profiles"]["owner"]["properties"] = {
+        {"ro.product.manufacturer", "literal-maker"}, {"ro.product.model_for_attestation", "explicit-model"},
+        {"ro.product.brand_for_attestation", ""}
+    };
+    profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0);
+    errors += expect_property(profile, "ro.product.manufacturer_for_attestation", "literal-maker");
+    errors += expect_property(profile, "ro.product.model_for_attestation", "explicit-model");
+    errors += expect_property(profile, "ro.product.brand_for_attestation", "");
+    if (nativeprofile::select_profile_document(document, "dev.other.app", 0).matched) ++errors;
+    document["profiles"]["owner"] = {{"follow_device", true}, {"cpu", "kirin_9030s"}};
+    profile = nativeprofile::select_profile_document(document, "dev.demo.app", 0);
+    if (!profile.matched || !profile.properties.empty() || !profile.java_build.empty() || !profile.java_attestation.empty() ||
+        profile.cpu_file != "kirin_9030s") ++errors;
+    return errors;
+}
+
+/** Run selector boundary and identity regressions against production profile parsing. */
 int main() {
     const std::string text = R"({"schema":1,"enabled":true,"profiles":{"owner":{"device":{"MODEL":"A","FINGERPRINT":"HUAWEI/a/a:15/id/1:user/release-keys"},"cpu":"kirin_9030s"},"clone":{"device":{"MODEL":"B"}}},"targets":[{"package":"dev.demo.app","profile":"owner","user":"all"},{"package":"dev.demo.app","profile":"clone","user":10}]})";
-    int errors = independent_android_version(text) + fingerprint_system_version(text) + android_sdk_alignment(text) + partition_property_mapping(text) + system_ext_mapping(text) + canonical_properties();
+    int errors = independent_android_version(text) + fingerprint_system_version(text) + android_sdk_alignment(text) + partition_property_mapping(text) + system_ext_mapping(text) + canonical_properties() + build_attestation_alignment();
     auto owner = nativeprofile::select_profile(text, "dev.demo.app:worker", 0);
     auto clone = nativeprofile::select_profile(text, "dev.demo.app:worker", 10);
     if (!owner.matched || owner.key != "owner" || owner.cpu_file != "kirin_9030s") ++errors;

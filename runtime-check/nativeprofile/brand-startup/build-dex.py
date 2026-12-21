@@ -26,12 +26,13 @@ def main():
     parser.add_argument("--android", type=Path,
                         default=Path("E:/project-php/root-hide-manger/moudule-lib/nativeprofile/build/toolchains/android-platform-35/android.jar"))
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--d8", type=Path, help="Use an existing D8/R8 jar without copying the SDK into the workspace")
     args = parser.parse_args()
     executable = ".exe" if os.name == "nt" else ""
     root = Path(__file__).resolve().parent
     source = root / "src/io/nativeprofile/startup/DeferredBrand.java"
     destination = args.output or root.parent / "runtime/deferred-brand-dex.hpp"
-    tools = args.sdk / "build-tools/36.0.0/lib/d8.jar"
+    tools = args.d8 or args.sdk / "build-tools/36.0.0/lib/d8.jar"
     with tempfile.TemporaryDirectory(prefix="na-brand-dex-") as temporary:
         temporary = Path(temporary)
         classes, dex = temporary / "classes", temporary / "dex"

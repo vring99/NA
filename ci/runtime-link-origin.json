@@ -1,18 +1,18 @@
 {
   "owningProject": "root-hide-manger/moudule-lib/nativeprofile",
   "owningBranch": "master",
-  "owningHead": "11f1d67c4ea2e266992608f6a1c98213f1387378",
+  "owningHead": "ebb29839a21284a6ed7833558fbe70f5762c167f",
   "uncommittedCandidate": true,
-  "scope": "NA 0.6.26 release metadata paired with CPU directory 6.1 native VFS compatibility; runtime business logic unchanged",
+  "scope": "NA 0.6.27 app-local Build optional identity alignment and deferred brand consistency; all kernel modules unchanged",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.26-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.26",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.27-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.27",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "176"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "177"
   },
   "files": [
     {
@@ -90,14 +90,20 @@
     {
       "path": "runtime-check/nativeprofile/brand-startup/build-dex.py",
       "origin": "brand-startup/build-dex.py",
-      "bytes": 3410,
-      "sha256": "9981838ec8bf75c2dffad2859afbe74fbc96b62bbe2f54e2d2bd21beaba5d88a"
+      "bytes": 3542,
+      "sha256": "da96280d55fc07f937df2897b127ed35fb15b22b742990fdd99a0313175c77ad"
     },
     {
       "path": "runtime-check/nativeprofile/brand-startup/src/io/nativeprofile/startup/DeferredBrand.java",
       "origin": "brand-startup/src/io/nativeprofile/startup/DeferredBrand.java",
-      "bytes": 12590,
-      "sha256": "32e753d2cbb69632ed42599ff2758497a1ecbb85d82ccec6a6654d71b2c7c2f0"
+      "bytes": 14914,
+      "sha256": "87e8997eb8bbd69bb437f495b3556602ab73328ea258169fbe439ba86bb2b9b2"
+    },
+    {
+      "path": "runtime-check/nativeprofile/brand-startup/tests/DeferredBrandFieldsTest.java",
+      "origin": "brand-startup/tests/DeferredBrandFieldsTest.java",
+      "bytes": 2814,
+      "sha256": "bdffe1578f4301346aeb2a7c7657c07e648ab9b5f917136f15805b6581c7f27a"
     },
     {
       "path": "runtime-check/nativeprofile/build-apps.ps1",
@@ -114,8 +120,8 @@
     {
       "path": "runtime-check/nativeprofile/build_identity.hpp",
       "origin": "build_identity.hpp",
-      "bytes": 10068,
-      "sha256": "63b8e14d719280c98d4bce2563681e832aaf33bc249bc5159f1c475abb9f7fcd"
+      "bytes": 10408,
+      "sha256": "74467bbf0a74aa7019a165444184b4c6dab677919f58ed61081f849adb852a48"
     },
     {
       "path": "runtime-check/nativeprofile/cache.hpp",
@@ -274,6 +280,12 @@
       "sha256": "a164d5738c813d7c5a56bab06bde0212ace4fac7507af5b28cf90d1414623d45"
     },
     {
+      "path": "runtime-check/nativeprofile/docs/build-attestation-fields-plan-20261221.md",
+      "origin": "docs/build-attestation-fields-plan-20261221.md",
+      "bytes": 5918,
+      "sha256": "9f11b24364de34fbc086fa6a5164ca1b5bea6eb80b23d83206037e0b755b6be2"
+    },
+    {
       "path": "runtime-check/nativeprofile/file-view/cpu-path.h",
       "origin": "file-view/cpu-path.h",
       "bytes": 2503,
@@ -403,7 +415,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "4d9b214a56072e7a077faeb9f26e3e748e2bd4e81460129beb4c6bbf9ed26ff9"
+      "sha256": "c149aa7e51c516428e0b127473e254ac5492e93cd273faa31256c0accd14dba1"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -522,8 +534,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/build-identity-host.cpp",
       "origin": "probe/build-identity-host.cpp",
-      "bytes": 16590,
-      "sha256": "754a5bfcca45e01d94c4657c6a6abf0bd531eecdbb3a34010995eb9b94f820a9"
+      "bytes": 22573,
+      "sha256": "6725844a207ac6e4321e0b0c4968d66c2a1370a4a939c79116a354f5cf32d3b3"
     },
     {
       "path": "runtime-check/nativeprofile/probe/build-version-host.cpp",
@@ -852,8 +864,8 @@
     {
       "path": "runtime-check/nativeprofile/probe/model-check-host.cpp",
       "origin": "probe/model-check-host.cpp",
-      "bytes": 9073,
-      "sha256": "0c142c3b223c0f3c2e0c189fae1aa4dd1360d8952bc155706a34790d223ddd11"
+      "bytes": 9478,
+      "sha256": "2286c2b9ea433ae40068625f9438794a25290d0d9ca2ca676760a68eb5db2ef7"
     },
     {
       "path": "runtime-check/nativeprofile/probe/module-image-host.c",
@@ -1272,14 +1284,14 @@
     {
       "path": "runtime-check/nativeprofile/profile.hpp",
       "origin": "profile.hpp",
-      "bytes": 45744,
-      "sha256": "0288ca5911a9efdca1af3f96e04e7b13ee0c3b2b5cab10002d8f184056580d31"
+      "bytes": 47890,
+      "sha256": "e570b0bc95a807e0692f9088e1e23db27097f4c28b9f22a92e70c65c89d36a84"
     },
     {
       "path": "runtime-check/nativeprofile/profile_tests.cpp",
       "origin": "profile_tests.cpp",
-      "bytes": 21283,
-      "sha256": "80301e85912743f990670965cbbdb9fbb3e1b53c7cb57baecd3a9863e3aaa6dd"
+      "bytes": 23524,
+      "sha256": "34aea7aec459f1115696c90782cebcb8d830daa14bc92087e7a34730581fbe8e"
     },
     {
       "path": "runtime-check/nativeprofile/property_area.hpp",
@@ -1315,7 +1327,7 @@
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
       "bytes": 26285,
-      "sha256": "1f444b4ddf73434f29cf41ee75ff70c413bf90423f111e5d2dea09a116cf65e1"
+      "sha256": "b0225fef3a0eadfc2439b9f8027e09a6c6b5459eef419f9dbcb4c9df1955cedd"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",
@@ -1422,14 +1434,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/deferred-brand-dex.hpp",
       "origin": "runtime/deferred-brand-dex.hpp",
-      "bytes": 60693,
-      "sha256": "a4d8723c4e66a07f83be4378339b779234053141733a05a8e9a9b8159475c61e"
+      "bytes": 65870,
+      "sha256": "d9cf03fc5232c9c66ae7c3c69d0705bd0ed1e6308d509cfe787c22074e538961"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/deferred-brand.hpp",
       "origin": "runtime/deferred-brand.hpp",
-      "bytes": 4753,
-      "sha256": "76a9bf8718eab6b0a3910feaea77fdf4ed6891ee7a3b0231865d3cbe0c909797"
+      "bytes": 5766,
+      "sha256": "dd852600f1ca30df6403b6ff3e85bb7565a6c1d72d5373717821bcd8ed0e5518"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/file-view.hpp",
@@ -1536,14 +1548,14 @@
     {
       "path": "runtime-check/nativeprofile/runtime/runtime.cpp",
       "origin": "runtime/runtime.cpp",
-      "bytes": 49659,
-      "sha256": "fbc8a2be9d5a0b3f91145353b1e4b534f3a3f64ece810ddaeb4444278c646ccc"
+      "bytes": 49913,
+      "sha256": "12bab491ca653602e209ec13cd5e98081ff159595eb6c3d81277079034e1a960"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/runtime_tail.inc",
       "origin": "runtime/runtime_tail.inc",
-      "bytes": 90825,
-      "sha256": "58c44813c98cf42901d74051a2b46be1f5e60c7536b5ef407ae502189349d83c"
+      "bytes": 90880,
+      "sha256": "1fb4cccad2b584d6f608bcfcd190c4689c7a3b0f3e6864e5e12cd5baff8bde18"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/signature_memo.hpp",
@@ -1674,8 +1686,8 @@
     {
       "path": "runtime-check/nativeprofile/test-build-identity.py",
       "origin": "test-build-identity.py",
-      "bytes": 2126,
-      "sha256": "e62bfdd5925b8afc7ad074720a5def9608e9eb920983f41682cb9669b8234407"
+      "bytes": 2959,
+      "sha256": "1342363daf7d68f6fd3ab07aa6bc1f4fedb2b2bb86e494224ac71b892bf5809f"
     },
     {
       "path": "runtime-check/nativeprofile/test-bundle-install.py",
@@ -1788,8 +1800,8 @@
     {
       "path": "runtime-check/nativeprofile/test-deferred-brand.py",
       "origin": "test-deferred-brand.py",
-      "bytes": 1764,
-      "sha256": "07d5b9290944748ba0014fca3072114eaea103f013cd1e8de14d93bf29803220"
+      "bytes": 6208,
+      "sha256": "f7323ae6a33d5878e73082f7165c9ed36fdc88bf3a440bbfc57529d0520113a5"
     },
     {
       "path": "runtime-check/nativeprofile/test-diagnostic-log-capture.py",
@@ -3240,8 +3252,8 @@
     {
       "path": "runtime-check/nativeprofile/tools/cloud-runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 9117,
-      "sha256": "ab51d436468271b909acbb6737e32fdc88d61f0106cea365c82ee6738224f659"
+      "bytes": 9660,
+      "sha256": "db8cf1927c2ad347eb5d8bfc46cbff81be097001e008ad7f3ce9ad3e679226a1"
     },
     {
       "path": "runtime-check/nativeprofile/vendor_identity.hpp",
@@ -3276,8 +3288,8 @@
     {
       "path": ".github/workflows/runtime-link.yml",
       "origin": "tools/cloud-runtime-link.yml",
-      "bytes": 9117,
-      "sha256": "ab51d436468271b909acbb6737e32fdc88d61f0106cea365c82ee6738224f659"
+      "bytes": 9660,
+      "sha256": "db8cf1927c2ad347eb5d8bfc46cbff81be097001e008ad7f3ce9ad3e679226a1"
     }
   ]
 }

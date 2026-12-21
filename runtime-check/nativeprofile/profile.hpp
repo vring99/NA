@@ -51,6 +51,8 @@ struct Profile {
     std::vector<std::pair<std::string, std::string>> properties;
     // Captured Java-only strings remain independent of native property visibility.
     std::vector<std::pair<std::string, std::string>> java_build;
+    // Resolved optional identity strings survive omission of absent native nodes without extending the captured schema.
+    std::vector<std::pair<std::string, std::string>> java_attestation;
     // Optional captured Java framework metadata is independent of native property and CPU replacement.
     HuaweiFramework huawei_framework;
     // Resolved scheme assignments, including legacy aliases; runtime vendor-cleanup values stay separate.
@@ -185,6 +187,38 @@ inline void set_property(Profile &profile, const std::string &key, const std::st
         if (property.first == key) { property.second = value; return; }
     }
     profile.properties.emplace_back(key, value);
+}
+
+/** Pair optional process-local Build strings with their preferred and ordinary identity properties. */
+struct AttestationField { const char *property, *fallback, *field; };
+inline constexpr AttestationField attestation_fields[] = {
+    {"ro.product.manufacturer_for_attestation", "ro.product.manufacturer", "MANUFACTURER_FOR_ATTESTATION"},
+    {"ro.product.brand_for_attestation", "ro.product.brand", "BRAND_FOR_ATTESTATION"},
+    {"ro.product.device_for_attestation", "ro.product.device", "DEVICE_FOR_ATTESTATION"},
+    {"ro.product.model_for_attestation", "ro.product.model", "MODEL_FOR_ATTESTATION"},
+    {"ro.product.name_for_attestation", "ro.product.name", "PRODUCT_FOR_ATTESTATION"}
+};
+
+/** Recognize only the five optional identity nodes whose absence must never trigger private insertion. */
+inline bool attestation_property(const std::string &key) {
+    for (const auto &entry : attestation_fields) if (key == entry.property) return true;
+    return false;
+}
+
+/** Resolve Java targets after literal overrides, retaining them independently of optional native-node visibility. */
+inline void align_attestation_fields(Profile &profile) {
+    for (const auto &entry : attestation_fields) {
+        const std::string *preferred = nullptr, *fallback = nullptr;
+        for (const auto &property : profile.properties) {
+            if (property.first == entry.property) preferred = &property.second;
+            if (property.first == entry.fallback) fallback = &property.second;
+        }
+        // An empty preferred property uses the selected ordinary value, not the source phone's cached identity.
+        if ((!preferred || preferred->empty()) && !fallback) continue;
+        const std::string value = preferred && !preferred->empty() ? *preferred : *fallback;
+        profile.java_attestation.emplace_back(entry.field, value);
+        if (!preferred) set_property(profile, entry.property, value);
+    }
 }
 
 /** Read literal properties first, including explicit empty values, then fall back to a legacy device alias. */
@@ -735,6 +769,7 @@ inline Profile select_profile_document(const nlohmann::ordered_json &document, s
             set_literal(field.key(), field->get<std::string>());
             result.explicit_properties.insert(field.key());
         }
+    align_attestation_fields(result);
     // Legacy aliases and derived identity keys need the same app-readable route as literal properties.
     // Register them before runtime vendor cleanup appends any removal-only empty values.
     for (const auto &property : result.properties) result.explicit_properties.insert(property.first);

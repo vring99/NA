@@ -1367,14 +1367,14 @@ public:
             {"ro.build.version.sdk", "SDK"}, {"ro.build.version.release_or_codename", "RELEASE_OR_CODENAME"},
             {"ro.build.version.release_or_preview_display", "RELEASE_OR_PREVIEW_DISPLAY"}
         };
-        if (property_verified && (!profile_.properties.empty() || !profile_.java_build.empty())) {
+        if (property_verified && (!profile_.properties.empty() || !profile_.java_build.empty() || !profile_.java_attestation.empty())) {
             brand_deferred_ = nativeprofile::deferred_brand::install(env_, profile_, child_zygote_);
             if (profile_.defer_brand)
                 NP_DEBUG_LOG("brand_startup pid=%d armed=%d", getpid(), static_cast<int>(brand_deferred_));
             set_build_strings("android/os/Build", build, sizeof(build) / sizeof(build[0]));
             set_build_strings("android/os/Build$VERSION", version, sizeof(version) / sizeof(version[0]));
             set_build_sdk();
-            const auto metadata = nativeprofile::build_identity::apply(env_, profile_);
+            const auto metadata = nativeprofile::build_identity::apply(env_, profile_, brand_deferred_);
             NP_DEBUG_LOG("build_metadata pid=%d applied=%u unavailable=%u failed=%u", getpid(), metadata.applied, metadata.unavailable, metadata.failed);
         }
         if (property_verified && profile_.huawei_framework.enabled) {

@@ -156,9 +156,9 @@ inline void codenames(Env *env, const Profile &profile, Result &result) {
     env->DeleteLocalRef(cls);
 }
 
-/** Align selected metadata and existing API-level caches after property verification. */
+/** Align selected metadata after property verification; an armed brand writer owns both deferred identity pairs. */
 template<class Env>
-inline Result apply(Env *env, const Profile &profile) {
+inline Result apply(Env *env, const Profile &profile, bool brand_deferred = false) {
     Result result;
     const std::pair<const char *, const char *> build[] = {
         {"ro.build.host", "HOST"}, {"ro.build.user", "USER"}, {"ro.boot.hardware.sku", "SKU"},
@@ -180,6 +180,10 @@ inline Result apply(Env *env, const Profile &profile) {
     codenames(env, profile, result);
     for (const auto &field : profile.java_build)
         string_value(env, "android/os/Build", field.first.c_str(), field.second, result);
+    for (const auto &field : profile.java_attestation) {
+        if (brand_deferred && (field.first == "BRAND_FOR_ATTESTATION" || field.first == "MANUFACTURER_FOR_ATTESTATION")) continue;
+        string_value(env, "android/os/Build", field.first.c_str(), field.second, result);
+    }
     return result;
 }
 } // namespace nativeprofile::build_identity
