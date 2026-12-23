@@ -20,7 +20,7 @@ inline TargetStamp target_stamp(const std::string &module, const std::string &st
         {module + "/.manifest.json", true}, {module + "/.version", true},
         {module + "/disable", false}, {module + "/remove", false},
         {state + "/config.enc", true}, {state + "/config.key", true},
-        {state + "/overrides.enc", false}
+        {state + "/overrides.enc", false}, {state + "/packages.conf", false}
     };
     for (const auto &path : paths) {
         struct stat value{};

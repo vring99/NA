@@ -3,16 +3,16 @@
   "owningBranch": "master",
   "owningHead": "ebb29839a21284a6ed7833558fbe70f5762c167f",
   "uncommittedCandidate": true,
-  "scope": "NA 0.6.27 app-local Build optional identity alignment and deferred brand consistency; all kernel modules unchanged",
+  "scope": "NA 0.6.28: include packages.conf in target_stamp() negative routing cache; keep 0.6.27 Build identity alignment",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.27-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.27",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.28-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.28",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "177"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "178"
   },
   "files": [
     {
@@ -415,7 +415,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "c149aa7e51c516428e0b127473e254ac5492e93cd273faa31256c0accd14dba1"
+      "sha256": "9a183df789d166f745c2ff7029369ab0e43d74e6ec4a67b9c383dfa3e8497ada"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -1644,14 +1644,14 @@
     {
       "path": "runtime-check/nativeprofile/target_filter.hpp",
       "origin": "target_filter.hpp",
-      "bytes": 3325,
-      "sha256": "429ec29c36e4c35d514dc9704b1c75618e52b9481de93606dcee568f742abd0b"
+      "bytes": 3289,
+      "sha256": "d6d71632934009cfd97a4bfe8e6a26b75dcc87547ecda3fdd494fdb42eb170e8"
     },
     {
       "path": "runtime-check/nativeprofile/target_filter_tests.cpp",
       "origin": "target_filter_tests.cpp",
-      "bytes": 5309,
-      "sha256": "d45f8bc5e762a95d270d1c32c7f469a1f108012631a8054c1a09ca975ce8e72d"
+      "bytes": 6624,
+      "sha256": "45c53dbbbcb44a7e64cacfc54239a5c8f558e1cd36820ef307a9581f0976e29a"
     },
     {
       "path": "runtime-check/nativeprofile/test-auth-files.py",
