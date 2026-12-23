@@ -1,7 +1,7 @@
 id=native_profile
 name=NativeProfile
-version=0.6.28
-versionCode=178
+version=0.6.29
+versionCode=179
 author=R
 description=机型与 CPU 联动配置；应用列表管理
 zygisk=true

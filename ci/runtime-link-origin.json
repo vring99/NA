@@ -3,16 +3,16 @@
   "owningBranch": "master",
   "owningHead": "ebb29839a21284a6ed7833558fbe70f5762c167f",
   "uncommittedCandidate": true,
-  "scope": "NA 0.6.28: include packages.conf in target_stamp() negative routing cache; keep 0.6.27 Build identity alignment",
+  "scope": "NA 0.6.29: use installation-owned random fsopen name (drop hardcoded na_cpu_directory); retain 0.6.28 packages.conf fix and 0.6.27 Build alignment",
   "generatedPrivateInputs": [
     "auth_build.hpp",
     "config_key.hpp"
   ],
   "generatedBuildIdentity": {
-    "NATIVEPROFILE_AUTH_BUILD": "0.6.28-release",
-    "NATIVEPROFILE_AUTH_VERSION": "0.6.28",
+    "NATIVEPROFILE_AUTH_BUILD": "0.6.29-release",
+    "NATIVEPROFILE_AUTH_VERSION": "0.6.29",
     "NATIVEPROFILE_AUTH_VARIANT": "release",
-    "NATIVEPROFILE_AUTH_VERSION_CODE": "178"
+    "NATIVEPROFILE_AUTH_VERSION_CODE": "179"
   },
   "files": [
     {
@@ -180,8 +180,8 @@
     {
       "path": "runtime-check/nativeprofile/cpu-directory/client.hpp",
       "origin": "cpu-directory/client.hpp",
-      "bytes": 7814,
-      "sha256": "a2c75f481a63ede1952c3cb90c3da8cecc4558e46b42e7fab4413352a7a32c07"
+      "bytes": 8024,
+      "sha256": "aeaea9c7dbdfd429ffb38247b336bfb877af82b662fa811719849ff2138ed924"
     },
     {
       "path": "runtime-check/nativeprofile/cpu-directory/fixture-child.hpp",
@@ -415,7 +415,7 @@
       "path": "runtime-check/nativeprofile/module/module.prop",
       "origin": "module/module.prop",
       "bytes": 167,
-      "sha256": "9a183df789d166f745c2ff7029369ab0e43d74e6ec4a67b9c383dfa3e8497ada"
+      "sha256": "1f5ba14354fed1edcb5efb31699c6d0f34782e0ae8a26d67c6f7a2f4fcddb45f"
     },
     {
       "path": "runtime-check/nativeprofile/module/omk-sync.sh",
@@ -1327,7 +1327,7 @@
       "path": "runtime-check/nativeprofile/runtime/RUNTIME_BASELINE.json",
       "origin": "runtime/RUNTIME_BASELINE.json",
       "bytes": 26285,
-      "sha256": "b0225fef3a0eadfc2439b9f8027e09a6c6b5459eef419f9dbcb4c9df1955cedd"
+      "sha256": "67668ba1b284bb594ee07f3c39dfe59faea63c44ea5bf8ec15ef7278b21e5db8"
     },
     {
       "path": "runtime-check/nativeprofile/runtime/auth.cpp",

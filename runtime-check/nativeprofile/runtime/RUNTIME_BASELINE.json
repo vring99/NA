@@ -15,7 +15,7 @@
     "compact_json.hpp": "9d9cc37f16d3b1aae9b3768cb8cb4bb3b1197f192e6e61505d9f4e35c8e45a4b",
     "cosa_scope.hpp": "43dc7f76f317c26c85947c5cb26de491e232dc88fb3cf026847ee4de01b35880",
     "cpu-directory/channel.hpp": "905b4786c1150f1c029e4a9bb619be2684628878293d56891d9ed5422db7ae19",
-    "cpu-directory/client.hpp": "a2c75f481a63ede1952c3cb90c3da8cecc4558e46b42e7fab4413352a7a32c07",
+    "cpu-directory/client.hpp": "aeaea9c7dbdfd429ffb38247b336bfb877af82b662fa811719849ff2138ed924",
     "cpu_data.hpp": "76eb38e97f9f41ae5a69af451afc9088b6ba072e7a0a11284a1d9bbc4cce9952",
     "cpu_sysfs_config.hpp": "13e067932b0c8cbe534906a4db5cc0a99e1552bc7c0192bf984eeb631a329c70",
     "cpu_sysfs_tree.hpp": "b58057563acfee1b00dd26beae9734e9c33b324819ce63361bae51c8aa33cdb3",

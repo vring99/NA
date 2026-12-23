@@ -86,7 +86,10 @@ public:
             if (ioctl(control_, NA_CPU_MODEL_ADD, &request)) return fail();
         }
         if (ioctl(control_, NA_CPU_MODEL_COMMIT, 0)) return fail();
-        int context = static_cast<int>(syscall(SYS_fsopen, "na_cpu_directory", FSOPEN_CLOEXEC));
+        const auto slash = device.rfind('/');
+        const std::string fs_name = slash == std::string::npos ? device : device.substr(slash + 1);
+        if (fs_name.empty()) { errno = EINVAL; return fail(); }
+        int context = static_cast<int>(syscall(SYS_fsopen, fs_name.c_str(), FSOPEN_CLOEXEC));
         if (context < 0) return fail();
         const bool configured =
             syscall(SYS_fsconfig, context, FSCONFIG_SET_STRING, "context", "u:object_r:system_file:s0", 0) == 0 &&
