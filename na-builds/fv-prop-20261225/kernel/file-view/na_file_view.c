@@ -432,6 +432,7 @@ static int na_add(struct na_view_session *session, const struct na_file_view_rul
     struct inode *original, *replacement;
     loff_t length = 0;
     int result = -EINVAL;
+    bool prop_file = false;
     if (!session->owner || session->committed)
         return -EBUSY;
     if (request->version != NA_FILE_VIEW_VERSION)
@@ -452,7 +453,6 @@ static int na_add(struct na_view_session *session, const struct na_file_view_rul
         goto failed;
     if (cpu_path && (original->i_sb->s_magic != SYSFS_MAGIC || stream_length))
         goto failed;
-    bool prop_file = false;
     if (stream_length) {
         if (deny_read || original->i_sb->s_magic != PROC_SUPER_MAGIC ||
             strcmp(rule->original->f_path.dentry->d_name.name, "cpuinfo") ||
