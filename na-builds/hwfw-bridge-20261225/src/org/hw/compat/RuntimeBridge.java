@@ -232,6 +232,64 @@ public final class RuntimeBridge extends ClassLoader implements InvocationHandle
         }
     }
 
+    /** Rewrite android.hardware.Sensor mName/mVendor from BootClassLoader context to bypass Hidden API restrictions. */
+    public static void rewriteSensor(Object sensor) {
+        if (sensor == null) return;
+        try {
+            Class<?> cls = sensor.getClass();
+            Field typeField = cls.getDeclaredField("mType");
+            Field nameField = cls.getDeclaredField("mName");
+            Field vendorField = cls.getDeclaredField("mVendor");
+            typeField.setAccessible(true);
+            nameField.setAccessible(true);
+            vendorField.setAccessible(true);
+            int type = typeField.getInt(sensor);
+            String newName = null;
+            String newVendor = null;
+            switch (type) {
+                case 1: newName = "acc_s011_001"; newVendor = "011"; break;
+                case 2: newName = "mag_s004_001"; newVendor = "004"; break;
+                case 3: newName = "orientation"; newVendor = "huawei"; break;
+                case 4: newName = "gyro_s011_001"; newVendor = "011"; break;
+                case 5: newName = "als_s006_008"; newVendor = "006"; break;
+                case 6: newName = "baro_s002_002"; newVendor = "002"; break;
+                case 8: newName = "ps_s006_008"; newVendor = "006"; break;
+                case 9: newName = "gravity"; newVendor = "huawei"; break;
+                case 10: newName = "linear Acceleration"; newVendor = "huawei"; break;
+                case 11: newName = "rotation Vector"; newVendor = "huawei"; break;
+                case 14: newName = "uncalibrated Magnetic Field"; newVendor = "huawei"; break;
+                case 15: newName = "game Rotation Vector"; newVendor = "huawei"; break;
+                case 16: newName = "uncalibrated Gyroscope"; newVendor = "huawei"; break;
+                case 18: newName = "step Detector"; newVendor = "huawei"; break;
+                case 19: newName = "step counter"; newVendor = "huawei"; break;
+                case 20: newName = "GeoMag Rotation Vector Sensor"; newVendor = "rgm"; break;
+                case 35: newName = "uncalibrated Accelerometer"; newVendor = "huawei"; break;
+                case 65554: newName = "color sensor"; newVendor = "huawei"; break;
+                default: break;
+            }
+            if (newName != null && newVendor != null) {
+                nameField.set(sensor, newName);
+                vendorField.set(sensor, newVendor);
+            } else {
+                Object vObj = vendorField.get(sensor);
+                if (vObj instanceof String) {
+                    String vl = ((String) vObj).toLowerCase();
+                    if (vl.contains("qti") || vl.contains("qualcomm") || vl.contains("oplus") || vl.contains("oneplus")) {
+                        vendorField.set(sensor, "huawei");
+                    }
+                }
+                Object nObj = nameField.get(sensor);
+                if (nObj instanceof String) {
+                    String nl = ((String) nObj).toLowerCase();
+                    if (nl.contains("qti") || nl.contains("qualcomm") || nl.contains("oplus") || nl.contains("oneplus")) {
+                        nameField.set(sensor, "huawei sensor " + type);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** Dispatch intercepted IPackageManager, IActivityManager, and IContentProvider methods. */
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
@@ -273,8 +331,9 @@ public final class RuntimeBridge extends ClassLoader implements InvocationHandle
                                 filtered.add(fi);
                             }
                         }
-                        Constructor<?> sliceCtor = result.getClass().getConstructor(List.class);
-                        return sliceCtor.newInstance(filtered);
+                        list.clear();
+                        list.addAll(filtered);
+                        return result;
                     }
                 } catch (Throwable ignored) {
                 }
