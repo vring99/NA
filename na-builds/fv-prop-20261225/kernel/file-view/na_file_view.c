@@ -55,6 +55,16 @@
 #define NA_SQUASHFS_MAGIC 0x73717368UL
 #endif
 
+/** 判定原文件是否为允许以只读内存副本替代的 /proc/meminfo 或 /proc/version 常规文件。 */
+static bool na_is_readonly_proc_view_file(const struct file *file)
+{
+    const struct inode *inode = file_inode(file);
+    const char *name = file->f_path.dentry->d_name.name;
+    return S_ISREG(inode->i_mode) && !(file->f_mode & FMODE_WRITE) &&
+           inode->i_sb->s_magic == PROC_SUPER_MAGIC &&
+           (strcmp(name, "meminfo") == 0 || strcmp(name, "version") == 0);
+}
+
 /** 判定原文件是否为受允许的分区只读 .prop 常规文件（如 erofs/ext4/f2fs/overlayfs/squashfs）。 */
 static bool na_is_readonly_prop_file(const struct file *file)
 {
@@ -460,7 +470,8 @@ static int na_add(struct na_view_session *session, const struct na_file_view_rul
             goto failed;
     } else if (original->i_sb->s_magic == TMPFS_MAGIC || original->i_sb->s_magic == SYSFS_MAGIC) {
         /* Existing property-area and sysfs classes keep their strict rules. */
-    } else if (!deny_read && !cpu_path && na_is_readonly_prop_file(rule->original)) {
+    } else if (!deny_read && !cpu_path &&
+               (na_is_readonly_prop_file(rule->original) || na_is_readonly_proc_view_file(rule->original))) {
         prop_file = true;
     } else {
         goto failed;
