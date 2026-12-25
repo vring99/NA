@@ -1,0 +1,63 @@
+name: NA Generic Netlink four backends seven KMI
+run-name: NA Genl 4x7 KMI kernel build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: na-genl-kernel
+  cancel-in-progress: false
+jobs:
+  build:
+    name: genl (${{ matrix.kmi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include: [{"kmi": "android12-5.10", "image": "ghcr.io/ylarod/ddk-min@sha256:272ada1e61c525116032246df2a790d1ccec1804b7a9e0b09203c5e650dcb78e"}, {"kmi": "android13-5.15", "image": "ghcr.io/ylarod/ddk-min@sha256:9e68cd9fcab748584755d31ba88ef134efc938dbde17f258c2652315f6cd81cd"}, {"kmi": "android14-6.1", "image": "ghcr.io/ylarod/ddk-min@sha256:1dd6ac340b627a90a4031d6d0df6b129d8cc949b139fb56032c898f023d3d5d3"}, {"kmi": "android15-6.6", "image": "ghcr.io/ylarod/ddk-min@sha256:51159bc935c75a282fc65bc87e02f16bd098d1cdf55dc558c4fdd0fcf7a132e2"}, {"kmi": "android16-6.12", "image": "ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee"}, {"kmi": "android16-6.12-6", "image": "ghcr.io/ylarod/ddk-min@sha256:fd3ec5cc71d7f2716212e9df8d5674a9afe68fb769282fcac87b83f207f949ee"}, {"kmi": "android17-6.18", "image": "ghcr.io/ylarod/ddk-min@sha256:fb8b66200bf402cf65a751060fc1aa29524b9fa8840feef16c7b196a4f3f0e6e"}]
+    env:
+      NA_GENL_KMI: ${{ matrix.kmi }}
+      NA_GENL_IMAGE: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: na-builds/genl-20261225/kernel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact public source bytes
+        run: |
+          mkdir -p "artifacts/$NA_GENL_KMI"
+          sha256sum -c source-inputs.sha256 > "artifacts/$NA_GENL_KMI/source-verification.txt"
+          git rev-parse HEAD > artifacts/cloud-commit.txt
+      - name: Restore pinned official 6.12 generation
+        if: startsWith(matrix.kmi, 'android16-6.12')
+        run: |
+          python3 "$GITHUB_WORKSPACE/na-builds/mrs-fix/20261223-v2/kernel/cpu-directory/cloud/prepare-kernel.py" --kmi "$NA_GENL_KMI" --output "$RUNNER_TEMP/na-genl/$NA_GENL_KMI" --artifacts "artifacts/$NA_GENL_KMI"
+      - name: Compile all four modules
+        run: |
+          mkdir -p "$RUNNER_TEMP/na-genl/$NA_GENL_KMI"
+          docker run --rm --user 0 --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --mount "type=bind,source=$RUNNER_TEMP/na-genl/$NA_GENL_KMI,target=/kernel-env" \
+            --env NA_GENL_SOURCE=/workspace/na-builds/genl-20261225/kernel \
+            --env NA_GENL_ABI_ROOT=/workspace/na-builds/mrs-fix/20261223-v2/kernel \
+            --env NA_GENL_KMI="$NA_GENL_KMI" \
+            --env NA_GENL_ENV=/kernel-env \
+            "$NA_GENL_IMAGE" /workspace/na-builds/genl-20261225/kernel/build-all.sh
+          sudo chown -R "$(id -u):$(id -g)" artifacts
+      - name: Verify SHA256 after build
+        run: |
+          sha256sum -c source-inputs.sha256 > "artifacts/$NA_GENL_KMI/source-after.txt"
+          find "artifacts/$NA_GENL_KMI" -name '*.ko' -exec sha256sum {} \; | sort | tee "artifacts/$NA_GENL_KMI/ko.sha256"
+      - name: Upload four compiled KOs and receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-genl-${{ matrix.kmi }}-${{ github.run_number }}
+          path: na-builds/genl-20261225/kernel/artifacts/
+          retention-days: 14
+          if-no-files-found: error
