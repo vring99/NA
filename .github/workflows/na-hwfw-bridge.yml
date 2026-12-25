@@ -1,0 +1,31 @@
+name: NA Huawei compat DEX (neutral RuntimeBridge)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build neutral Huawei compat DEX
+        shell: bash
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          JDK="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          echo "SDK=$SDK JDK=$JDK"
+          if [ ! -f "$SDK/platforms/android-35/android.jar" ] || [ ! -f "$SDK/build-tools/36.0.0/lib/d8.jar" ]; then
+            echo "Installing android-35 and build-tools 36.0.0"
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;36.0.0" >/dev/null
+          fi
+          python3 "na-builds/hwfw-bridge-20261225/build-cloud.py" --jdk "$JDK" --sdk "$SDK" --output "na-builds/hwfw-bridge-20261225/out"
+      - name: Upload DEX header
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: NA-hwfw-bridge-dex
+          path: na-builds/hwfw-bridge-20261225/out/
+          retention-days: 7
+          if-no-files-found: error
