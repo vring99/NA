@@ -61,6 +61,19 @@ static const struct nla_policy na_genl_policy[NA_GENL_ATTR_MAX + 1] __maybe_unus
     [NA_GENL_ATTR_FD] = { .type = NLA_S32 },
 };
 
+static struct na_genl_channel *na_genl_active_chan __maybe_unused;
+
+/** 解析当前回调对应的 Generic Netlink 通道实例，兼容 Linux 5.10~6.1（无 info->family）。 */
+static inline struct na_genl_channel *na_genl_channel_from_info(const struct genl_info *info)
+{
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 2, 0)
+    return container_of(info->family, struct na_genl_channel, family);
+#else
+    (void)info;
+    return READ_ONCE(na_genl_active_chan);
+#endif
+}
+
 /** 仅允许完整 root 身份（uid/euid/fsuid==0 且持有 CAP_SYS_ADMIN）使用控制族。 */
 static inline bool na_genl_caller_allowed(void)
 {
@@ -83,8 +96,9 @@ static inline int na_genl_do_ping(struct sk_buff *skb, struct genl_info *info)
 
     if (!na_genl_caller_allowed())
         return -EPERM;
-    /* info->family 在 5.10~6.18 中均指向当前已注册的 genl_family（Linux 4.10+ 引入）。 */
-    chan = container_of(info->family, struct na_genl_channel, family);
+    chan = na_genl_channel_from_info(info);
+    if (!chan || !chan->registered)
+        return -ENODEV;
     reply = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
     if (!reply)
         return -ENOMEM;
@@ -115,8 +129,9 @@ static inline int na_genl_do_open_session(struct sk_buff *skb, struct genl_info 
 
     if (!na_genl_caller_allowed())
         return -EPERM;
-    /* info->family 在 5.10~6.18 中均指向当前已注册的 genl_family（Linux 4.10+ 引入）。 */
-    chan = container_of(info->family, struct na_genl_channel, family);
+    chan = na_genl_channel_from_info(info);
+    if (!chan || !chan->registered)
+        return -ENODEV;
     if (!chan->fops)
         return -EOPNOTSUPP;
     if (chan->alloc_session) {
@@ -214,9 +229,13 @@ static inline int na_genl_channel_register(struct na_genl_channel *chan,
     chan->family.ops = chan->ops;
     chan->family.n_ops = ARRAY_SIZE(chan->ops);
 
+    chan->registered = true;
+    WRITE_ONCE(na_genl_active_chan, chan);
     err = genl_register_family(&chan->family);
-    if (!err)
-        chan->registered = true;
+    if (err) {
+        chan->registered = false;
+        WRITE_ONCE(na_genl_active_chan, NULL);
+    }
     return err;
 }
 
@@ -226,6 +245,8 @@ static inline void na_genl_channel_unregister(struct na_genl_channel *chan)
     if (chan && chan->registered) {
         genl_unregister_family(&chan->family);
         chan->registered = false;
+        if (READ_ONCE(na_genl_active_chan) == chan)
+            WRITE_ONCE(na_genl_active_chan, NULL);
     }
 }
 
