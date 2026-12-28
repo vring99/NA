@@ -562,7 +562,7 @@ failed:
     return result;
 }
 
-#if defined(CONFIG_ARM64) && LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+#if defined(CONFIG_ARM64) && LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
 #define NA_VDSO_CACHE_SLOTS 8
 
 struct na_vdso_cache_slot {
@@ -741,13 +741,8 @@ static void na_patch_target_vdso(struct task_struct *task, const char *release)
         had_mixed = !!(vma->vm_flags & VM_MIXEDMAP);
         zap_page_range_single(vma, vdso_base, PAGE_SIZE, NULL);
         (void)vm_insert_page(vma, vdso_base, page);
-        if (!had_mixed && (vma->vm_flags & VM_MIXEDMAP)) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+        if (!had_mixed && (vma->vm_flags & VM_MIXEDMAP))
             vm_flags_clear(vma, VM_MIXEDMAP);
-#else
-            vma->vm_flags &= ~VM_MIXEDMAP;
-#endif
-        }
     }
     mmap_write_unlock(mm);
     put_page(page);
