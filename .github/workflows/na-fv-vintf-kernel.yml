@@ -1,5 +1,5 @@
-name: NA file_view vdso seven KMI
-run-name: NA file_view vdso 7-KMI build
+name: NA file_view readonly prop+vintf seven KMI
+run-name: NA file_view vintf 7-KMI build
 on:
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    name: fv-vdso (${{ matrix.kmi }})
+    name: fv-prop (${{ matrix.kmi }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -23,7 +23,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: na-builds/fv-vdso-20261228/kernel
+        working-directory: na-builds/fv-mali96m-20261229/kernel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,18 +36,18 @@ jobs:
       - name: Restore pinned official 6.12 generation
         if: startsWith(matrix.kmi, 'android16-6.12')
         run: |
-          python3 "$GITHUB_WORKSPACE/na-builds/mrs-fix/20261223-v2/kernel/cpu-directory/cloud/prepare-kernel.py" --kmi "$NA_FV_KMI" --output "$RUNNER_TEMP/na-fv-vdso/$NA_FV_KMI" --artifacts "artifacts/$NA_FV_KMI"
+          python3 "$GITHUB_WORKSPACE/na-builds/mrs-fix/20261223-v2/kernel/cpu-directory/cloud/prepare-kernel.py" --kmi "$NA_FV_KMI" --output "$RUNNER_TEMP/na-fv-prop/$NA_FV_KMI" --artifacts "artifacts/$NA_FV_KMI"
       - name: Compile na_file_view
         run: |
-          mkdir -p "$RUNNER_TEMP/na-fv-vdso/$NA_FV_KMI"
+          mkdir -p "$RUNNER_TEMP/na-fv-prop/$NA_FV_KMI"
           docker run --rm --user 0 --entrypoint /bin/sh \
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
-            --mount "type=bind,source=$RUNNER_TEMP/na-fv-vdso/$NA_FV_KMI,target=/kernel-env" \
-            --env NA_FV_SOURCE=/workspace/na-builds/fv-vdso-20261228/kernel \
+            --mount "type=bind,source=$RUNNER_TEMP/na-fv-prop/$NA_FV_KMI,target=/kernel-env" \
+            --env NA_FV_SOURCE=/workspace/na-builds/fv-mali96m-20261229/kernel \
             --env NA_FV_ABI_ROOT=/workspace/na-builds/mrs-fix/20261223-v2/kernel \
             --env NA_FV_KMI="$NA_FV_KMI" \
             --env NA_FV_ENV=/kernel-env \
-            "$NA_FV_IMAGE" /workspace/na-builds/fv-vdso-20261228/kernel/build-fv.sh
+            "$NA_FV_IMAGE" /workspace/na-builds/fv-mali96m-20261229/kernel/build-fv.sh
           sudo chown -R "$(id -u):$(id -g)" artifacts
       - name: Verify SHA256
         run: |
@@ -56,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: NA-fv-vdso-${{ matrix.kmi }}-${{ github.run_number }}
-          path: na-builds/fv-vdso-20261228/kernel/artifacts/
+          name: NA-fv-mali96m-${{ matrix.kmi }}-${{ github.run_number }}
+          path: na-builds/fv-mali96m-20261229/kernel/artifacts/
           retention-days: 14
           if-no-files-found: error
