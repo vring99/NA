@@ -76,32 +76,6 @@ static bool na_is_readonly_so_file(const struct file *file)
            magic == NA_SQUASHFS_MAGIC;
 }
 
-/** 判定原文件是否为允许只读视图覆盖的内核版本 proc 节点（/proc/version、/proc/sys/kernel/{osrelease,version}）。 */
-static bool na_is_readonly_kernel_proc_file(const struct file *file)
-{
-    const struct inode *inode = file_inode(file);
-    const struct dentry *dentry = file->f_path.dentry;
-    const struct dentry *parent, *grandparent, *great;
-    const char *name;
-    if (!S_ISREG(inode->i_mode) || inode->i_sb->s_magic != PROC_SUPER_MAGIC)
-        return false;
-    if (!(file->f_mode & FMODE_READ) || (file->f_mode & FMODE_WRITE))
-        return false;
-    name = dentry->d_name.name;
-    parent = dentry->d_parent;
-    if (!parent)
-        return false;
-    if (!strcmp(name, "version") && parent == parent->d_parent)
-        return true;
-    if (strcmp(name, "osrelease") != 0 && strcmp(name, "version") != 0)
-        return false;
-    grandparent = parent->d_parent;
-    great = grandparent ? grandparent->d_parent : NULL;
-    return !strcmp(parent->d_name.name, "kernel") &&
-           grandparent && !strcmp(grandparent->d_name.name, "sys") &&
-           great && great == great->d_parent;
-}
-
 /** 判定原文件是否为受允许的分区只读 .prop 常规文件（如 erofs/ext4/f2fs/overlayfs/squashfs）。 */
 static bool na_is_readonly_prop_file(const struct file *file)
 {
@@ -869,7 +843,7 @@ static void na_patch_target_vdso(struct task_struct *task, const char *release)
         na_vdso_zap_page(vma, vdso_base);
         (void)vm_insert_page(vma, vdso_base, page);
         if (!had_mixed && (vma->vm_flags & VM_MIXEDMAP)) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
             vm_flags_clear(vma, VM_MIXEDMAP);
 #else
             vma->vm_flags &= ~VM_MIXEDMAP;
