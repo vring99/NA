@@ -1,5 +1,5 @@
-name: NA 0.6.40 file_view + cpu_directory seven KMI
-run-name: NA 0.6.40 dual-KO 7-KMI build
+name: NA 0.6.41 cpu_directory seven KMI
+run-name: NA 0.6.41 cpu_directory 7-KMI build
 on:
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    name: ko-0640 (${{ matrix.kmi }})
+    name: ko-0641 (${{ matrix.kmi }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -23,7 +23,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: na-builds/ko-0640-20261229/kernel
+        working-directory: na-builds/ko-0641-20261229/kernel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,27 +36,27 @@ jobs:
       - name: Restore pinned official 6.12 generation
         if: startsWith(matrix.kmi, 'android16-6.12')
         run: |
-          python3 "$GITHUB_WORKSPACE/na-builds/mrs-fix/20261223-v2/kernel/cpu-directory/cloud/prepare-kernel.py" --kmi "$NA_FV_KMI" --output "$RUNNER_TEMP/na-ko-0640/$NA_FV_KMI" --artifacts "artifacts/$NA_FV_KMI"
-      - name: Compile na_file_view and na_cpu_directory_model
+          python3 "$GITHUB_WORKSPACE/na-builds/mrs-fix/20261223-v2/kernel/cpu-directory/cloud/prepare-kernel.py" --kmi "$NA_FV_KMI" --output "$RUNNER_TEMP/na-ko-0641/$NA_FV_KMI" --artifacts "artifacts/$NA_FV_KMI"
+      - name: Compile na_cpu_directory_model
         run: |
-          mkdir -p "$RUNNER_TEMP/na-ko-0640/$NA_FV_KMI"
+          mkdir -p "$RUNNER_TEMP/na-ko-0641/$NA_FV_KMI"
           docker run --rm --user 0 --entrypoint /bin/sh \
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
-            --mount "type=bind,source=$RUNNER_TEMP/na-ko-0640/$NA_FV_KMI,target=/kernel-env" \
-            --env NA_FV_SOURCE=/workspace/na-builds/ko-0640-20261229/kernel \
+            --mount "type=bind,source=$RUNNER_TEMP/na-ko-0641/$NA_FV_KMI,target=/kernel-env" \
+            --env NA_FV_SOURCE=/workspace/na-builds/ko-0641-20261229/kernel \
             --env NA_FV_ABI_ROOT=/workspace/na-builds/mrs-fix/20261223-v2/kernel \
             --env NA_FV_KMI="$NA_FV_KMI" \
             --env NA_FV_ENV=/kernel-env \
-            "$NA_FV_IMAGE" /workspace/na-builds/ko-0640-20261229/kernel/build-both.sh
+            "$NA_FV_IMAGE" /workspace/na-builds/ko-0641-20261229/kernel/build-cd.sh
           sudo chown -R "$(id -u):$(id -g)" artifacts
       - name: Verify SHA256
         run: |
-          sha256sum "artifacts/$NA_FV_KMI/file-view/na_file_view.ko" "artifacts/$NA_FV_KMI/cpu-directory/na_cpu_directory_model.ko" | tee "artifacts/$NA_FV_KMI/ko.sha256"
-      - name: Upload both KOs
+          sha256sum "artifacts/$NA_FV_KMI/cpu-directory/na_cpu_directory_model.ko" | tee "artifacts/$NA_FV_KMI/ko.sha256"
+      - name: Upload KO
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: NA-ko-0640-${{ matrix.kmi }}-${{ github.run_number }}
-          path: na-builds/ko-0640-20261229/kernel/artifacts/
+          name: NA-ko-0641-${{ matrix.kmi }}-${{ github.run_number }}
+          path: na-builds/ko-0641-20261229/kernel/artifacts/
           retention-days: 14
           if-no-files-found: error
